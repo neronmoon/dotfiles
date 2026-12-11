@@ -1,0 +1,110 @@
+#!/bin/bash
+# beekeeper-studio-install: install the latest Linux ARM64 Beekeeper Studio
+# AppImage as a per-user, extracted app. Run again to update.
+set -euo pipefail
+
+repo=${BEEKEEPER_STUDIO_REPO:-neronmoon/beekeeper-studio}
+api="https://api.github.com/repos/$repo/releases/latest"
+dest=$HOME/.local/share/beekeeper-studio
+bin=$HOME/.local/bin
+applications=$HOME/.local/share/applications
+icons=$HOME/.local/share/icons/hicolor/256x256/apps
+
+case $(uname -m) in
+  aarch64 | arm64) ;;
+  *)
+    echo "beekeeper-studio-install: unsupported architecture $(uname -m); need Linux ARM64" >&2
+    exit 1
+    ;;
+esac
+
+command -v curl >/dev/null || { echo "beekeeper-studio-install: curl is required" >&2; exit 1; }
+command -v jq >/dev/null || { echo "beekeeper-studio-install: jq is required" >&2; exit 1; }
+
+token=${GH_TOKEN:-${GITHUB_TOKEN:-}}
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+auth=()
+if [[ -n $token ]]; then
+  printf 'Authorization: Bearer %s\n' "$token" >"$tmp/auth-header"
+  auth=(-H @"$tmp/auth-header")
+fi
+
+release=$(curl -fsSL \
+  ${auth[@]+"${auth[@]}"} \
+  -H "Accept: application/vnd.github+json" \
+  -H "X-GitHub-Api-Version: 2022-11-28" \
+  "$api")
+
+asset=$(jq -c 'first(.assets[] | select(.name | (endswith(".AppImage") and contains("arm64")))) // empty' <<<"$release")
+if [[ -z $asset ]]; then
+  echo "beekeeper-studio-install: no Linux ARM64 AppImage in latest release of $repo" >&2
+  exit 1
+fi
+
+asset_name=$(jq -r '.name' <<<"$asset")
+asset_url=$(jq -r '.url // .browser_download_url // empty' <<<"$asset")
+if [[ -z $asset_url ]]; then
+  echo "beekeeper-studio-install: release asset has no download URL" >&2
+  exit 1
+fi
+
+tag=$(jq -r '.tag_name // .name // "latest"' <<<"$release")
+version_file=$dest/.release-tag
+if [[ -x $dest/AppRun && -f $version_file && $(<"$version_file") == "$tag" ]]; then
+  echo "Beekeeper Studio $tag is already installed"
+  exit 0
+fi
+
+echo "Downloading Beekeeper Studio $tag ($asset_name)"
+curl -fLsS \
+  ${auth[@]+"${auth[@]}"} \
+  -H "Accept: application/octet-stream" \
+  -o "$tmp/BeekeeperStudio.AppImage" \
+  "$asset_url"
+chmod +x "$tmp/BeekeeperStudio.AppImage"
+
+(
+  cd "$tmp"
+  ./BeekeeperStudio.AppImage --appimage-extract >/dev/null
+)
+
+if [[ ! -x $tmp/squashfs-root/AppRun ]]; then
+  echo "beekeeper-studio-install: AppImage did not contain an executable AppRun" >&2
+  exit 1
+fi
+
+rm -rf "$dest"
+mkdir -p "$(dirname "$dest")" "$bin" "$applications" "$icons"
+mv "$tmp/squashfs-root" "$dest"
+printf '%s\n' "$tag" >"$version_file"
+
+cat >"$bin/beekeeper-studio" <<EOF
+#!/bin/bash
+exec "$dest/AppRun" "\$@"
+EOF
+chmod +x "$bin/beekeeper-studio"
+
+icon=$(find "$dest" -maxdepth 4 -name '*.png' -print -quit)
+if [[ -n $icon ]]; then
+  cp "$icon" "$icons/beekeeper-studio.png"
+fi
+
+cat >"$applications/beekeeper-studio.desktop" <<EOF
+[Desktop Entry]
+Name=Beekeeper Studio
+Comment=SQL query editor and database UI
+Exec=$bin/beekeeper-studio %F
+Icon=beekeeper-studio
+Type=Application
+Categories=Development;Database;
+StartupWMClass=beekeeper-studio
+EOF
+
+if command -v update-desktop-database >/dev/null; then
+  update-desktop-database "$applications" >/dev/null 2>&1 || true
+fi
+
+echo "Beekeeper Studio $tag installed"
