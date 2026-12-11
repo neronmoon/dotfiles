@@ -133,9 +133,9 @@ Item {
         Drag.proposedAction: Qt.CopyAction
         Drag.mimeData: { "text/uri-list": "file://" + encodeURI(root.dropPath) + "\r\n" }
         Drag.imageSource: thumb.source
+        // Hyprland drops the drag icon's hotspot after the first frame and pins the icon's
+        // top-left corner to the cursor (CWLDataDeviceProtocol::renderDND).
         Drag.imageSourceSize: Qt.size(thumb.width, thumb.height)
-        Drag.hotSpot.x: thumb.width / 2
-        Drag.hotSpot.y: thumb.height / 2
         Drag.onDragStarted: root.dragging = true
         Drag.onDragFinished: function(action) {
           root.dragging = false
@@ -177,6 +177,15 @@ Item {
             else card.swipeOffset = 0
           }
         }
+        // Two-finger swipe sideways on the touchpad does the same. In the VM the Mac's
+        // trackpad arrives as a plain wheel, so any horizontal scroll counts.
+        onWheel: function(wheel) {
+          var d = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.angleDelta.x / 4
+          if (d === 0) { wheel.accepted = false; return }
+          card.swipeOffset = card.swipeOffset + Math.abs(d)
+          if (card.swipeOffset > root.thumbWidth / 3) root.discard()
+          else swipeReset.restart()
+        }
         onClicked: {
           if (gesture !== "") return
           root.dismiss()
@@ -184,17 +193,6 @@ Item {
         }
       }
 
-      // Two-finger swipe right on the touchpad does the same.
-      WheelHandler {
-        acceptedDevices: PointerDevice.TouchPad
-        orientation: Qt.Horizontal
-        onWheel: function(event) {
-          var d = event.pixelDelta.x !== 0 ? event.pixelDelta.x : event.angleDelta.x / 4
-          card.swipeOffset = Math.max(0, card.swipeOffset - d)
-          if (card.swipeOffset > root.thumbWidth / 3) root.discard()
-          else swipeReset.restart()
-        }
-      }
       Timer { id: swipeReset; interval: 250; onTriggered: if (root.shown) card.swipeOffset = 0 }
     }
   }
