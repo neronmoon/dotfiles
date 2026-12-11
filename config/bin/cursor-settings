@@ -23,5 +23,15 @@ while read -r ext; do
   grep -qx "$ext" <<<"$installed" && continue
   "$cli" --install-extension "$ext" >/dev/null 2>&1 || failed+=("$ext")
 done <"$src/extensions.txt"
-((${#failed[@]})) && echo "Not installed: ${failed[*]}" >&2
+# Extensions missing from Cursor's Linux store, packed from the Mac's Cursor into
+# private/cursor-vsix (local only, not in git).
+vsix=$(cd "$src/../.." && pwd)/private/cursor-vsix
+left=()
+for ext in "${failed[@]}"; do
+  if [[ -f $vsix/$ext.vsix ]] && "$cli" --install-extension "$vsix/$ext.vsix" >/dev/null 2>&1; then
+    continue
+  fi
+  left+=("$ext")
+done
+((${#left[@]})) && echo "Not installed: ${left[*]}" >&2
 exit 0

@@ -7,3 +7,5 @@ __pycache__/
 config/vpn/
 # Built by config/bin/notifications-swipe from Omarchy + patch
 config/omarchy/plugins/*.notifications/
+# Local-only files for this machine: kept in the shared folder, never pushed (public repo)
+private/
