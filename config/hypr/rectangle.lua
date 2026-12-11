@@ -117,10 +117,7 @@ o.rebind("CTRL + SHIFT + bracketleft", "Previous display", o.workspaces.move_win
 o.window("^([Vv]ivaldi.*)$", { tag = "+chromium-based-browser" })
 if hl.plugin and hl.plugin.hyprbars then
   hl.window_rule({ match = { class = "^([Vv]ivaldi.*)$" }, ["hyprbars:no_bar"] = "csd" })
-  -- Ghostty draws its own tab bar; Omarchy's titlebar on top of it is a second header.
-  hl.window_rule({ match = { class = "^com\\.mitchellh\\.ghostty$" }, ["hyprbars:no_bar"] = true })
 end
-o.window("^com\\.mitchellh\\.ghostty$", { tag = "+self-framed" })
 
 -- Rectangle-style: app windows open maximized; dialogs keep their own size.
 hl.on("window.open", function(window)
