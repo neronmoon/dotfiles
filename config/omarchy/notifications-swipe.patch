@@ -1,12 +1,12 @@
 diff -ru a/Service.qml b/Service.qml
---- a/Service.qml	2026-12-10 19:17:10.000000000 +0700
-+++ b/Service.qml	2026-12-11 11:37:21.797326106 +0700
+--- a/Service.qml	2026-12-11 08:05:58.000000000 +0700
++++ b/Service.qml	2026-12-11 11:49:00.665339552 +0700
 @@ -795,6 +795,9 @@
    // handler that dismissed it would destroy that delegate mid-call.
    property var leaving: ({})
  
 +  // Two-finger sideways scroll over a card: the card under the pointer swipes away.
-+  signal wheelSwipe(string key, real d)
++  signal wheelSwipe(string key, real d, int phase)
 +
    function closeToast(key, reason, instant) { closeToasts([key], reason, instant) }
  
@@ -42,18 +42,36 @@ diff -ru a/Service.qml b/Service.qml
  
        Item {
          focus: surface.takesKeyboard
-@@ -1680,6 +1705,10 @@
+@@ -1680,6 +1705,28 @@
              hoverEnabled: true
              acceptedButtons: Qt.NoButton
              propagateComposedEvents: true
 +            onWheel: function(wheel) {
 +              var d = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.angleDelta.x / 4
-+              if (service.hoverKey !== "") service.wheelSwipe(service.hoverKey, d)
++              // The card actually drawn under the pointer (hoverKey guesses from
++              // layout targets, which can pick a neighbour in a moving deck).
++              // Kept for the whole gesture so the lift reaches the same card.
++              if (wheel.phase === Qt.ScrollBegin || wheel.phase === Qt.NoScrollPhase || swipeKey === "")
++                swipeKey = toastKeyAt(wheel.x, wheel.y)
++              if (swipeKey !== "") service.wheelSwipe(swipeKey, d, wheel.phase)
++              if (wheel.phase === Qt.ScrollEnd) swipeKey = ""
++            }
++            property string swipeKey: ""
++            function toastKeyAt(px, py) {
++              var best = null
++              for (var i = 0; i < deck.children.length; i++) {
++                var c = deck.children[i]
++                if (c === hoverArea || !c.row || c.row.key === undefined || !c.enabled || c.opacity <= 0) continue
++                var p = hoverArea.mapToItem(c, px, py)
++                if (p.x < 0 || p.y < 0 || p.x > c.width || p.y > c.height) continue
++                if (!best || c.z > best.z) best = c
++              }
++              return best ? String(best.row.key) : ""
 +            }
              cursorShape: containsMouse && !service.keyboardMode && service.hoverKey !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
  
              // The cards cannot see hover under this region, so they are told.
-@@ -1797,6 +1826,7 @@
+@@ -1797,6 +1844,7 @@
                onExpired: service.closeToast(model.key, "expired")
                onActivated: { service.stopKeyboard(); service.activate(model.key) }
                onDismissed: { service.stopKeyboard(); service.closeToast(model.key, "dismissed") }
@@ -62,35 +80,74 @@ diff -ru a/Service.qml b/Service.qml
            }
          }
 diff -ru a/Toast.qml b/Toast.qml
---- a/Toast.qml	2026-12-10 19:17:10.000000000 +0700
-+++ b/Toast.qml	2026-12-11 11:38:10.305443869 +0700
-@@ -67,6 +67,40 @@
+--- a/Toast.qml	2026-12-11 08:05:58.000000000 +0700
++++ b/Toast.qml	2026-12-11 11:47:45.000000000 +0700
+@@ -67,6 +67,79 @@
    signal expired()
    signal activated()
    signal dismissed()
 +  signal swiped()
 +
-+  // Swipe to dismiss, as on macOS: drag the card right, or two fingers sideways
-+  // (QEMU hands the Mac trackpad over as coarse wheel notches).
++  // Swipe to dismiss, as on macOS: the card follows the pointer or two fingers
++  // and nothing happens until release. Let go past half its width, or flick it
++  // right, and it flies off; otherwise it springs back. Pulled left it resists
++  // like a rubber band. Sideways scroll arrives through the deck's hover area
++  // (Service.qml), which sits over every card and sees the gesture wherever it starts.
 +  property real swipeX: 0
 +  property bool swiping: false
 +  property bool swipedAway: false
++  property real swipeRaw: 0
++  property real swipeVelocity: 0
++  property double swipeLastT: 0
++  // Hyprland scales touchpad scroll by input:touchpad:scroll_factor (0.4 here);
++  // undo it so the card keeps up with the fingers.
++  readonly property real fingerScale: 2.5
 +  transform: Translate { x: card.swipeX }
 +  Behavior on swipeX {
 +    enabled: !card.swiping
-+    NumberAnimation { duration: Style.duration(card.swipedAway ? 140 : 200); easing.type: Easing.OutCubic }
++    NumberAnimation { duration: Style.duration(card.swipedAway ? 180 : 280); easing.type: Easing.OutCubic }
 +  }
-+  // Sideways scroll arrives through the deck's hover area (Service.qml), which
-+  // sits over every card and so sees the whole gesture wherever it starts.
-+  function wheelSwipe(d) {
-+    if (swipedAway || d === 0) return
-+    swipeX += Math.abs(d)
-+    if (swipeX >= 20) swipeAway()
-+    else swipeReset.restart()
++  function rubber(x) { return x >= 0 ? x : -Style.space(36) * (1 - Math.exp(x / Style.space(90))) }
++  function swipeBegin() {
++    swipeReset.stop()
++    swiping = true
++    swipeRaw = swipeX
++    swipeVelocity = 0
++    swipeLastT = Date.now()
++  }
++  function swipeTo(raw) {
++    var now = Date.now(), dt = Math.max(1, now - swipeLastT)
++    var v = (raw - swipeRaw) * 1000 / dt
++    swipeVelocity = dt > 100 ? v : swipeVelocity * 0.5 + v * 0.5
++    swipeRaw = raw
++    swipeLastT = now
++    swipeX = rubber(raw)
++  }
++  function swipeEnd() {
++    if (!swiping || swipedAway) return
++    swiping = false
++    var flick = Date.now() - swipeLastT < 120 && swipeVelocity > 700 && swipeX > Style.space(12)
++    if (swipeX > width / 2 || flick) swipeAway()
++    else swipeX = 0
++  }
++  function wheelSwipe(d, phase) {
++    if (swipedAway || phase === Qt.ScrollMomentum) return
++    if (phase === Qt.ScrollEnd) { swipeEnd(); return }
++    if (d === 0) return
++    if (phase === Qt.NoScrollPhase) {
++      // A mouse wheel has no lift: a few notches sideways are enough.
++      swipeX += Math.abs(d)
++      if (swipeX >= 20) swipeAway()
++      else swipeReset.restart()
++      return
++    }
++    if (!swiping) swipeBegin()
++    // Resting fingers send nothing: only the lift (ScrollEnd) decides.
++    swipeTo(swipeRaw + d * fingerScale)
 +  }
 +  Connections {
 +    target: card.scene
-+    function onWheelSwipe(key, d) { if (key === card.row.key) card.wheelSwipe(d) }
++    function onWheelSwipe(key, d, phase) { if (key === card.row.key) card.wheelSwipe(d, phase) }
 +  }
 +  function swipeAway() {
 +    if (swipedAway) return
@@ -100,36 +157,30 @@ diff -ru a/Toast.qml b/Toast.qml
 +    swipeX = width + Style.space(40)
 +    swipeDone.start()
 +  }
-+  Timer { id: swipeDone; interval: Style.duration(140) + 10; onTriggered: card.dismissed() }
-+  Timer { id: swipeReset; interval: 600; onTriggered: if (!card.swipedAway) card.swipeX = 0 }
++  Timer { id: swipeDone; interval: Style.duration(180) + 10; onTriggered: card.dismissed() }
++  Timer { id: swipeReset; interval: 600; onTriggered: if (!card.swipedAway && !card.swiping) card.swipeX = 0 }
    signal codeCopied(string code)
    signal actionInvoked(string identifier)
    signal execInvoked(int index)
-@@ -639,11 +673,33 @@
+@@ -639,11 +712,27 @@
        hoverEnabled: false
        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
        cursorShape: Qt.PointingHandCursor
 +      preventStealing: true
 +
-+      // The area moves with the card, so the pointer is measured from where it
-+      // was pressed plus how far the card has already gone.
++      // The area moves with the card, so the pointer is taken in the card's
++      // resting frame: where it is plus how far the card has already gone.
 +      property real startX: 0
 +      property bool moved: false
-+      onPressed: function(mouse) { startX = mouse.x; moved = false }
++      onPressed: function(mouse) { startX = mouse.x + card.swipeX; moved = false }
 +      onPositionChanged: function(mouse) {
 +        if (!(mouse.buttons & Qt.LeftButton)) return
-+        var dx = mouse.x + card.swipeX - startX
-+        if (!moved && Math.abs(dx) < 6) return
-+        moved = true
-+        card.swiping = true
-+        card.swipeX = Math.max(0, dx)
++        var raw = mouse.x + card.swipeX - startX
++        if (!moved && Math.abs(raw) < 6) return
++        if (!moved) { moved = true; card.swipeBegin() }
++        card.swipeTo(raw)
 +      }
-+      onReleased: {
-+        if (!moved) return
-+        card.swiping = false
-+        if (card.swipeX > Math.min(card.width / 4, Style.space(60))) card.swipeAway()
-+        else card.swipeX = 0
-+      }
++      onReleased: if (moved) card.swipeEnd()
  
        onClicked: function(mouse) {
 +        if (moved) return

@@ -96,11 +96,27 @@ Item {
       height: thumb.height
       y: 4
       property real swipeOffset: 0
+      // Same feel as the notifications: follows 1:1, decides on release — past
+      // half its width or flicked right it goes, otherwise it springs back.
+      property real swipeVelocity: 0
+      property double swipeLastT: 0
+      function track(offset) {
+        var now = Date.now(), dt = Math.max(1, now - swipeLastT)
+        var v = (offset - swipeOffset) * 1000 / dt
+        swipeVelocity = dt > 100 ? v : swipeVelocity * 0.5 + v * 0.5
+        swipeLastT = now
+        swipeOffset = Math.max(0, offset)
+      }
+      function release() {
+        var flick = Date.now() - swipeLastT < 120 && swipeVelocity > 700 && swipeOffset > 12
+        if (swipeOffset > root.thumbWidth / 2 || flick) root.discard()
+        else swipeOffset = 0
+      }
       x: root.shown ? 4 + swipeOffset : win.implicitWidth
       // While dragging, the copy under the cursor is the thumbnail; the corner stays empty.
       opacity: root.shown && !root.dragging ? 1 : 0
       Behavior on x {
-        enabled: !dragArea.pressed || dragArea.gesture !== "swipe"
+        enabled: (!dragArea.pressed || dragArea.gesture !== "swipe") && !dragArea.wheelTracking
         NumberAnimation { id: slide; duration: Style.duration(root.shown ? 220 : 260); easing.type: Easing.OutCubic }
       }
       Behavior on opacity { NumberAnimation { duration: Style.duration(240) } }
@@ -173,24 +189,39 @@ Item {
             gesture = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.5 ? "swipe" : "drag"
             if (gesture === "drag") dragItem.Drag.active = true
           }
-          if (gesture === "swipe") card.swipeOffset = Math.max(0, dx)
+          if (gesture === "swipe") card.track(dx)
         }
         onReleased: {
-          if (gesture === "swipe") {
-            if (card.swipeOffset > root.thumbWidth / 3) root.discard()
-            else card.swipeOffset = 0
-          }
+          if (gesture === "swipe") card.release()
         }
         // Two-finger swipe sideways on the touchpad does the same. In the VM the Mac's
         // trackpad arrives as a plain wheel, so any horizontal scroll counts.
+        // As on macOS: the card follows two fingers and nothing goes until they
+        // lift; past half its width (or flicked) it flies off, else it slides back.
+        // A mouse wheel has no lift, so a few notches sideways are enough there.
+        property bool wheelTracking: false
+        function wheelRelease() {
+          if (!wheelTracking) return
+          wheelTracking = false
+          card.release()
+        }
         onWheel: function(wheel) {
+          if (!root.shown) { swallow.restart(); return }
+          if (wheel.phase === Qt.ScrollMomentum) return
+          if (wheel.phase === Qt.ScrollEnd) { wheelRelease(); return }
           var d = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.angleDelta.x / 4
           if (d === 0) return
-          if (!root.shown) { swallow.restart(); return }
-          // QEMU turns the trackpad into coarse wheel notches, so a short flick is enough.
-          card.swipeOffset = card.swipeOffset + Math.abs(d)
-          if (card.swipeOffset >= 20) root.discard()
-          else swipeReset.restart()
+          if (wheel.phase === Qt.NoScrollPhase) {
+            card.swipeOffset = card.swipeOffset + Math.abs(d)
+            if (card.swipeOffset >= 20) root.discard()
+            else swipeReset.restart()
+            return
+          }
+          if (!wheelTracking) { card.swipeVelocity = 0; card.swipeLastT = Date.now() }
+          wheelTracking = true
+          // Hyprland scales touchpad scroll by scroll_factor 0.4: undo it.
+          // Resting fingers send nothing: only the lift (ScrollEnd) decides.
+          card.track(card.swipeOffset + d * 2.5)
         }
         onClicked: {
           if (gesture !== "") return
@@ -200,7 +231,7 @@ Item {
       }
 
       Timer { id: swallow; interval: 500 }
-      Timer { id: swipeReset; interval: 600; onTriggered: if (root.shown) card.swipeOffset = 0 }
+      Timer { id: swipeReset; interval: 600; onTriggered: if (root.shown && !dragArea.wheelTracking) card.swipeOffset = 0 }
     }
   }
 }
