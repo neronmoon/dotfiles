@@ -54,8 +54,8 @@ async-backend = epoll
 
 # Compact Rex-style tabs
 gtk-custom-css = tabs.css
-# The tab bar is always there, so a new tab doesn't make it pop in and resize the terminal
-window-show-tab-bar = always
+# The tab bar shows only with two or more tabs; a single tab sits under the window titlebar alone
+window-show-tab-bar = auto
 
 # --- macOS / Rex keys -------------------------------------------------------
 # Cmd and Ctrl are swapped system-wide (hypr/input.lua): the physical Cmd key
