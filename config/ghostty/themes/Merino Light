@@ -263,3 +263,5 @@ palette = 252=#3e4145
 palette = 253=#36393e
 palette = 254=#2e3236
 palette = 255=#272a2f
+# Divider between splits: the inactive split's tint (unfocused-split-opacity in config)
+split-divider-color = #e9e9ea

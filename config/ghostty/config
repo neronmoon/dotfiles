@@ -22,7 +22,6 @@ window-padding-balance = true
 unfocused-split-opacity = 0.91
 unfocused-split-fill = #0d1117
 focus-follows-mouse = true
-split-divider-color = #2e3135
 confirm-close-surface=false
 resize-overlay = never
 gtk-toolbar-style = flat

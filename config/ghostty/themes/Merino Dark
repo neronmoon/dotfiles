@@ -263,3 +263,5 @@ palette = 252=#c0c5cb
 palette = 253=#c9cfd5
 palette = 254=#d3d9df
 palette = 255=#dde3e9
+# Divider between splits, a shade lighter than the background
+split-divider-color = #2e3135
