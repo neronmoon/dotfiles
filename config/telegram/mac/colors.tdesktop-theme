@@ -1,0 +1,52 @@
+// Telegram Desktop colored like Telegram for macOS (light): a light sidebar
+// with dark folder icons, a plain grey chat background and blue outgoing
+// bubbles with white text. Everything not listed stays as in the Day theme.
+
+// Folder sidebar
+sideBarBg: #f2f2f7;
+sideBarBgActive: #f2f2f7;
+sideBarBgRipple: #e5e5ea;
+sideBarTextFg: #000000;
+sideBarTextFgActive: #3478f6;
+sideBarIconFg: #1c1c1e;
+sideBarIconFgActive: #3478f6;
+sideBarBadgeBg: #8e8e93;
+sideBarBadgeBgMuted: #c7c7cc;
+sideBarBadgeFg: #ffffff;
+
+// Outgoing bubbles
+msgOutBg: #6a9bd4;
+msgOutBgSelected: #5b8cc6;
+msgOutShadow: #00000000;
+msgOutShadowSelected: #00000000;
+historyTextOutFg: #ffffff;
+historyTextOutFgSelected: #ffffff;
+msgOutDateFg: #ffffffcc;
+msgOutDateFgSelected: #ffffffcc;
+msgOutServiceFg: #ffffff;
+msgOutServiceFgSelected: #ffffff;
+msgOutReplyBarColor: #ffffff;
+msgOutReplyBarSelColor: #ffffff;
+historyLinkOutFg: #ffffff;
+msgOutMonoFg: #ffffff;
+historyOutIconFg: #ffffffcc;
+historyOutIconFgSelected: #ffffffcc;
+historySendingOutIconFg: #ffffff99;
+historyCallArrowOutFg: #ffffff;
+historyCallArrowOutFgSelected: #ffffff;
+msgFileOutBg: #ffffff;
+msgFileOutBgHover: #f0f0f0;
+msgFileOutBgSelected: #ffffff;
+historyFileOutIconFg: #6a9bd4;
+historyFileOutIconFgSelected: #5b8cc6;
+historyFileOutRadialFg: #6a9bd4;
+historyFileOutRadialFgSelected: #5b8cc6;
+mediaOutFg: #ffffffcc;
+mediaOutFgSelected: #ffffffcc;
+msgWaveformOutActive: #ffffff;
+msgWaveformOutActiveSelected: #ffffff;
+msgWaveformOutInactive: #ffffff80;
+msgWaveformOutInactiveSelected: #ffffff80;
+msgFileThumbLinkOutFg: #ffffff;
+msgFileThumbLinkOutFgSelected: #ffffff;
+historyOutIconFgSelected: #ffffffcc;
