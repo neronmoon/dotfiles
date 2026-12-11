@@ -57,26 +57,28 @@ BarWidget {
     }
   }
 
+  // Compact, per second: 0K … 999K, then 1.2M.
   function rate(bytes) {
-    if (bytes < 1024) return Math.round(bytes) + " B/s"
-    if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + " KB/s"
-    return (bytes / 1024 / 1024).toFixed(1) + " MB/s"
+    if (bytes < 1000 * 1024) return Math.round(bytes / 1024) + "K"
+    return (bytes / 1024 / 1024).toFixed(1) + "M"
   }
 
   Row {
     id: row
     anchors.centerIn: parent
-    spacing: Style.space(12)
+    spacing: Style.space(10)
 
     Repeater {
       model: [
         { glyph: "\u{F0EE0}", icon: true, text: root.cpu + "%", width: "100%" },
-        { glyph: "↓", text: root.rate(root.rx), width: "000 KB/s" },
-        { glyph: "↑", text: root.rate(root.tx), width: "000 KB/s" }
+        { glyph: "↓", text: root.rate(root.rx), width: "999K" },
+        { glyph: "↑", text: root.rate(root.tx), width: "999K" }
       ]
       Row {
         required property var modelData
-        spacing: Style.space(4)
+        // Groups differ in height (the chip is icon-sized): centre each one.
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: modelData.icon ? Style.space(4) : Style.space(2)
         Text {
           textFormat: Text.PlainText
           anchors.verticalCenter: parent.verticalCenter
