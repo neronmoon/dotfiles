@@ -1,5 +1,5 @@
 -- Window buttons on the left in macOS order and colors: close (red),
--- minimize (yellow), maximize (green). Omarchy's tile button is dropped: every
+-- minimize (yellow), maximize (green), then the app's icon and name. Omarchy's tile button is dropped: every
 -- window floats (floating.lua).
 -- Omarchy adds its titlebar buttons once the titlebar plugin loads
 -- (default/hypr/workspace-modes.lua) and the plugin can't remove or reorder
@@ -43,7 +43,13 @@ local function wrap_buttons(bars)
       end
     end
     pending = {}
-    hl.config({ plugin = { hyprbars = { bar_buttons_alignment = "left", bar_text_align = "center" } } })
+    -- After the buttons, as in macOS apps' toolbars: the app's icon and name, left-aligned.
+    hl.config({ plugin = { hyprbars = {
+      bar_buttons_alignment = "left",
+      bar_text_align = "left",
+      bar_app_icon = true,
+      bar_title_enabled = true,
+    } } })
   end
   bars._mac_wrapped = true
 end
