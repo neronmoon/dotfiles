@@ -4,11 +4,11 @@ import Quickshell.Io
 import qs.Commons
 import qs.Ui
 
-// VPN on the bar, like the macOS menu bar item of a VPN app. The icon is lit
-// while a profile is connected and pulses while it connects. Click it for the
+// VPN on the bar, like the macOS menu bar item of a VPN app: "VPN", or
+// "VPN: <profile>" while connected; it pulses while it connects. Click it for the
 // list of profiles (Panel.qml): pick one, type the 6-digit code, Enter.
 // Everything goes through ~/.local/bin/vpn (NetworkManager + OpenVPN); the
-// password comes from Bitwarden there, so this widget only ever sees the code.
+// code typed in the popup is the password.
 // NetworkManager's own events (nmcli monitor) keep the state current.
 BarWidget {
   id: root
@@ -142,16 +142,17 @@ BarWidget {
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
-  BarIconButton {
+  // Text, as the macOS menu bar shows it: "VPN" while off (dimmed) or
+  // connecting (pulsing), "VPN: <profile>" while connected.
+  WidgetButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: "󰖂"
+    text: root.connected ? "VPN: " + root.current.name : "VPN"
     active: root.connected
     opacity: root.connected || root.connecting ? 1 : 0.55
-    tooltipText: root.connected ? "VPN: " + root.current.name
+    tooltipText: root.connected ? "Подключён: " + root.current.name
                : root.connecting ? "VPN: подключаюсь…" : "VPN: отключён"
-    pressFeedbackButtons: Qt.NoButton
     onPressed: function(b) { root.togglePanel() }
 
     SequentialAnimation on opacity {
