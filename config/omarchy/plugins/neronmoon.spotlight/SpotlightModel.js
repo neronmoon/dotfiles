@@ -285,6 +285,23 @@ var SYSTEM_COMMANDS = [
     command: ["omarchy-toggle-notification-silencing"],
     keywords: ["dnd", "do", "not", "disturb", "focus", "silence", "notifications",
                "не", "беспокоить", "фокус", "тишина", "уведомления", "без"]
+  },
+  {
+    id: "reboot",
+    title: "system.reboot",
+    subtitle: "system.rebootSub",
+    glyph: "\u{F0709}",
+    command: ["omarchy-system", "reboot"],
+    keywords: ["reboot", "restart", "system", "перезагрузка", "перезагрузить", "рестарт", "ребут"]
+  },
+  {
+    id: "shutdown",
+    title: "system.shutdown",
+    subtitle: "system.shutdownSub",
+    glyph: "\u{F0425}",
+    command: ["omarchy-system", "shutdown"],
+    keywords: ["shutdown", "shut", "down", "power", "off", "poweroff", "turn", "system",
+               "выключить", "выключение", "завершить", "работу", "шатдаун"]
   }
 ]
 
