@@ -1,0 +1,57 @@
+#!/bin/bash
+# battery-refresh: the built-in panel runs at 60 Hz on battery and at its
+# fastest rate on AC, at the same resolution. Run as a user service on the
+# native install (config/systemd/user/battery-refresh.service).
+#   battery-refresh           watch power changes
+#   battery-refresh --once    apply the current state once
+#   battery-refresh --dry-run print what it would set, for both states
+set -uo pipefail
+
+on_ac() {
+  local s
+  for s in /sys/class/power_supply/*; do
+    [[ $(cat "$s/type" 2>/dev/null) == Mains || $(cat "$s/type" 2>/dev/null) == USB ]] || continue
+    [[ $(cat "$s/online" 2>/dev/null) == 1 ]] && return 0
+  done
+  return 1
+}
+
+# Prints "<output> <WxH@rate>" for the internal panel (eDP*, else the only
+# monitor): the fastest mode at the current resolution, or the fastest one
+# not above 60 Hz when $1 is "battery".
+pick() {
+  hyprctl monitors -j | jq -r --arg want "$1" '
+    (map(select(.name | test("^eDP"))) | if length > 0 then . else null end) // (if length == 1 then . else [] end)
+    | .[] | . as $m
+    | [ .availableModes[] | capture("^(?<res>[0-9]+x[0-9]+)@(?<hz>[0-9.]+)Hz$")
+        | select(.res == "\($m.width)x\($m.height)") | .hz | tonumber ]
+    | map(select($want == "ac" or . <= 60.5)) | max
+    | select(. != null) | "\($m.name) \($m.width)x\($m.height)@\(.)"'
+}
+
+apply() {
+  local state=battery choice name mode
+  on_ac && state=ac
+  choice=$(pick "$state")
+  [[ -n $choice ]] || return 0
+  read -r name mode <<<"$choice"
+  [[ ${1:-} == dry ]] && { echo "$state: $name $mode"; return 0; }
+  hyprctl eval "hl.monitor({ output = \"$name\", mode = \"$mode\" })" >/dev/null
+}
+
+case ${1:-} in
+  --dry-run)
+    for st in ac battery; do echo "$st: $(pick "$st")"; done
+    exit 0 ;;
+  --once) apply; exit 0 ;;
+esac
+
+apply
+last=""
+udevadm monitor --udev --subsystem-match=power_supply | while read -r _; do
+  now=ac; on_ac || now=battery
+  [[ $now == "$last" ]] && continue
+  last=$now
+  sleep 1
+  apply
+done

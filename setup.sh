@@ -173,6 +173,20 @@ omarchy plugin enable neronmoon.dnd || true
 ln -sfn "$SRC/systemd/user/stay-awake-inhibit.service" "$HOME/.config/systemd/user/stay-awake-inhibit.service"
 systemctl --user daemon-reload
 systemctl --user enable --now bwlite.socket
+
+# Native Mac only: battery. The panel drops to 60 Hz on battery
+# (config/bin/battery-refresh), powertop is there to find what wakes the
+# machine, and the kernel needs 7.3+ for apple-pmgr-misc (sleep on Pro/Max).
+if ! $IS_VM; then
+  ln -sfn "$SRC/systemd/user/battery-refresh.service" "$HOME/.config/systemd/user/battery-refresh.service"
+  systemctl --user daemon-reload
+  systemctl --user enable --now battery-refresh.service || true
+  sudo pacman -S --needed --noconfirm powertop
+  kernel=$(uname -r)
+  if [[ $(printf '%s\n' 7.3 "${kernel%%-*}" | sort -V | head -1) != 7.3 ]]; then
+    echo "!! Kernel $kernel is older than 7.3: no apple-pmgr-misc, sleep on M1 Pro/Max drains the battery. Update the system." >&2
+  fi
+fi
 # No GTK/libadwaita animations: new Ghostty tabs appear at once instead of sliding in.
 gsettings set org.gnome.desktop.interface enable-animations false
 # The account to sign in to (see README, "Vault"): ~/.config/neronmoon-spotlight/vault.json = {"email": "..."}

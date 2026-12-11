@@ -1,0 +1,12 @@
+[Unit]
+Description=Built-in panel at 60 Hz on battery, full rate on AC
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/battery-refresh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target
