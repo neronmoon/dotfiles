@@ -1,0 +1,1 @@
+/home/neronmoon/.local/state/omarchy/current/theme/neovim.lua

@@ -1,0 +1,30 @@
+#!/bin/bash
+# app-toggle <class-regex> <launch command...>
+# Like Hammerspoon toggleApp: launch if not running, bring to front if behind, hide if in front.
+
+pattern=$1
+shift
+
+clients=$(hyprctl clients -j)
+active=$(hyprctl activewindow -j | jq -r '.class // empty')
+mapfile -t windows < <(jq -r --arg p "$pattern" '[.[] | select(.class | test("(^|[.])(" + $p + ")$"; "i"))] | sort_by(.focusHistoryID) | .[] | "\(.address) \(.workspace.name)"' <<<"$clients")
+
+if ((${#windows[@]} == 0)); then
+  exec setsid uwsm-app -- "$@" >/dev/null 2>&1
+fi
+
+dispatch() { hyprctl dispatch "$1" >/dev/null; }
+
+if [[ -n $active ]] && grep -qiE "(^|[.])($pattern)$" <<<"$active"; then
+  for w in "${windows[@]}"; do
+    dispatch "hl.dsp.window.move({ workspace = \"special:hidden\", follow = false, window = \"address:${w%% *}\" })"
+  done
+  exit 0
+fi
+
+current=$(hyprctl activeworkspace -j | jq -r .id)
+for w in "${windows[@]}"; do
+  [[ ${w#* } == special:hidden ]] && dispatch "hl.dsp.window.move({ workspace = \"$current\", follow = false, window = \"address:${w%% *}\" })"
+done
+dispatch "hl.dsp.focus({ window = \"address:${windows[0]%% *}\" })"
+dispatch "hl.dsp.window.alter_zorder({ mode = \"top\", window = \"address:${windows[0]%% *}\" })"

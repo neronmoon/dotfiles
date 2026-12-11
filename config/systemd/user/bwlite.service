@@ -1,0 +1,6 @@
+[Unit]
+Description=bwlite: Bitwarden for the Spotlight vault
+Requires=bwlite.socket
+
+[Service]
+ExecStart=%h/.local/bin/bwlite

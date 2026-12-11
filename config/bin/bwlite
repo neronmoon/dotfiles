@@ -1,0 +1,836 @@
+#!/usr/bin/env python3
+"""bwlite: a small Bitwarden client for the Spotlight vault.
+
+Speaks the subset of "bw serve"'s local API that Spotlight uses, on
+127.0.0.1:8087, and talks to the Bitwarden servers itself: login with two-step
+codes, sync, decryption, edits, TOTP, password generation.
+
+systemd starts it on the first request (bwlite.socket) and it exits after a
+couple of idle minutes while locked, so it uses no memory when the vault is
+not in use. Decrypted keys live only in memory; the state file keeps the
+encrypted vault, the tokens and the KDF parameters.
+
+Every request needs the header from ~/.local/state/bwlite/auth, a Host of
+127.0.0.1/localhost, and no Origin, so web pages and other users can't reach it.
+"""
+
+import base64
+import copy
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import socket
+import struct
+import sys
+import time
+import urllib.parse
+from datetime import datetime, timezone
+
+# Memory matters here (it lives while the vault is unlocked): no http.server,
+# urllib.request or the cryptography package. HTTP is a few lines over sockets,
+# AES comes straight from the libcrypto Python already loads for hashlib, and
+# cryptography/argon2 are imported only for organization keys / Argon2 accounts.
+
+PORT = 8087
+CLIENT_VERSION = "2025.11.0"
+HOME = os.path.expanduser("~")
+STATE_DIR = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local", "state"), "bwlite")
+STATE_FILE = os.path.join(STATE_DIR, "state.json")
+AUTH_FILE = os.path.join(STATE_DIR, "auth")
+CONFIG_FILE = os.path.join(HOME, ".config", "neronmoon-spotlight", "vault.json")
+IDLE_EXIT = 120
+
+
+def log(*args):
+    print(*args, file=sys.stderr, flush=True)
+
+
+# ---------------------------------------------------------------- crypto
+
+def b64(data):
+    return base64.b64encode(data).decode()
+
+
+def hkdf_expand(prk, info, length):
+    out, block, counter = b"", b"", 1
+    while len(out) < length:
+        block = hmac.new(prk, block + info + bytes([counter]), hashlib.sha256).digest()
+        out += block
+        counter += 1
+    return out[:length]
+
+
+def make_master_key(password, email, kdf):
+    salt = email.strip().lower().encode()
+    if kdf.get("kdf", 0) == 0:
+        return hashlib.pbkdf2_hmac("sha256", password.encode(), salt, int(kdf["kdfIterations"]), 32)
+    from argon2.low_level import Type, hash_secret_raw
+    return hash_secret_raw(password.encode(), hashlib.sha256(salt).digest(),
+                           time_cost=int(kdf["kdfIterations"]), memory_cost=int(kdf["kdfMemory"]) * 1024,
+                           parallelism=int(kdf["kdfParallelism"]), hash_len=32, type=Type.ID)
+
+
+def master_password_hash(master_key, password):
+    return b64(hashlib.pbkdf2_hmac("sha256", master_key, password.encode(), 1, 32))
+
+
+def stretch(master_key):
+    return hkdf_expand(master_key, b"enc", 32) + hkdf_expand(master_key, b"mac", 32)
+
+
+_LIBCRYPTO = None
+
+
+def libcrypto():
+    global _LIBCRYPTO
+    if _LIBCRYPTO is None:
+        import ctypes
+        lib = ctypes.CDLL("libcrypto.so.3")
+        vp, ip = ctypes.c_void_p, ctypes.POINTER(ctypes.c_int)
+        lib.EVP_CIPHER_CTX_new.restype = vp
+        lib.EVP_aes_256_cbc.restype = vp
+        lib.EVP_CipherInit_ex.argtypes = [vp, vp, vp, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int]
+        lib.EVP_CipherUpdate.argtypes = [vp, vp, ip, ctypes.c_char_p, ctypes.c_int]
+        lib.EVP_CipherFinal_ex.argtypes = [vp, vp, ip]
+        lib.EVP_CIPHER_CTX_free.argtypes = [vp]
+        _LIBCRYPTO = (ctypes, lib)
+    return _LIBCRYPTO
+
+
+def aes_cbc(key, iv, data, encrypting):
+    """AES-256-CBC with PKCS#7 padding, done by OpenSSL."""
+    ctypes, lib = libcrypto()
+    ctx = lib.EVP_CIPHER_CTX_new()
+    try:
+        if not lib.EVP_CipherInit_ex(ctx, lib.EVP_aes_256_cbc(), None, key, iv, 1 if encrypting else 0):
+            raise ValueError("cipher init failed")
+        out = ctypes.create_string_buffer(len(data) + 32)
+        n, m = ctypes.c_int(0), ctypes.c_int(0)
+        if not lib.EVP_CipherUpdate(ctx, ctypes.addressof(out), ctypes.byref(n), data, len(data)):
+            raise ValueError("cipher update failed")
+        if not lib.EVP_CipherFinal_ex(ctx, ctypes.addressof(out) + n.value, ctypes.byref(m)):
+            raise ValueError("bad padding")
+        return out.raw[:n.value + m.value]
+    finally:
+        lib.EVP_CIPHER_CTX_free(ctx)
+
+
+def decrypt(encstring, key):
+    kind, _, rest = encstring.partition(".")
+    if kind == "2":
+        iv, ct, mac = (base64.b64decode(p) for p in rest.split("|"))
+        if not hmac.compare_digest(hmac.new(key[32:], iv + ct, hashlib.sha256).digest(), mac):
+            raise ValueError("MAC mismatch")
+    elif kind == "0":
+        iv, ct = (base64.b64decode(p) for p in rest.split("|")[:2])
+    else:
+        raise ValueError("unsupported encryption type " + kind)
+    return aes_cbc(key[:32], iv, ct, False)
+
+
+def encrypt(data, key):
+    iv = os.urandom(16)
+    ct = aes_cbc(key[:32], iv, data, True)
+    mac = hmac.new(key[32:], iv + ct, hashlib.sha256).digest()
+    return "2." + b64(iv) + "|" + b64(ct) + "|" + b64(mac)
+
+
+def decrypt_rsa(encstring, private_key):
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import padding as apad
+    kind, _, rest = encstring.partition(".")
+    algorithm = {"3": hashes.SHA256(), "4": hashes.SHA1(), "5": hashes.SHA256(), "6": hashes.SHA1()}.get(kind)
+    if algorithm is None:
+        raise ValueError("unsupported RSA type " + kind)
+    ct = base64.b64decode(rest.split("|")[0])
+    return private_key.decrypt(ct, apad.OAEP(mgf=apad.MGF1(algorithm), algorithm=algorithm, label=None))
+
+
+def camel(value):
+    if isinstance(value, dict):
+        return {(k[:1].lower() + k[1:]): camel(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [camel(v) for v in value]
+    return value
+
+
+def https_request(method, url, body, headers):
+    """One HTTPS request with Connection: close; returns (status, body)."""
+    import ssl
+    u = urllib.parse.urlsplit(url)
+    if u.scheme != "https":
+        raise ValueError("only https")
+    path = (u.path or "/") + ("?" + u.query if u.query else "")
+    head = "%s %s HTTP/1.1\r\nHost: %s\r\nConnection: close\r\nContent-Length: %d\r\n" % (method, path, u.hostname, len(body))
+    head += "".join("%s: %s\r\n" % kv for kv in headers.items()) + "\r\n"
+    ctx = ssl.create_default_context()
+    with socket.create_connection((u.hostname, u.port or 443), timeout=30) as raw_sock:
+        with ctx.wrap_socket(raw_sock, server_hostname=u.hostname) as s:
+            s.sendall(head.encode("latin-1") + body)
+            chunks, size = [], 0
+            while True:
+                try:
+                    chunk = s.recv(65536)
+                except ssl.SSLError:
+                    break
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                size += len(chunk)
+                if size > 64 * 1024 * 1024:
+                    raise ValueError("response too large")
+    data = b"".join(chunks)
+    header_blob, _, payload = data.partition(b"\r\n\r\n")
+    lines = header_blob.decode("latin-1").split("\r\n")
+    status = int(lines[0].split(" ")[1])
+    fields = {k.strip().lower(): v.strip() for k, _, v in (line.partition(":") for line in lines[1:])}
+    if "chunked" in fields.get("transfer-encoding", "").lower():
+        out, rest = [], payload
+        while rest:
+            size_line, _, rest = rest.partition(b"\r\n")
+            n = int(size_line.split(b";")[0] or b"0", 16)
+            if n == 0:
+                break
+            out.append(rest[:n])
+            rest = rest[n + 2:]
+        payload = b"".join(out)
+    elif "content-length" in fields:
+        payload = payload[:int(fields["content-length"])]
+    return status, payload
+
+
+# ---------------------------------------------------------------- TOTP and passwords
+
+def totp(secret, now=None):
+    s = secret.strip()
+    digits, period, algo, steam = 6, 30, "sha1", False
+    if s.lower().startswith("otpauth://"):
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(s).query)
+        s = q.get("secret", [""])[0]
+        digits = int(q.get("digits", ["6"])[0])
+        period = int(q.get("period", ["30"])[0])
+        algo = q.get("algorithm", ["SHA1"])[0].lower()
+    elif s.lower().startswith("steam://"):
+        s, steam = s[8:], True
+    s = s.replace(" ", "").upper()
+    key = base64.b32decode(s + "=" * ((8 - len(s) % 8) % 8))
+    counter = int((now or time.time()) // period)
+    h = hmac.new(key, struct.pack(">Q", counter), getattr(hashlib, algo)).digest()
+    o = h[-1] & 15
+    code = struct.unpack(">I", h[o:o + 4])[0] & 0x7FFFFFFF
+    if steam:
+        alphabet = "23456789BCDFGHJKMNPQRTVWXY"
+        out = ""
+        for _ in range(5):
+            out += alphabet[code % len(alphabet)]
+            code //= len(alphabet)
+        return out
+    return str(code % 10 ** digits).zfill(digits)
+
+
+def generate_password(length=20, lower=True, upper=True, number=True, special=True):
+    sets = [c for c, on in (("abcdefghijkmnopqrstuvwxyz", lower), ("ABCDEFGHJKLMNPQRSTUVWXYZ", upper),
+                            ("23456789", number), ("!@#$%^&*", special)) if on] or ["abcdefghijkmnopqrstuvwxyz"]
+    length = max(len(sets), min(128, length))
+    chars = [secrets.choice(s) for s in sets]
+    pool = "".join(sets)
+    chars += [secrets.choice(pool) for _ in range(length - len(chars))]
+    for i in range(len(chars) - 1, 0, -1):
+        j = secrets.randbelow(i + 1)
+        chars[i], chars[j] = chars[j], chars[i]
+    return "".join(chars)
+
+
+def now_iso():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+
+# ---------------------------------------------------------------- state and server API
+
+class ApiError(Exception):
+    def __init__(self, message, extra=None):
+        super().__init__(message)
+        self.extra = extra or {}
+
+
+class Vault:
+    def __init__(self):
+        self.config = self.load_json(CONFIG_FILE) or {}
+        self.state = self.load_json(STATE_FILE) or {}
+        self.user_key = None
+        self.org_keys = {}
+        self.items = {}
+        self.folders = {}
+        self.last_activity = time.time()
+        self.pending_login = None
+        base = (self.config.get("base_url") or "").rstrip("/")
+        self.api_url = self.config.get("api_url") or (base + "/api" if base else "https://api.bitwarden.com")
+        self.identity_url = self.config.get("identity_url") or (base + "/identity" if base else "https://identity.bitwarden.com")
+
+    @staticmethod
+    def load_json(path):
+        try:
+            with open(path) as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return None
+
+    def save(self):
+        os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
+        tmp = STATE_FILE + ".tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(self.state, f)
+        os.replace(tmp, STATE_FILE)
+
+    @property
+    def email(self):
+        return self.config.get("email") or self.state.get("email") or ""
+
+    def status(self):
+        if not self.state.get("refreshToken") or not self.state.get("key"):
+            return "unauthenticated"
+        return "unlocked" if self.user_key else "locked"
+
+    def lock(self):
+        self.user_key = None
+        self.org_keys = {}
+        self.items = {}
+        self.folders = {}
+
+    def device_id(self):
+        if not self.state.get("deviceId"):
+            r = bytearray(os.urandom(16))
+            r[6] = (r[6] & 0x0F) | 0x40
+            r[8] = (r[8] & 0x3F) | 0x80
+            h = r.hex()
+            self.state["deviceId"] = "-".join((h[:8], h[8:12], h[12:16], h[16:20], h[20:]))
+            self.save()
+        return self.state["deviceId"]
+
+    # -- HTTP to Bitwarden
+
+    def http(self, method, url, body=None, form=None, auth=True, headers=None):
+        h = {"Accept": "application/json", "Bitwarden-Client-Name": "cli", "Bitwarden-Client-Version": CLIENT_VERSION,
+             "Device-Type": "8", "User-Agent": "bwlite/1.0"}
+        h.update(headers or {})
+        data = None
+        if form is not None:
+            data = urllib.parse.urlencode(form).encode()
+            h["Content-Type"] = "application/x-www-form-urlencoded; charset=utf-8"
+        elif body is not None:
+            data = json.dumps(body).encode()
+            h["Content-Type"] = "application/json; charset=utf-8"
+        if auth:
+            h["Authorization"] = "Bearer " + self.access_token()
+        try:
+            status, raw = https_request(method, url, data or b"", h)
+        except (OSError, ValueError) as e:
+            raise ApiError("Network error: %s" % e)
+        try:
+            payload = json.loads(raw) if raw else None
+        except ValueError:
+            payload = None
+        if status == 429:
+            raise ApiError("Bitwarden: too many requests (429), try again later")
+        return status, camel(payload) if payload is not None else None
+
+    @staticmethod
+    def error_message(payload, fallback):
+        if isinstance(payload, dict):
+            for key in ("errorModel", "validationErrors"):
+                v = payload.get(key)
+                if isinstance(v, dict) and v.get("message"):
+                    return v["message"]
+                if isinstance(v, dict):
+                    for msgs in v.values():
+                        if msgs:
+                            return msgs[0]
+            for key in ("error_description", "message", "error"):
+                if payload.get(key):
+                    return payload[key]
+        return fallback
+
+    def access_token(self):
+        if self.state.get("accessToken") and self.state.get("expiresAt", 0) > time.time() + 60:
+            return self.state["accessToken"]
+        if not self.state.get("refreshToken"):
+            raise ApiError("Not logged in")
+        status, payload = self.http("POST", self.identity_url + "/connect/token", auth=False, form={
+            "grant_type": "refresh_token", "client_id": "cli", "refresh_token": self.state["refreshToken"]})
+        if status != 200 or not payload:
+            if status in (400, 401):
+                self.state.pop("refreshToken", None)
+                self.save()
+                self.lock()
+                raise ApiError("Session expired, sign in again")
+            raise ApiError(self.error_message(payload, "Token refresh failed (%s)" % status))
+        self.store_tokens(payload)
+        return self.state["accessToken"]
+
+    def store_tokens(self, payload):
+        self.state["accessToken"] = payload["access_token"]
+        self.state["expiresAt"] = time.time() + int(payload.get("expires_in", 3600))
+        if payload.get("refresh_token"):
+            self.state["refreshToken"] = payload["refresh_token"]
+        self.save()
+
+    # -- login, unlock, sync
+
+    def login(self, password, code=None, method=None):
+        email = self.email
+        if not email:
+            raise ApiError("No account email in " + CONFIG_FILE)
+        status, kdf = self.http("POST", self.identity_url + "/accounts/prelogin", body={"email": email}, auth=False)
+        if status != 200 or not kdf:
+            raise ApiError(self.error_message(kdf, "Prelogin failed (%s)" % status))
+        master_key = make_master_key(password, email, kdf)
+        form = {
+            "grant_type": "password", "username": email, "password": master_password_hash(master_key, password),
+            "scope": "api offline_access", "client_id": "cli", "deviceType": "8",
+            "deviceIdentifier": self.device_id(), "deviceName": "bwlite",
+        }
+        pending = self.pending_login or {}
+        if code:
+            if pending.get("kind") == "device":
+                form["newDeviceOtp"] = code
+            else:
+                form["twoFactorToken"] = code
+                form["twoFactorProvider"] = str(method if method is not None else pending.get("provider", 0))
+                form["twoFactorRemember"] = "1"
+        elif self.state.get("twoFactorRemember"):
+            form["twoFactorToken"] = self.state["twoFactorRemember"]
+            form["twoFactorProvider"] = "5"
+        email_header = base64.urlsafe_b64encode(email.encode()).decode().rstrip("=")
+        status, payload = self.http("POST", self.identity_url + "/connect/token", form=form, auth=False,
+                                    headers={"Auth-Email": email_header})
+        if status != 200 or not payload:
+            message = self.error_message(payload, "Login failed (%s)" % status)
+            providers = (payload or {}).get("twoFactorProviders2") or (payload or {}).get("twoFactorProviders")
+            if providers:
+                ids = sorted(int(k) for k in (providers.keys() if isinstance(providers, dict) else providers))
+                provider = 0 if 0 in ids else (1 if 1 in ids else ids[0])
+                self.pending_login = {"kind": "twoFactor", "provider": provider}
+                if provider == 1 and not code:
+                    self.http("POST", self.api_url + "/two-factor/send-email-login", auth=False, body={
+                        "email": email, "masterPasswordHash": form["password"], "deviceIdentifier": self.device_id()})
+                raise ApiError("Two-step login code required", {"needCode": True, "provider": provider})
+            if "new device" in message.lower() or "device verification" in message.lower():
+                self.pending_login = {"kind": "device"}
+                raise ApiError("New device: enter the code Bitwarden emailed you", {"needCode": True, "provider": "device"})
+            self.state.pop("twoFactorRemember", None)
+            raise ApiError(message)
+        self.pending_login = None
+        self.state.update({"email": email, "kdf": {k: kdf.get(k) for k in ("kdf", "kdfIterations", "kdfMemory", "kdfParallelism")},
+                           "key": payload.get("key"), "privateKey": payload.get("privateKey")})
+        if payload.get("twoFactorToken"):
+            self.state["twoFactorRemember"] = payload["twoFactorToken"]
+        self.store_tokens(payload)
+        self.unlock_with(master_key)
+        self.sync()
+
+    def unlock(self, password):
+        if self.status() == "unauthenticated":
+            raise ApiError("Not logged in")
+        self.unlock_with(make_master_key(password, self.state["email"], self.state["kdf"]))
+        if time.time() - self.state.get("lastSync", 0) > 300 or "sync" not in self.state:
+            try:
+                self.sync()
+            except ApiError as e:
+                log("sync after unlock failed:", e)
+                self.decrypt_all()
+        else:
+            self.decrypt_all()
+
+    def unlock_with(self, master_key):
+        try:
+            key = decrypt(self.state["key"], stretch(master_key))
+        except ValueError:
+            raise ApiError("Invalid master password")
+        if len(key) != 64:
+            raise ApiError("Unsupported account key")
+        self.user_key = key
+
+    def sync(self):
+        status, payload = self.http("GET", self.api_url + "/sync?excludeDomains=true")
+        if status != 200 or not payload:
+            raise ApiError(self.error_message(payload, "Sync failed (%s)" % status))
+        profile = payload.get("profile") or {}
+        if profile.get("key"):
+            self.state["key"] = profile["key"]
+        if profile.get("privateKey"):
+            self.state["privateKey"] = profile["privateKey"]
+        self.state["sync"] = {
+            "organizations": [{"id": o.get("id"), "key": o.get("key")} for o in profile.get("organizations") or []],
+            "folders": payload.get("folders") or [],
+            "ciphers": payload.get("ciphers") or [],
+        }
+        self.state["lastSync"] = time.time()
+        self.save()
+        self.decrypt_all()
+
+    # -- decryption
+
+    def decrypt_all(self):
+        if not self.user_key:
+            raise ApiError("Vault is locked.")
+        data = self.state.get("sync") or {}
+        self.org_keys = {}
+        if self.state.get("privateKey") and data.get("organizations"):
+            try:
+                from cryptography.hazmat.primitives import serialization
+                der = decrypt(self.state["privateKey"], self.user_key)
+                private_key = serialization.load_der_private_key(der, password=None)
+                for org in data["organizations"]:
+                    if org.get("key"):
+                        self.org_keys[org["id"]] = decrypt_rsa(org["key"], private_key)
+            except Exception as e:  # noqa: BLE001 - one bad org key must not hide the personal vault
+                log("organization keys:", e)
+        self.folders = {}
+        for f in data.get("folders") or []:
+            try:
+                self.folders[f["id"]] = {"object": "folder", "id": f["id"], "name": decrypt(f["name"], self.user_key).decode()}
+            except Exception as e:  # noqa: BLE001
+                log("folder", f.get("id"), e)
+        self.items = {}
+        for c in data.get("ciphers") or []:
+            if c.get("deletedDate"):
+                continue
+            try:
+                self.items[c["id"]] = self.decrypt_cipher(c)
+            except Exception as e:  # noqa: BLE001 - skip what can't be read, keep the rest
+                log("cipher", c.get("id"), e)
+
+    def base_key(self, cipher):
+        org = cipher.get("organizationId")
+        if org:
+            if org not in self.org_keys:
+                raise ApiError("No key for organization " + org)
+            return self.org_keys[org]
+        return self.user_key
+
+    def cipher_key(self, cipher):
+        base = self.base_key(cipher)
+        return decrypt(cipher["key"], base) if cipher.get("key") else base
+
+    def decrypt_cipher(self, c):
+        key = self.cipher_key(c)
+
+        def s(v):
+            return decrypt(v, key).decode() if isinstance(v, str) and v else None
+
+        def obj(o):
+            return {k: (s(v) if isinstance(v, str) and v[:2] in ("2.", "0.") else v) for k, v in (o or {}).items()}
+
+        item = {
+            "object": "item", "id": c["id"], "organizationId": c.get("organizationId"), "folderId": c.get("folderId"),
+            "type": c.get("type"), "reprompt": c.get("reprompt", 0), "name": s(c.get("name")) or "",
+            "notes": s(c.get("notes")), "favorite": bool(c.get("favorite")), "revisionDate": c.get("revisionDate"),
+            "creationDate": c.get("creationDate"), "collectionIds": c.get("collectionIds") or [],
+            "fields": [{"name": s(f.get("name")), "value": s(f.get("value")), "type": f.get("type", 0), "linkedId": f.get("linkedId")}
+                       for f in c.get("fields") or []],
+        }
+        login = c.get("login")
+        if login:
+            item["login"] = {
+                "username": s(login.get("username")), "password": s(login.get("password")), "totp": s(login.get("totp")),
+                "uris": [{"uri": s(u.get("uri")), "match": u.get("match")} for u in login.get("uris") or []],
+                "passwordRevisionDate": login.get("passwordRevisionDate"),
+                "fido2Credentials": [{"creationDate": f.get("creationDate")} for f in login.get("fido2Credentials") or []],
+            }
+        if c.get("secureNote") is not None:
+            item["secureNote"] = c["secureNote"]
+        if c.get("card"):
+            item["card"] = obj(c["card"])
+        if c.get("identity"):
+            item["identity"] = obj(c["identity"])
+        return item
+
+    # -- writes
+
+    def find_cipher(self, item_id):
+        for c in (self.state.get("sync") or {}).get("ciphers") or []:
+            if c.get("id") == item_id:
+                return c
+        raise ApiError("Not found.")
+
+    def build_request(self, body, original=None):
+        if original:
+            req = {k: copy.deepcopy(original.get(k)) for k in (
+                "type", "organizationId", "reprompt", "key", "card", "identity", "secureNote", "sshKey", "passwordHistory")}
+            req["lastKnownRevisionDate"] = original.get("revisionDate")
+            key = self.cipher_key(original)
+            old = self.items.get(original["id"]) or {}
+        else:
+            req = {"type": int(body.get("type") or 1), "organizationId": None, "reprompt": 0, "key": None,
+                   "card": None, "identity": None, "secureNote": None, "passwordHistory": None}
+            key = self.user_key
+            old = {}
+
+        def e(v):
+            return encrypt(str(v).encode(), key) if v not in (None, "") else None
+
+        req["name"] = e(body.get("name") or "")
+        req["notes"] = e(body.get("notes"))
+        req["folderId"] = body.get("folderId") or None
+        req["favorite"] = bool(body.get("favorite"))
+        req["fields"] = [{"name": e(f.get("name")), "value": e(f.get("value")), "type": int(f.get("type") or 0),
+                          "linkedId": f.get("linkedId")} for f in body.get("fields") or [] if f.get("name")]
+        if req["type"] == 1:
+            nl = body.get("login") or {}
+            login = copy.deepcopy((original or {}).get("login") or {})
+            old_password = (old.get("login") or {}).get("password")
+            new_password = nl.get("password") or None
+            if original and old_password and old_password != new_password:
+                history = req.get("passwordHistory") or []
+                history.insert(0, {"password": encrypt(old_password.encode(), key), "lastUsedDate": now_iso()})
+                req["passwordHistory"] = history[:5]
+                login["passwordRevisionDate"] = now_iso()
+            login["username"] = e(nl.get("username"))
+            login["password"] = e(new_password)
+            login["totp"] = e(nl.get("totp"))
+            login["uris"] = [{"uri": e(u.get("uri")), "match": u.get("match"),
+                              "uriChecksum": e(b64(hashlib.sha256(u["uri"].encode()).digest()))}
+                             for u in nl.get("uris") or [] if u.get("uri")]
+            login.setdefault("fido2Credentials", None)
+            req["login"] = login
+        elif req["type"] == 2 and not req.get("secureNote"):
+            req["secureNote"] = {"type": 0}
+        return req
+
+    def save_item(self, body, item_id=None):
+        if item_id:
+            original = self.find_cipher(item_id)
+            status, payload = self.http("PUT", self.api_url + "/ciphers/" + item_id, body=self.build_request(body, original))
+        else:
+            status, payload = self.http("POST", self.api_url + "/ciphers", body=self.build_request(body))
+        if status != 200 or not payload:
+            raise ApiError(self.error_message(payload, "Save failed (%s)" % status))
+        self.sync()
+        return self.items.get(payload.get("id"))
+
+    def delete_item(self, item_id):
+        status, payload = self.http("PUT", self.api_url + "/ciphers/" + item_id + "/delete")
+        if status not in (200, 204):
+            raise ApiError(self.error_message(payload, "Delete failed (%s)" % status))
+        self.sync()
+
+    def create_folder(self, name):
+        status, payload = self.http("POST", self.api_url + "/folders", body={"name": encrypt(name.encode(), self.user_key)})
+        if status != 200 or not payload:
+            raise ApiError(self.error_message(payload, "Folder failed (%s)" % status))
+        self.sync()
+        return self.folders.get(payload.get("id")) or {"object": "folder", "id": payload.get("id"), "name": name}
+
+
+# ---------------------------------------------------------------- local HTTP API
+
+VAULT = None
+AUTH_HEADER = None
+
+
+def auth_header():
+    os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
+    try:
+        with open(AUTH_FILE) as f:
+            line = f.read().strip()
+            if line.startswith("Authorization: Bearer "):
+                return line.split(": ", 1)[1]
+    except OSError:
+        pass
+    value = "Bearer " + secrets.token_hex(32)
+    fd = os.open(AUTH_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write("Authorization: " + value + "\n")
+    return value
+
+
+class Request:
+    """One local API request, read straight off the socket."""
+
+    def __init__(self, conn):
+        self.conn = conn
+        conn.settimeout(10)
+        f = conn.makefile("rb")
+        line = f.readline(8192).decode("latin-1").strip()
+        parts = line.split(" ")
+        if len(parts) < 2:
+            raise ValueError("bad request line")
+        self.method, self.path = parts[0], parts[1]
+        self.headers = {}
+        while True:
+            h = f.readline(8192)
+            if h in (b"\r\n", b"\n", b""):
+                break
+            k, _, v = h.decode("latin-1").partition(":")
+            self.headers[k.strip().lower()] = v.strip()
+        length = int(self.headers.get("content-length") or 0)
+        if length > 1_000_000:
+            raise ValueError("request too large")
+        self.raw_body = f.read(length) if length else b""
+
+    def reply(self, status, payload):
+        raw = json.dumps(payload).encode()
+        head = "HTTP/1.1 %d %s\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: %d\r\n" \
+               "Cache-Control: no-store\r\nConnection: close\r\n\r\n" % (status, "OK" if status == 200 else "Error", len(raw))
+        self.conn.sendall(head.encode() + raw)
+
+    def ok(self, data=None):
+        self.reply(200, {"success": True, "data": data})
+
+    def fail(self, message, status=400, extra=None):
+        body = {"success": False, "message": message}
+        body.update(extra or {})
+        self.reply(status, body)
+
+    def body(self):
+        return json.loads(self.raw_body) if self.raw_body else {}
+
+    def allowed(self):
+        host = (self.headers.get("host") or "").split(":")[0]
+        if host not in ("127.0.0.1", "localhost") or self.headers.get("origin"):
+            return False
+        return hmac.compare_digest((self.headers.get("authorization") or "").encode(), AUTH_HEADER.encode())
+
+    def handle(self):
+        if not self.allowed():
+            self.fail("Forbidden", 403)
+            return
+        VAULT.last_activity = time.time()
+        url = urllib.parse.urlsplit(self.path)
+        parts = [urllib.parse.unquote(p) for p in url.path.split("/") if p]
+        query = urllib.parse.parse_qs(url.query)
+        try:
+            self.route(self.method, parts, query)
+        except ApiError as e:
+            self.fail(str(e), extra=e.extra)
+        except Exception as e:  # noqa: BLE001 - report, keep serving
+            log("error:", repr(e))
+            self.fail("Internal error: %s" % e.__class__.__name__, 500)
+
+    def require_unlocked(self):
+        if not VAULT.user_key:
+            raise ApiError("Vault is locked.")
+
+    def route(self, method, parts, query):
+        v = VAULT
+        if method == "GET" and parts == ["status"]:
+            self.ok({"object": "template", "template": {
+                "status": v.status(), "userEmail": v.email, "lastSync": v.state.get("lastSync")}})
+        elif method == "POST" and parts == ["login"]:
+            b = self.body()
+            v.login(b.get("password") or "", (b.get("code") or "").strip() or None, b.get("method"))
+            self.ok({"title": "You are logged in!"})
+        elif method == "POST" and parts == ["unlock"]:
+            v.unlock(self.body().get("password") or "")
+            self.ok({"title": "Your vault is now unlocked!"})
+        elif method == "POST" and parts == ["lock"]:
+            v.lock()
+            self.ok({"title": "Your vault is locked."})
+        elif method == "POST" and parts == ["sync"]:
+            self.require_unlocked()
+            v.sync()
+            self.ok({"title": "Syncing complete."})
+        elif method == "GET" and parts == ["generate"]:
+            flag = lambda k: k in query and query[k][0] != "false"
+            length = int(query.get("length", ["20"])[0])
+            any_set = any(flag(k) for k in ("lowercase", "uppercase", "number", "special"))
+            pw = generate_password(length, *(flag(k) or not any_set for k in ("lowercase", "uppercase", "number", "special")))
+            self.ok({"object": "string", "data": pw})
+        elif method == "GET" and parts == ["list", "object", "items"]:
+            self.require_unlocked()
+            search = (query.get("search", [""])[0] or "").lower()
+            items = [i for i in v.items.values() if not search or search in (i.get("name") or "").lower()]
+            self.ok({"object": "list", "data": items})
+        elif method == "GET" and parts == ["list", "object", "folders"]:
+            self.require_unlocked()
+            self.ok({"object": "list", "data": list(v.folders.values())})
+        elif method == "GET" and len(parts) == 3 and parts[0] == "object":
+            self.require_unlocked()
+            item = v.items.get(parts[2])
+            if parts[1] == "folder":
+                folder = v.folders.get(parts[2])
+                if not folder:
+                    raise ApiError("Not found.")
+                self.ok(folder)
+                return
+            if not item:
+                raise ApiError("Not found.")
+            login = item.get("login") or {}
+            if parts[1] == "item":
+                self.ok(item)
+            elif parts[1] in ("password", "username"):
+                value = login.get(parts[1])
+                if not value:
+                    raise ApiError("No %s on this item." % parts[1])
+                self.ok({"object": "string", "data": value})
+            elif parts[1] == "totp":
+                if not login.get("totp"):
+                    raise ApiError("No TOTP on this item.")
+                self.ok({"object": "string", "data": totp(login["totp"])})
+            elif parts[1] == "notes":
+                self.ok({"object": "string", "data": item.get("notes") or ""})
+            elif parts[1] == "uri":
+                uris = login.get("uris") or []
+                self.ok({"object": "string", "data": uris[0]["uri"] if uris else ""})
+            else:
+                raise ApiError("Unknown object.")
+        elif method == "POST" and parts == ["object", "item"]:
+            self.require_unlocked()
+            self.ok(v.save_item(self.body()))
+        elif method == "PUT" and len(parts) == 3 and parts[:2] == ["object", "item"]:
+            self.require_unlocked()
+            self.ok(v.save_item(self.body(), parts[2]))
+        elif method == "DELETE" and len(parts) == 3 and parts[:2] == ["object", "item"]:
+            self.require_unlocked()
+            v.delete_item(parts[2])
+            self.ok()
+        elif method == "POST" and parts == ["object", "folder"]:
+            self.require_unlocked()
+            self.ok(v.create_folder((self.body().get("name") or "").strip() or "Folder"))
+        else:
+            self.fail("Not found.", 404)
+
+
+def serve(sock, activated):
+    lock_timeout = int(VAULT.config.get("lock_timeout", 8 * 3600))
+    sock.settimeout(15)
+    while True:
+        try:
+            conn, _ = sock.accept()
+        except socket.timeout:
+            conn = None
+        if conn is not None:
+            with conn:
+                try:
+                    Request(conn).handle()
+                except (OSError, ValueError) as e:
+                    log("request:", e)
+        idle = time.time() - VAULT.last_activity
+        if VAULT.user_key and idle > lock_timeout:
+            VAULT.lock()
+        if activated and not VAULT.user_key and idle > IDLE_EXIT:
+            return
+
+
+def main():
+    global VAULT, AUTH_HEADER
+    AUTH_HEADER = auth_header()
+    if len(sys.argv) > 1 and sys.argv[1] == "init":
+        return
+    VAULT = Vault()
+    activated = os.environ.get("LISTEN_PID") == str(os.getpid()) and os.environ.get("LISTEN_FDS") == "1"
+    if activated:
+        sock = socket.socket(fileno=3)
+    else:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("127.0.0.1", PORT))
+        sock.listen(8)
+    serve(sock, activated)
+
+
+if __name__ == "__main__":
+    main()

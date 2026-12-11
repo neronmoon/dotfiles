@@ -1,0 +1,5 @@
+Host omarchy
+  HostName 127.0.0.1
+  Port 2222
+  User neronmoon
+  UserKnownHostsFile ~/.ssh/known_hosts_omarchy

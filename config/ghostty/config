@@ -1,0 +1,142 @@
+# Looks like Rex: its Merino theme (themes/), Fira Code Retina, Rex's padding and tabs.
+# Not tied to the Omarchy theme any more; for that, put back
+# config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"
+theme = dark:Merino Dark,light:Merino Light
+
+# Font: Rex uses Fira Code Retina 13pt; 10 here is the same size on screen
+font-family = "Fira Code"
+font-style = Retina
+font-family = "JetBrainsMono Nerd Font"
+font-size = 10
+
+# Window
+window-theme = ghostty
+window-titlebar-background = #3c3c3c
+window-titlebar-foreground = #ffffff
+window-padding-x = 10
+window-padding-y = 4
+window-padding-balance = true
+# Inactive splits are dimmed; the split under the mouse becomes active
+# (focus-follows-mouse, as in Rex), keys (Cmd+] / Cmd+[) still switch it
+unfocused-split-opacity = 0.6
+unfocused-split-fill = #0d1117
+focus-follows-mouse = true
+split-divider-color = #2e3135
+confirm-close-surface=false
+resize-overlay = never
+gtk-toolbar-style = flat
+
+# Cursor styling
+cursor-style = "block"
+cursor-style-blink = false
+
+# Cursor styling + SSH session terminfo
+# (all shell integration options must be passed together)
+shell-integration-features = no-cursor,ssh-env
+
+# Keyboard bindings
+keybind = shift+insert=paste_from_clipboard
+keybind = control+insert=copy_to_clipboard
+# Send Shift+Enter as CSI-u so TUIs can distinguish it from Enter.
+keybind = shift+enter=csi:13;2u
+# Legacy encoding sends Alt+Shift+Enter the same as Alt+Enter; send CSI-u so tmux can match M-S-Enter.
+keybind = alt+shift+enter=csi:13;4u
+keybind = super+control+shift+alt+arrow_down=resize_split:down,100
+keybind = super+control+shift+alt+arrow_up=resize_split:up,100
+keybind = super+control+shift+alt+arrow_left=resize_split:left,100
+keybind = super+control+shift+alt+arrow_right=resize_split:right,100
+
+# Slowdown mouse scrolling
+mouse-scroll-multiplier = 0.95
+
+# Fix general slowness on hyprland (https://github.com/ghostty-org/ghostty/discussions/3224)
+async-backend = epoll
+
+# Compact Rex-style tabs
+gtk-custom-css = tabs.css
+# The tab bar is always there, so a new tab doesn't make it pop in and resize the terminal
+window-show-tab-bar = always
+
+# --- macOS / Rex keys -------------------------------------------------------
+# Cmd and Ctrl are swapped system-wide (hypr/input.lua): the physical Cmd key
+# arrives here as ctrl, the physical Ctrl key as super (Hyprland hands Super+letter
+# to Ghostty, see hypr/terminal-keys.lua).
+
+# Physical Cmd: Mac terminal shortcuts (Rex / iTerm)
+keybind = ctrl+key_t=new_tab
+keybind = ctrl+key_w=close_surface
+keybind = ctrl+key_n=new_window
+keybind = ctrl+key_c=copy_to_clipboard
+keybind = ctrl+key_v=paste_from_clipboard
+keybind = ctrl+key_d=new_split:right
+keybind = ctrl+shift+key_d=new_split:down
+# Cmd+] / Cmd+[ walk the splits in a circle, as in iTerm2
+keybind = ctrl+bracket_right=goto_split:next
+keybind = ctrl+bracket_left=goto_split:previous
+keybind = ctrl+shift+left=move_tab:-1
+keybind = ctrl+shift+right=move_tab:1
+keybind = ctrl+equal=increase_font_size:1
+keybind = ctrl+minus=decrease_font_size:1
+keybind = ctrl+zero=reset_font_size
+keybind = ctrl+digit_1=goto_tab:1
+keybind = ctrl+digit_2=goto_tab:2
+keybind = ctrl+digit_3=goto_tab:3
+keybind = ctrl+digit_4=goto_tab:4
+keybind = ctrl+digit_5=goto_tab:5
+keybind = ctrl+digit_6=goto_tab:6
+keybind = ctrl+digit_7=goto_tab:7
+keybind = ctrl+digit_8=goto_tab:8
+keybind = ctrl+digit_9=last_tab
+# Cmd+letter that means nothing in a Mac terminal must not leak a control character
+# (Cmd+Z would suspend, Cmd+R search...). a/e/u/l stay free: Hyprland sends them for
+# Cmd+Left/Right/Backspace/K (hypr/rectangle.lua).
+keybind = ctrl+key_b=ignore
+keybind = ctrl+key_f=ignore
+keybind = ctrl+key_g=ignore
+keybind = ctrl+key_h=ignore
+keybind = ctrl+key_i=ignore
+keybind = ctrl+key_j=ignore
+keybind = ctrl+key_o=ignore
+keybind = ctrl+key_p=ignore
+keybind = ctrl+key_q=ignore
+keybind = ctrl+key_r=ignore
+keybind = ctrl+key_s=ignore
+keybind = ctrl+key_x=ignore
+keybind = ctrl+key_y=ignore
+keybind = ctrl+key_z=ignore
+
+# Physical Ctrl: the control characters, like Ctrl on a Mac
+# Ctrl+A is the Rex/tmux prefix: Ctrl+A D splits right, Ctrl+A H splits down,
+# Ctrl+A Ctrl+A sends a literal Ctrl+A, Ctrl+A R reloads this config.
+keybind = super+key_a>key_d=new_split:right
+keybind = super+key_a>key_h=new_split:down
+keybind = super+key_a>key_r=reload_config
+keybind = super+key_a>super+key_a=text:\x01
+keybind = super+key_b=text:\x02
+keybind = super+key_c=text:\x03
+keybind = super+key_d=text:\x04
+keybind = super+key_e=text:\x05
+keybind = super+key_f=text:\x06
+keybind = super+key_g=text:\x07
+keybind = super+key_h=text:\x08
+keybind = super+key_i=text:\x09
+keybind = super+key_j=text:\x0a
+keybind = super+key_k=text:\x0b
+keybind = super+key_l=text:\x0c
+keybind = super+key_m=text:\x0d
+keybind = super+key_n=text:\x0e
+keybind = super+key_o=text:\x0f
+keybind = super+key_p=text:\x10
+keybind = super+key_q=text:\x11
+keybind = super+key_r=text:\x12
+keybind = super+key_s=text:\x13
+keybind = super+key_t=text:\x14
+keybind = super+key_u=text:\x15
+keybind = super+key_v=text:\x16
+keybind = super+key_w=text:\x17
+keybind = super+key_x=text:\x18
+keybind = super+key_y=text:\x19
+keybind = super+key_z=text:\x1a
+
+# Forward delete sends Ctrl+D, as in Rex
+keybind = delete=text:\x04

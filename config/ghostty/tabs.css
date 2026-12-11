@@ -1,0 +1,69 @@
+/* Rex-style tab bar (gtk-custom-css in ghostty/config).
+   Colors measured from Rex on macOS: gray title bar #3c3c3c with a lighter
+   line under it, current tab a #646464 pill, other tabs plain gray text. */
+headerbar,
+tabbar,
+tabbar .box {
+  background: #3c3c3c;
+  box-shadow: none;
+  border: none;
+}
+tabbar {
+  border-bottom: 1px solid #484848;
+}
+tabbar .box {
+  min-height: 0;
+  padding: 3px 4px;
+}
+tabbar tabbox,
+tabbar tabbox > tabboxchild {
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+/* Rex has no separators between tabs */
+tabbar tabbox > separator {
+  opacity: 0;
+  min-width: 2px;
+}
+tabbar tab {
+  min-height: 22px;
+  padding: 0 8px;
+  margin: 0 1px;
+  font-size: 11px;
+  border-radius: 7px;
+  color: #b4b4b4;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+tabbar tab:hover {
+  background: #464646;
+  color: #ffffff;
+}
+tabbar tab:selected {
+  background: #646464;
+  color: #ffffff;
+}
+tabbar tab button {
+  min-height: 16px;
+  min-width: 16px;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  background: none;
+}
+/* the close cross only on the current or hovered tab, as in Rex */
+tabbar tab:not(:selected):not(:hover) button.tab-close-button {
+  opacity: 0;
+}
+tabbar tab button:hover {
+  background: alpha(#ffffff, 0.15);
+}
+
+
+/* new tabs appear at once: no fades or slides */
+tabbar *, tabbar {
+  transition: none;
+  animation: none;
+}

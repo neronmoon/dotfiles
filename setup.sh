@@ -1,0 +1,102 @@
+#!/bin/bash
+# Recreates this Omarchy setup on a fresh Try Omarchy VM (or a native install).
+# Run inside Omarchy as the normal user: bash ~/omarchy/setup.sh
+# Idempotent: safe to run again.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")" && pwd)
+SRC=$ROOT/config
+
+for item in alacritty btop fcitx5 foot ghostty git hypr kitty lazygit nvim omarchy tmux starship.toml bash uwsm; do
+  [[ -e $SRC/$item ]] || continue
+  target=$HOME/.config/$item
+  if [[ -e $target && ! -L $target ]]; then
+    mv "$target" "$target.bak.$(date +%s)"
+  fi
+  ln -sfn "$SRC/$item" "$target"
+done
+
+mkdir -p "$HOME/.local/bin"
+for f in "$SRC"/bin/*; do
+  ln -sfn "$f" "$HOME/.local/bin/$(basename "$f")"
+done
+
+grep -q 'config/bash/mac.sh' "$HOME/.bashrc" ||
+  printf '\n%s\n' '[[ -r ~/.config/bash/mac.sh ]] && source ~/.config/bash/mac.sh' >>"$HOME/.bashrc"
+
+# Floating windows everywhere (Rectangle-style), including workspaces that already have windows.
+layouts=$HOME/.local/state/omarchy/workspace-layouts
+mkdir -p "$layouts"
+printf '%s\n' 'o.workspace_mode({ default = "floating" })' >"$layouts/default.lua"
+for f in "$layouts"/[0-9]*.lua; do
+  [[ -e $f ]] && sed -i 's/mode = "[a-z]*"/mode = "floating"/' "$f"
+done
+
+if [[ -r $ROOT/id_ed25519.pub ]]; then
+  mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+  touch "$HOME/.ssh/authorized_keys" && chmod 600 "$HOME/.ssh/authorized_keys"
+  grep -qF "$(cat "$ROOT/id_ed25519.pub")" "$HOME/.ssh/authorized_keys" || cat "$ROOT/id_ed25519.pub" >>"$HOME/.ssh/authorized_keys"
+fi
+
+# Cmd+Tab switcher watches the keyboard for the Cmd release (config/bin/app-switcher-wait-release).
+sudo install -m 0644 "$ROOT/system/71-keyboard-uaccess.rules" /etc/udev/rules.d/71-keyboard-uaccess.rules
+sudo udevadm control --reload
+sudo udevadm trigger --subsystem-match=input --action=change
+
+# Ghostty uses Rex's font, Fira Code Retina. Arch's ttf-fira-code is a variable font
+# without a separate Retina face, so install the static files kept in system/fonts.
+mkdir -p "$HOME/.local/share/fonts"
+cp "$ROOT"/system/fonts/*.ttf "$HOME/.local/share/fonts/"
+fc-cache -f "$HOME/.local/share/fonts" >/dev/null
+
+sudo systemctl enable --now sshd
+sudo ufw allow 22/tcp
+
+if pacman -Q superwhisper-bin &>/dev/null; then
+  yes | omarchy remove dictation superwhisper
+fi
+# Removing Superwhisper drops pipewire-pulse with it, and Chrome/Telegram need it for sound.
+sudo pacman -S --needed --noconfirm pipewire-pulse
+systemctl --user enable --now pipewire-pulse.socket
+
+if pacman -Q obsidian &>/dev/null; then
+  sudo pacman -Rns --noconfirm obsidian
+fi
+
+# Arch ARM's telegram-desktop is linked against an older libjxl than the repo ships, so use Flathub.
+sudo pacman -S --needed --noconfirm flatpak
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user -y --noninteractive flathub org.telegram.desktop com.vivaldi.Vivaldi
+
+# Vivaldi as the default browser. Our desktop entry (Exec=vivaldi, a wrapper in config/bin)
+# shadows the Flatpak one, because Omarchy's launcher runs only the first word of Exec=.
+mkdir -p "$HOME/.local/share/applications"
+for f in "$SRC"/applications/*.desktop; do
+  ln -sfn "$f" "$HOME/.local/share/applications/$(basename "$f")"
+done
+env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser com.vivaldi.Vivaldi.desktop
+systemctl --user restart omarchy-browser-prewarm.service || true
+
+omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
+omarchy plugin enable neronmoon.app-switcher >/dev/null 2>&1 || true
+omarchy plugin enable neronmoon.spotlight >/dev/null 2>&1 || true
+omarchy plugin enable neronmoon.stay-awake >/dev/null 2>&1 || true
+# (its place on the bar, right after the fold arrow, is already in config/omarchy/shell.json)
+# appearance-toggle (Spotlight: "Toggle System Appearance") is linked with the rest of config/bin above.
+
+# Vault in Spotlight (Option+P): bwlite, our own small Bitwarden client
+# (config/bin/bwlite). Started by its socket on first use, exits when idle and locked.
+sudo pacman -S --needed --noconfirm python-cryptography python-argon2-cffi
+mkdir -p "$HOME/.config/systemd/user"
+for u in bwlite.socket bwlite.service; do ln -sfn "$SRC/systemd/user/$u" "$HOME/.config/systemd/user/$u"; done
+"$HOME/.local/bin/bwlite" init
+# Stay Awake cup in the bar: holds a sleep inhibitor while it is on.
+ln -sfn "$SRC/systemd/user/stay-awake-inhibit.service" "$HOME/.config/systemd/user/stay-awake-inhibit.service"
+systemctl --user daemon-reload
+systemctl --user enable --now bwlite.socket
+# No GTK/libadwaita animations: new Ghostty tabs appear at once instead of sliding in.
+gsettings set org.gnome.desktop.interface enable-animations false
+# The account to sign in to (see README, "Vault"): ~/.config/neronmoon-spotlight/vault.json = {"email": "..."}
+
+hyprctl reload >/dev/null && hyprctl configerrors
+echo "Done. Log out and back in (or reboot) to pick up the floating layout everywhere."

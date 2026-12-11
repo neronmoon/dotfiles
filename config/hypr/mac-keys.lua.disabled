@@ -1,0 +1,43 @@
+-- Mac-style Cmd: Super+<letter> is sent to the app as Ctrl+<letter>
+-- (Super+T new tab, Super+W close tab, Super+F find, Super+S save, ...).
+-- In terminals it sends Ctrl+Shift+<letter> instead, so the shell doesn't
+-- get Ctrl+W/R/Z etc. Replaces Omarchy's window bindings on these keys
+-- (T floating, W close window, F fullscreen, S scratchpad, L layout,
+-- O pop out, G grouping). Super+Q still closes a window.
+
+local function send_once(mods, key)
+  return function()
+    hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "down" }))
+    hl.timer(function()
+      hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "up" }))
+    end, { timeout = 50, type = "oneshot" })
+  end
+end
+
+local function is_terminal(window)
+  for _, tag in ipairs(window.tags or {}) do
+    if tag:gsub("%*$", "") == "terminal" then
+      return true
+    end
+  end
+  return false
+end
+
+local function cmd(mods, key, terminal_mods)
+  return function()
+    local window = hl.get_active_window()
+    if window and is_terminal(window) then
+      send_once(terminal_mods, key)()
+    else
+      send_once(mods, key)()
+    end
+  end
+end
+
+for _, key in ipairs({ "T", "W", "F", "S", "L", "O", "G", "Z", "R", "N", "P", "B", "E", "U", "Y" }) do
+  o.rebind("SUPER + " .. key, "Cmd+" .. key, cmd("CTRL", key, "CTRL SHIFT"))
+end
+
+-- Shift variants: reopen closed tab, redo.
+o.rebind("SUPER + SHIFT + T", "Cmd+Shift+T", cmd("CTRL SHIFT", "T", "CTRL SHIFT"))
+o.rebind("SUPER + SHIFT + Z", "Cmd+Shift+Z", cmd("CTRL SHIFT", "Z", "CTRL SHIFT"))

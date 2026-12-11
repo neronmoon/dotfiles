@@ -1,0 +1,8 @@
+[Unit]
+Description=bwlite: Bitwarden for the Spotlight vault (started on demand)
+
+[Socket]
+ListenStream=127.0.0.1:8087
+
+[Install]
+WantedBy=sockets.target

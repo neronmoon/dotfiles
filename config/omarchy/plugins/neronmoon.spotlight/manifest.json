@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "neronmoon.spotlight",
+  "name": "Spotlight",
+  "version": "1.0.0",
+  "author": "neronmoon",
+  "description": "Raycast-style launcher: one search field, a list of apps, a calculator and web search",
+  "kinds": [
+    "overlay",
+    "menu"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Spotlight.qml",
+    "menu": "Spotlight.qml"
+  }
+}

@@ -1,0 +1,120 @@
+# Omarchy (Try Omarchy VM на M1 Max)
+
+Всё, чтобы поднять эту настройку с нуля. На маке папка — `~/stuff/omarchy`, в ВМ она же — `~/omarchy` (`/mnt/mac`).
+
+## Восстановление
+
+1. На маке: поставить Try Omarchy (github.com/omacom/try-omarchy), в **Sharing** выбрать папку `~/stuff/omarchy`, в **Network → Port Forwarding** добавить SSH (2222 → 22).
+2. В ВМ, после первоначальной настройки: `bash ~/omarchy/setup.sh`.
+3. На маке:
+   - добавить блок из `mac/ssh-config` в `~/.ssh/config` **выше** `Host *` (иначе подставится User из `Host *`);
+   - добавить `mac/hammerspoon-vm-hotkeys.lua` в конец `~/.hammerspoon/init.lua` и перезагрузить Hammerspoon.
+
+## Что где
+
+| Что | Файл |
+|---|---|
+| Конфиги ВМ (`~/.config/*` — ссылки сюда) | `config/` |
+| Хоткеи приложений как в Hammerspoon, F13 (Caps) → раскладка, Cmd+Space → поиск приложений, Cmd+Tab | `config/hypr/app-toggle.lua` |
+| Окна как в Rectangle + клавиши терминала как в Rex | `config/hypr/rectangle.lua` |
+| Подключение обоих файлов | последние строки `config/hypr/bindings.lua` |
+| Скрипты show/hide приложений, выбора редактора и Cmd+Tab | `config/bin/app-toggle`, `config/bin/editor-toggle`, `config/bin/app-focus`, `config/bin/app-switcher-wait-release` |
+| Алиасы, история, авто-venv | `config/bash/mac.sh` |
+| Prompt (копия маковского) | `config/starship.toml` (стандартный Omarchy — `starship.toml.omarchy`) |
+| Рамки 1 px у всех панелей оболочки (уведомления, меню, лаунчер, попапы, экран блокировки) поверх любой темы | `config/omarchy/shell.toml` (правки с мака подхватываются после `omarchy restart shell`) |
+| Кнопки окон слева, как на маке: закрыть (красная), свернуть (жёлтая), развернуть (зелёная), потом плитка Omarchy | `config/hypr/mac-titlebar.lua` (подключён в `config/hypr/hyprland.lua`) |
+| Кружка «не засыпать» в панели (справа от стрелки): клик — не гасить экран, не блокировать, не уходить в сон/гибернацию; зелёная — включено. Состояние общее с `omarchy toggle idle` | плагин `config/omarchy/plugins/neronmoon.stay-awake`, запрет сна — `config/systemd/user/stay-awake-inhibit.service` |
+| Спотлайт: все действия бывшего меню Ctrl+K (клавиши Omarchy) — набираешь «theme menu», «full screen», «lock»…, справа маковские клавиши, Enter выполняет. Сам Ctrl+K отключён (в Ghostty он по-прежнему ^K) | `parseBindings` в `SpotlightModel.js`, `hl.unbind("SUPER + K")` в `config/hypr/bindings.lua`, `_G.terminal_key_action` в `config/hypr/terminal-keys.lua` |
+| Спотлайт: команда «Toggle System Appearance» (`dark`, `light`, `тема`…) — светлая ↔ тёмная тема, помнит последнюю тему каждого вида (светлая по умолчанию — white) | `config/bin/appearance-toggle`, список команд — `SYSTEM_COMMANDS` в `config/omarchy/plugins/neronmoon.spotlight/SpotlightModel.js` |
+| Плавающий режим по умолчанию | создаёт `setup.sh` в `~/.local/state/omarchy/workspace-layouts/` |
+
+## Клавиши
+
+В `config/hypr/input.lua` Cmd и Ctrl поменяны местами: физический Cmd работает как Ctrl во всех программах, а хоткеи Hyprland (SUPER) висят на физическом Ctrl. В таблице — физические клавиши мака.
+
+| Клавиша | Действие |
+|---|---|
+| Option+S / X / E / A / D | редактор / Cursor / Telegram / Vivaldi / терминал: запустить, вывести наверх, спрятать |
+| Cmd+Tab | переключатель приложений как на маке: держишь Cmd, Tab листает (Shift+Tab назад, Esc отмена), отпустил — переключился; быстрый Cmd+Tab — на предыдущее приложение. Плагин `config/omarchy/plugins/neronmoon.app-switcher` |
+| Ctrl+Tab | следующая вкладка в программе (как Ctrl+Tab на маке) |
+| Ctrl+Option+Shift+M | следующий редактор (VS Code → Cursor → IntelliJ) |
+| Cmd+Shift+, / . / M | левая / правая половина / развернуть. Повторное нажатие на половине меняет ширину: ½ → ⅔ → ¾ → ¼ → ⅓ → ½, как «cycle sizes on half actions» в Rectangle |
+| Cmd+Shift+] / [ | следующий / предыдущий экран |
+| Option+Backspace / Delete / ←→ (+Shift) | удалить слово / слово вперёд / по словам (с выделением), как на маке |
+| Cmd+Q | закрыть приложение целиком (все окна) |
+| Cmd+Shift+3 / Cmd+Shift+4 | скриншот экрана / области или окна: сохраняется в `~/Pictures/Screenshots`, копируется и висит превью — его можно перетащить в Telegram и т.п. |
+| Ctrl+Cmd+Shift+3 / 4 | то же, только в буфер обмена |
+| Cmd+Shift+5 | меню скриншотов и записи экрана |
+| Cmd+←/→, Cmd+Backspace | начало/конец строки, стереть до начала строки (в терминале и в программах) |
+| Cmd+K | в терминале очистить экран, в программах обычный Cmd+K |
+| Caps Lock | раскладка us/ru (мак шлёт F13 через hidutil) |
+| Cmd+Space | поиск приложений, как Spotlight |
+| Ctrl+Space | смена раскладки |
+
+Заменённые стандартные клавиши Omarchy: Super+Shift+, (скрыть уведомления), Super+Shift+M (Music), Super+K (справка по клавишам), Super+←/→ (фокус), Super+Backspace (прозрачность), Super+Shift+O (Obsidian), Super+Tab (следующий рабочий стол), Ctrl+Space (прямой ввод для fcitx), Super+Space (меню Omarchy).
+
+## Терминал (Ghostty вместо Rex)
+
+У Rex нет приложения под Linux, поэтому терминал — Ghostty с клавишами из `~/.config/rex/init.lua` мака (`config/ghostty/config`, блок «macOS / Rex keys»).
+
+| Клавиша | Действие |
+|---|---|
+| Cmd+T / Cmd+W / Cmd+N | новая вкладка / закрыть / новое окно |
+| Cmd+1…8, Cmd+9 | вкладка по номеру, последняя вкладка |
+| Cmd+Shift+← / → | подвинуть вкладку |
+| Cmd+D / Cmd+Shift+D | сплит вправо / вниз |
+| Cmd+] / Cmd+[ | следующий / предыдущий сплит по кругу |
+| Ctrl+A D / Ctrl+A H | сплит вправо / вниз (префикс как в Rex и tmux), Ctrl+A Ctrl+A — сам Ctrl+A, Ctrl+A R — перечитать конфиг |
+| Cmd+C / Cmd+V | копировать / вставить |
+| Ctrl+буква | управляющий символ в шелл, как на маке: Ctrl+C, Ctrl+R, Ctrl+W, Ctrl+D… |
+| Cmd+= / Cmd+- / Cmd+0 | размер шрифта |
+
+Выглядит как Rex: тема Merino Dark из Rex (`config/ghostty/themes/`, вытащена из `themes.json` в Rex.app вместе с 256-цветной палитрой), шрифт Fira Code Retina (файлы шрифта в `system/fonts/`, их ставит `setup.sh`), отступы как в Rex, вкладки-«пилюли» на серой полосе, неактивные сплиты притушены, активным становится сплит под мышкой (`config/ghostty/tabs.css`). Тема Omarchy на Ghostty больше не влияет; вернуть — строка `config-file` в начале `config/ghostty/config`.
+
+Как это устроено: физический Ctrl в ВМ — это Super, а на Super+буква висят хоткеи Omarchy. `config/hypr/bind-registry.lua` запоминает все бинды, а `config/hypr/terminal-keys.lua` оборачивает Super+буква: в Ghostty нажатие уходит в терминал (Ghostty превращает его в Ctrl-символ), в остальных программах работает хоткей Omarchy.
+
+## Известное
+
+- Cmd+Tab ловит отпускание Cmd, читая клавиатуру напрямую (`/dev/input`): Hyprland не видит отпускание модификатора после Tab. Для этого `setup.sh` ставит udev-правило `system/71-keyboard-uaccess.rules` (доступ к клавиатурам для вошедшего пользователя).
+- Flatpak-приложения видны в лаунчере и переключателе через `config/uwsm/env.d/20-flatpak` (после перелогина).
+
+- У Vivaldi нет лишнего заголовка Omarchy: в `config/hypr/rectangle.lua` он помечен как Chromium-браузер (Omarchy знает только Chrome/Chromium/Brave/Edge).
+- Vivaldi из Flathub (под ARM Linux пакета нет), браузер по умолчанию. Запускается через обёртку `config/bin/vivaldi` и ярлык `config/applications/com.vivaldi.Vivaldi.desktop`: лаунчер Omarchy берёт только первое слово из `Exec=`.
+- Superwhisper (голосовой ввод на Option+Space) удалён; при удалении pacman сносит `pipewire-pulse`, без которого нет звука, — `setup.sh` ставит его обратно.
+- Telegram из Flathub: пакет `telegram-desktop` в Arch ARM собран под старый `libjxl` и не запускается.
+- `button-layout` в gsettings не трогать: Omarchy держит его пустым (`':'`), иначе Telegram и другие Qt/GTK-приложения рисуют поверх заголовка Omarchy второй ряд своих кнопок.
+- Обновлять систему только через `omarchy update`, прямой `pacman -Syu` Omarchy блокирует.
+
+## Spotlight (Ctrl+Space / Cmd+Space)
+
+Свой плагин `config/omarchy/plugins/neronmoon.spotlight` вместо поиска Omarchy, в духе Raycast:
+
+- **приложения**: поиск Omarchy по ярлыкам, Enter запускает;
+- **калькулятор**: `2+2*3`, `12,5/4`, Enter копирует результат;
+- **валюты**: `100 usd`, `100$ в руб`, `5 000 rub to vnd`, `€20`. Без второй валюты показывает RUB/USD/EUR/VND. Курсы с open.er-api.com, обновляются раз в час при открытии. Enter копирует сумму;
+- окно можно таскать мышкой за любое пустое место; положение хранится в `~/.local/state/neronmoon-spotlight.json`.
+
+### Vault (Option+P, или «vault» в поиске)
+
+Хранилище Bitwarden через `bwlite` (`config/bin/bwlite`): свой маленький клиент Bitwarden на Python. Он сам ходит на серверы Bitwarden (вход с 2FA, синхронизация, расшифровка, правка записей, TOTP, генерация паролей) и отдаёт Spotlight локальный API на `127.0.0.1:8087`. Запускается сокетом systemd при первом запросе (`bwlite.socket`) и сам выходит через 2 минуты простоя, если хранилище заблокировано. Память около 22 МБ, пока работает; в остальное время 0.
+
+| Клавиша | Действие |
+|---|---|
+| Enter | скопировать пароль |
+| Cmd+Enter | скопировать логин |
+| Cmd+T | скопировать одноразовый код |
+| Cmd+O | открыть адрес записи |
+| Cmd+I | подробности |
+| Cmd+E | изменить (форма) |
+| Cmd+N | новая запись (форма) |
+| Cmd+R | синхронизировать |
+| Cmd+L | заблокировать |
+| Cmd+Shift+X | удалить в корзину (с подтверждением) |
+
+Форма меняет всё: тип (логин или заметка, при создании), название, логин, пароль (Cmd+G генерирует через `/generate`), ключ TOTP, адреса (по одному в строке), папку (новая создаётся сама), заметки, свои поля строками «имя: значение» (скрытые поля остаются скрытыми), избранное. То, чего форма не показывает (организация, история паролей, passkeys), при сохранении не трогается. Tab переходит между полями, Cmd+Enter или Cmd+S сохраняет, Esc возвращает к списку.
+
+Ключи хранятся только в памяти `bwlite`; на диске в `~/.local/state/bwlite/state.json` (права 600) лежит зашифрованное хранилище, токены и параметры KDF. API принимает только запросы с токеном из `~/.local/state/bwlite/auth`, с Host 127.0.0.1 и без Origin, так что веб-страницы и другие пользователи до него не достучатся. Пароли и коды копируются конвейером `curl | jq | wl-copy` и через QML не проходят. Блокировка: Cmd+L или через 8 часов простоя (`lock_timeout` в vault.json, в секундах).
+
+Аккаунт: `~/.config/neronmoon-spotlight/vault.json` с `{"email": "..."}` (для своего сервера ещё `base_url`). Первый вход на машине идёт из Spotlight: мастер-пароль, потом код 2FA (приложение или письмо). Bitwarden запоминает устройство, дальше только разблокировка мастер-паролем.
+
+

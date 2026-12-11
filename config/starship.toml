@@ -1,0 +1,32 @@
+# Get editor completions based on the config schema
+"$schema" = 'https://starship.rs/config-schema.json'
+format = '$cmd_duration$python$git_branch$git_status$directory$character'
+
+add_newline = true
+
+[directory]
+style = 'bold cyan'
+truncate_to_repo = false
+truncation_length = 5
+truncation_symbol = '...'
+
+
+[git_branch]
+format = "[\\[$branch(:$remote_branch)\\]]($style)"
+style = 'purple'
+
+[git_status]
+format = '[$all_status]($style) '
+stashed = ''
+untracked = ''
+modified = '*'
+ignore_submodules = true
+style = 'bright-red'
+
+[cmd_duration]
+style = 'none'
+min_time = 20_000 # 20 seconds
+format = '[$duration]($style) '
+
+[python]
+format = '🐍'

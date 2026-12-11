@@ -1,0 +1,29 @@
+# Machine-level shell overrides: win over every theme's shell.toml.
+# Thin 1px borders on all shell surfaces (Omarchy draws 2 by default).
+
+[hyprland]
+active-border-width = 1
+
+[popups]
+border-width = 1
+
+[tooltip]
+border-width = 1
+
+[notifications]
+border-width = 1
+
+[launcher]
+border-width = 1
+
+[menu]
+border-width = 1
+
+[polkit]
+border-width = 1
+
+[lock]
+border-width = 1
+
+[image-picker]
+border-width = 1

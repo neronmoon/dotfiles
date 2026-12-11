@@ -1,0 +1,20 @@
+#!/bin/bash
+# app-focus <window-address>: bring that window forward like macOS app activation,
+# pulling the app's windows back from special:hidden (where app-toggle hides them).
+
+addr=$1
+[[ -n $addr ]] || exit 1
+
+dispatch() { hyprctl dispatch "$1" >/dev/null; }
+
+clients=$(hyprctl clients -j)
+class=$(jq -r --arg a "$addr" '.[] | select(.address == $a) | .class' <<<"$clients")
+[[ -n $class ]] || exit 0
+
+current=$(hyprctl activeworkspace -j | jq -r .id)
+while read -r hidden; do
+  [[ -n $hidden ]] && dispatch "hl.dsp.window.move({ workspace = \"$current\", follow = false, window = \"address:$hidden\" })"
+done < <(jq -r --arg c "$class" '.[] | select(.class == $c and .workspace.name == "special:hidden") | .address' <<<"$clients")
+
+dispatch "hl.dsp.focus({ window = \"address:$addr\" })"
+dispatch "hl.dsp.window.alter_zorder({ mode = \"top\", window = \"address:$addr\" })"

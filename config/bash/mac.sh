@@ -1,0 +1,79 @@
+# Mac-like shell setup (from the Mac's ~/.bashrc and ~/.alias)
+export HISTFILESIZE=200000
+export HISTSIZE=200000
+export HISTFILE=~/.bash_history
+export PROMPT_COMMAND="history -a; $PROMPT_COMMAND"
+export PATH="$HOME/go/bin:$HOME/.local/bin:$PATH"
+
+alias vim='nvim'
+alias dl="docker ps -l -q"
+alias dps="docker ps"
+alias dpa="docker ps -a"
+alias di="docker images"
+alias dip="docker inspect --format '{{ .NetworkSettings.IPAddress }}'"
+alias dkd="docker run -d -P"
+alias dki="docker run -i -t -P"
+alias dex="docker exec -i -t"
+dstop() { docker stop $(docker ps -a -q); }
+drm() { docker rm $(docker ps -a -q); }
+alias drmf='docker stop $(docker ps -a -q) && docker rm $(docker ps -a -q)'
+dri() { docker rmi $(docker images -q); }
+drif() { docker rmi -f $(docker images -q); }
+dbu() { docker build -t=$1 .; }
+dbash() { docker exec -it $(docker ps -aqf "name=$1") bash; }
+alias dc="docker-compose"
+
+gc() {
+  local branch prefix
+  branch=$(git rev-parse --abbrev-ref HEAD)
+  if [[ $branch == master || $branch == main || $branch == HOTFIX-* ]]; then
+    prefix="[HOTFIX]"
+  else
+    prefix="[$branch]"
+  fi
+  git commit -am "$prefix $*"
+}
+
+wip() {
+  if [[ $# -gt 0 ]]; then
+    [[ $1 == wip ]] && shift
+    git add --all && gc "$@" && git push
+  else
+    git add --all && gc "wip" && git push
+  fi
+}
+
+alias gti="git"
+alias gad="git add --all"
+alias gs="git status"
+alias gp="git publish"
+alias gco="git checkout"
+alias ta="tmux attach || tmux"
+alias pc="wl-copy"
+alias open="xdg-open"
+alias oepn="xdg-open"
+alias art="php artisan"
+
+__auto_python_venv() {
+  local venv=""
+  if [[ -f $PWD/.venv/bin/activate ]]; then
+    venv="$PWD/.venv"
+  elif [[ -f $PWD/venv/bin/activate ]]; then
+    venv="$PWD/venv"
+  fi
+  if [[ -n $venv ]]; then
+    if [[ $VIRTUAL_ENV != "$venv" ]]; then
+      if [[ -n $VIRTUAL_ENV && -n ${__AUTO_PYTHON_VENV:-} && $(type -t deactivate) == function ]]; then
+        deactivate
+      fi
+      source "$venv/bin/activate"
+      export __AUTO_PYTHON_VENV="$venv"
+    fi
+    return
+  fi
+  if [[ -n ${__AUTO_PYTHON_VENV:-} && $VIRTUAL_ENV == "$__AUTO_PYTHON_VENV" && $(type -t deactivate) == function ]]; then
+    deactivate
+    unset __AUTO_PYTHON_VENV
+  fi
+}
+starship_precmd_user_func="__auto_python_venv"

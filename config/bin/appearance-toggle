@@ -1,0 +1,24 @@
+#!/bin/bash
+# Toggle the system between light and dark, like macOS's appearance switch.
+# Switches to the last light (or dark) Omarchy theme used, remembered per mode
+# in ~/.local/state/appearance-themes. First light theme: white.
+# Usage: appearance-toggle [light|dark]   (no argument: the opposite of now)
+set -euo pipefail
+
+state=$HOME/.local/state/appearance-themes
+current=$(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null || true)
+mode=$(sed -n 's/^mode *= *"\(light\|dark\)".*/\1/p' "$HOME/.local/state/omarchy/current/theme/colors.toml" 2>/dev/null | head -1)
+mode=${mode:-dark}
+
+light=white
+dark=hackerman
+[[ -r $state ]] && source "$state"
+# Remember the theme in use for its mode, so switching back returns to it.
+[[ -n $current ]] && printf -v "$mode" '%s' "$current"
+printf 'light=%q\ndark=%q\n' "$light" "$dark" >"$state"
+
+target=${1:-}
+[[ -z $target ]] && { [[ $mode == light ]] && target=dark || target=light; }
+[[ $target == light ]] && theme=$light || theme=$dark
+[[ $theme == "$current" ]] && exit 0
+exec omarchy theme set "$theme"

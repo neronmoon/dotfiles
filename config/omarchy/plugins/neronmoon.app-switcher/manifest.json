@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "neronmoon.app-switcher",
+  "name": "App switcher",
+  "version": "1.0.0",
+  "author": "neronmoon",
+  "description": "macOS-style Cmd+Tab: hold Super, press Tab to walk through open apps, release to switch",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Switcher.qml"
+  }
+}

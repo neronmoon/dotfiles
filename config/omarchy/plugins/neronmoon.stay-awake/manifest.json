@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "neronmoon.stay-awake",
+  "name": "Stay Awake",
+  "version": "1.0.0",
+  "author": "neronmoon",
+  "description": "Coffee cup that keeps the system awake: no screen off, lock, sleep or hibernation",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Stay Awake",
+    "description": "Keep the screen on and the system out of sleep",
+    "category": "System",
+    "allowMultiple": false
+  }
+}
