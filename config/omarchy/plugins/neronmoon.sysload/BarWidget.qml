@@ -70,7 +70,7 @@ BarWidget {
 
     Repeater {
       model: [
-        { glyph: "\u{F0EE0}", text: root.cpu + "%", width: "100%" },
+        { glyph: "\u{F0EE0}", icon: true, text: root.cpu + "%", width: "100%" },
         { glyph: "↓", text: root.rate(root.rx), width: "000 KB/s" },
         { glyph: "↑", text: root.rate(root.tx), width: "000 KB/s" }
       ]
@@ -83,7 +83,8 @@ BarWidget {
           text: modelData.glyph
           color: root.fg
           font.family: root.bar ? root.bar.fontFamily : Style.font.family
-          font.pixelSize: Style.font.body
+          // The chip at the size of the bar's other icons; arrows stay text-sized.
+          font.pixelSize: modelData.icon ? Style.font.icon : Style.font.body
         }
         // Fixed width so the numbers changing don't shuffle the bar.
         Item {
