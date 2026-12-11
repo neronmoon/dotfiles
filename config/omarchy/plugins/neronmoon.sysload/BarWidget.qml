@@ -15,6 +15,9 @@ BarWidget {
   property int cpu: 0
   property real rx: 0
   property real tx: 0
+  // Nothing follows this widget in its section, so numbers can take their own
+  // width; set fixedSlots to true to reserve room for the widest value instead.
+  readonly property bool fixedSlots: Boolean(setting("fixedSlots", false))
   readonly property color fg: root.bar ? root.bar.barForeground : Commons.Color.foreground
 
   visible: !vertical
@@ -68,50 +71,53 @@ BarWidget {
     anchors.centerIn: parent
     spacing: Style.space(10)
 
-    Repeater {
-      model: [
-        { glyph: "\u{F0EE0}", icon: true, text: root.cpu + "%", width: "100%" },
-        { glyph: "↓", text: root.rate(root.rx), width: "999K" },
-        { glyph: "↑", text: root.rate(root.tx), width: "999K" }
-      ]
-      Row {
-        required property var modelData
-        // Groups differ in height (the chip is icon-sized): centre each one.
+    Row {
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Style.space(4)
+      Text {
+        textFormat: Text.PlainText
         anchors.verticalCenter: parent.verticalCenter
-        spacing: modelData.icon ? Style.space(4) : Style.space(2)
-        Text {
-          textFormat: Text.PlainText
-          anchors.verticalCenter: parent.verticalCenter
-          text: modelData.glyph
-          color: root.fg
-          font.family: root.bar ? root.bar.fontFamily : Style.font.family
-          // The chip at the size of the bar's other icons; arrows stay text-sized.
-          font.pixelSize: modelData.icon ? Style.font.icon : Style.font.body
-        }
-        // Fixed width so the numbers changing don't shuffle the bar.
-        Item {
-          width: probe.implicitWidth
-          height: value.implicitHeight
-          anchors.verticalCenter: parent.verticalCenter
-          Text {
-            id: probe
-            visible: false
-            textFormat: Text.PlainText
-            text: modelData.width
-            font: value.font
-          }
-          Text {
-            id: value
-            textFormat: Text.PlainText
-            anchors.left: parent.left
-            text: modelData.text
-            color: root.fg
-            font.family: root.bar ? root.bar.fontFamily : Style.font.family
-            font.pixelSize: Style.font.body
-            font.features: { "tnum": 1 }
-          }
-        }
+        text: "\u{F0EE0}"
+        color: root.fg
+        font.family: root.bar ? root.bar.fontFamily : Style.font.family
+        font.pixelSize: Style.font.icon
       }
+      Slot { text: root.cpu + "%"; widest: "100%"; alignRight: false }
+    }
+
+    // With fixed slots, download's slack goes in front of it and upload's after
+    // it, so the pair stays tight either way.
+    Row {
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Style.space(6)
+      Slot { text: "↓" + root.rate(root.rx); widest: "↓999K"; alignRight: true }
+      Slot { text: "↑" + root.rate(root.tx); widest: "↑999K"; alignRight: false }
+    }
+  }
+
+  // A number, optionally in a fixed-width slot (see fixedSlots).
+  component Slot: Item {
+    property alias text: value.text
+    property alias widest: probe.text
+    property bool alignRight: false
+    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+    width: root.fixedSlots ? probe.implicitWidth : value.implicitWidth
+    height: value.implicitHeight
+    Text {
+      id: probe
+      visible: false
+      textFormat: Text.PlainText
+      font: value.font
+    }
+    Text {
+      id: value
+      textFormat: Text.PlainText
+      anchors.right: parent.alignRight ? parent.right : undefined
+      anchors.left: parent.alignRight ? undefined : parent.left
+      color: root.fg
+      font.family: root.bar ? root.bar.fontFamily : Style.font.family
+      font.pixelSize: Style.font.body
+      font.features: { "tnum": 1 }
     }
   }
 
