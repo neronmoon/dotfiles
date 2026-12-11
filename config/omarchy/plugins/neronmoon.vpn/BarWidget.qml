@@ -149,7 +149,6 @@ BarWidget {
     anchors.fill: parent
     bar: root.bar
     text: root.connected ? "VPN: " + root.current.name : "VPN"
-    active: root.connected
     opacity: root.connected || root.connecting ? 1 : 0.55
     tooltipText: root.connected ? "Подключён: " + root.current.name
                : root.connecting ? "VPN: подключаюсь…" : "VPN: отключён"
