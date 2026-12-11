@@ -5,8 +5,8 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 
-// VPN on the bar, like the macOS menu bar item: the boxed "VPN" badge, and
-// the profile name beside it while connected; it pulses while it connects. Click it for the
+// VPN on the bar, like the macOS menu bar item: a boxed "VPN" badge, with the
+// profile name inside it while connected; it pulses while it connects. Click it for the
 // list of profiles (Panel.qml): pick one, type the 6-digit code, Enter.
 // Everything goes through ~/.local/bin/vpn (NetworkManager + OpenVPN); the
 // code typed in the popup is the password.
@@ -146,7 +146,6 @@ BarWidget {
   // The macOS VPN badge: "VPN" in a rounded box, dimmed while off, pulsing while
   // it connects, with the profile name beside it while connected.
   readonly property color ink: root.bar ? root.bar.barForeground : Commons.Color.foreground
-  readonly property real gap: Style.spaceReal(6)
 
   WidgetButton {
     id: button
@@ -160,42 +159,37 @@ BarWidget {
     onPressed: function(b) { root.togglePanel() }
   }
 
-  Row {
+  // One rounded box: "VPN" while off (dimmed) or connecting (pulsing),
+  // "VPN: <profile>" while connected. Sized and centered by the capitals, not
+  // the text's line box (which carries the descent below them), so the label
+  // sits in the middle of the box and the box in the middle of the bar.
+  Rectangle {
     id: content
     anchors.centerIn: parent
-    spacing: root.gap
+    readonly property rect caps: badgeMetrics.tightBoundingRect("VPN")
+    implicitWidth: Math.round(badgeText.implicitWidth + Style.spaceReal(12))
+    implicitHeight: Math.round(caps.height + Style.spaceReal(9))
+    width: implicitWidth
+    height: implicitHeight
+    radius: Style.spaceReal(4)
+    color: "transparent"
+    border.width: Math.max(1, Style.spaceReal(1.25))
+    border.color: root.ink
     scale: button.pressScale
     opacity: root.connected || root.connecting ? 1 : 0.55
 
-    Rectangle {
-      id: badge
-      anchors.verticalCenter: parent.verticalCenter
-      width: badgeText.implicitWidth + Style.spaceReal(6)
-      height: badgeText.implicitHeight + Style.spaceReal(1)
-      radius: Style.spaceReal(3)
-      color: "transparent"
-      border.width: Math.max(1, Style.spaceReal(1.25))
-      border.color: root.ink
-
-      Text {
-        id: badgeText
-        anchors.centerIn: parent
-        text: "VPN"
-        color: root.ink
-        font.family: root.bar ? root.bar.fontFamily : Style.font.family
-        font.pixelSize: Math.round(Style.font.body * 0.62)
-        font.bold: true
-        font.letterSpacing: 0.3
-      }
-    }
+    FontMetrics { id: badgeMetrics; font: badgeText.font }
 
     Text {
+      id: badgeText
+      anchors.horizontalCenter: parent.horizontalCenter
       anchors.verticalCenter: parent.verticalCenter
-      visible: root.connected
-      text: root.connected ? root.current.name : ""
+      anchors.verticalCenterOffset: badgeMetrics.height / 2 - (badgeMetrics.ascent + content.caps.y + content.caps.height / 2)
+      text: root.connected ? "VPN: " + root.current.name : "VPN"
       color: root.ink
       font.family: root.bar ? root.bar.fontFamily : Style.font.family
-      font.pixelSize: Style.font.body
+      font.pixelSize: Math.round(Style.font.body * 0.85)
+      font.bold: true
     }
 
     SequentialAnimation on opacity {
