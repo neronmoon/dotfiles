@@ -60,6 +60,9 @@ Item {
   readonly property int iconSize: Style.space(28)
   readonly property int maxRows: 8
   readonly property string stateFile: Quickshell.env("HOME") + "/.local/state/neronmoon-spotlight.json"
+  // When each app was last launched from here: { desktopId: epoch ms }.
+  readonly property string recentFile: Quickshell.env("HOME") + "/.local/state/neronmoon-spotlight-recent.json"
+  property var recent: ({})
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
@@ -179,7 +182,7 @@ Item {
       var binds = SpotlightModel.matchBindings(root.bindings, q, 6)
       for (var k = 0; k < binds.length; k++)
         rows.push({ kind: "binding", binding: binds[k], title: binds[k].title, subtitle: "" })
-      var apps = root.appLibrary ? root.appLibrary.sortedEntries(q) : []
+      var apps = root.appLibrary ? root.sortApps(root.appLibrary.sortedEntries(q), q) : []
       var limit = q.length > 0 ? 20 : 8
       for (var i = 0; i < apps.length && i < limit; i++) {
         var e = apps[i].entry
@@ -221,7 +224,7 @@ Item {
     if (row.kind === "vpn" && row.profile.state === "disconnected") { root.vpnTarget = row.profile.name; root.setMode("vpncode"); return }
     if (row.kind === "vpn") { root.dismiss(); Quickshell.execDetached([root.vpnBin, "down", row.profile.name]); return }
     root.dismiss()
-    if (row.kind === "app" && root.appLibrary) root.appLibrary.launch(row.entry.id, row.title)
+    if (row.kind === "app" && root.appLibrary) { root.noteLaunch(row.entry.id); root.appLibrary.launch(row.entry.id, row.title) }
     else if (row.kind === "system") Quickshell.execDetached(row.command)
     else if (row.kind === "binding") Quickshell.execDetached(SpotlightModel.bindingCommand(row.binding))
     else if (row.kind === "calc" || row.kind === "money") Quickshell.execDetached(["wl-copy", "--", row.value])
@@ -681,6 +684,39 @@ Item {
         if (typeof s.x === "number" && typeof s.y === "number") { root.cardX = s.x; root.cardY = s.y }
       } catch (e) {}
     }
+  }
+
+  // ---- recently used apps
+
+  FileView {
+    path: root.recentFile
+    printErrors: false
+    onLoaded: {
+      try { var r = JSON.parse(text()); if (r && typeof r === "object") root.recent = r } catch (e) {}
+    }
+  }
+
+  function noteLaunch(id) {
+    if (!id) return
+    var r = {}
+    for (var k in root.recent) r[k] = root.recent[k]
+    r[id] = Date.now()
+    root.recent = r
+    Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s" "$2" > "$1"', "sh", root.recentFile, JSON.stringify(r)])
+  }
+
+  // Most recently used first, then alphabetical (apps never launched from
+  // here are equally old). With a query, how well the name matches still
+  // comes first: names that start with it, then names that contain it, then
+  // the rest (generic name, keywords, initials).
+  function sortApps(rows, q) {
+    function tier(s) { return !q ? 0 : s >= 9000 ? 0 : s >= 7000 ? 1 : 2 }
+    var recent = root.recent
+    return rows.slice().sort(function(a, b) {
+      return (tier(a.score) - tier(b.score))
+        || ((recent[b.entry.id] || 0) - (recent[a.entry.id] || 0))
+        || a.name.localeCompare(b.name)
+    })
   }
 
   function savePosition() {
