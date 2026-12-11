@@ -1,0 +1,48 @@
+#!/bin/bash
+# cursor-install: put the latest Cursor (AppImage, unpacked: no FUSE needed) in
+# ~/.local/share/cursor with a `cursor` command and a launcher entry. Run again
+# to update.
+set -euo pipefail
+case $(uname -m) in
+  aarch64) platform=linux-arm64 ;;
+  x86_64) platform=linux-x64 ;;
+  *) echo "cursor-install: unsupported $(uname -m)" >&2; exit 1 ;;
+esac
+info=$(curl -fsSL "https://www.cursor.com/api/download?platform=$platform&releaseTrack=stable")
+url=$(jq -r .downloadUrl <<<"$info")
+version=$(jq -r .version <<<"$info")
+dest=$HOME/.local/share/cursor
+if [[ -f $dest/VERSION && $(<"$dest/VERSION") == "$version" ]]; then
+  echo "Cursor $version is already installed"
+  exit 0
+fi
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+echo "Downloading Cursor $version"
+curl -fL --progress-bar -o "$tmp/Cursor.AppImage" "$url"
+chmod +x "$tmp/Cursor.AppImage"
+(cd "$tmp" && ./Cursor.AppImage --appimage-extract >/dev/null)
+rm -rf "$dest"
+mv "$tmp/squashfs-root" "$dest"
+echo "$version" >"$dest/VERSION"
+
+mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/256x256/apps"
+cat >"$HOME/.local/bin/cursor" <<EOF
+#!/bin/bash
+exec "$dest/AppRun" "\$@"
+EOF
+chmod +x "$HOME/.local/bin/cursor"
+icon=$(find "$dest" -maxdepth 1 -name 'co.anysphere.cursor.png' -print -quit)
+[[ -n $icon ]] || icon=$(find "$dest" -maxdepth 4 -name 'cursor.png' -print -quit)
+[[ -n $icon ]] && cp "$icon" "$HOME/.local/share/icons/hicolor/256x256/apps/cursor.png"
+cat >"$HOME/.local/share/applications/cursor.desktop" <<EOF
+[Desktop Entry]
+Name=Cursor
+Comment=AI code editor
+Exec=$HOME/.local/bin/cursor %F
+Icon=cursor
+Type=Application
+Categories=Development;IDE;
+StartupWMClass=Cursor
+EOF
+echo "Cursor $version installed"

@@ -1,0 +1,14 @@
+#!/bin/bash
+# webapp-toggle NAME: app-toggle for a private web app from
+# ~/.config/omarchy-private/webapps (Name|https://address|icon). The address
+# stays out of the public repo; the window class is chrome-<host>__-Default.
+set -euo pipefail
+name=$1
+line=$(grep -m1 "^$name|" "$HOME/.config/omarchy-private/webapps") || {
+  notify-send "Нет веб-приложения «$name»" "Добавь его в ~/.config/omarchy-private/webapps"
+  exit 1
+}
+url=$(cut -d'|' -f2 <<<"$line")
+host=${url#*://}
+host=${host%%/*}
+exec "$HOME/.local/bin/app-toggle" "chrome-${host//./\\.}__-Default" omarchy-launch-webapp "$url"

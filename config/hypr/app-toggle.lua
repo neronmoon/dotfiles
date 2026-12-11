@@ -5,6 +5,8 @@ o.bind("ALT + S", "Toggle current editor", editor .. "toggle")
 o.rebind("SUPER + ALT + SHIFT + M", "Next editor", editor .. "next")
 o.bind("ALT + X", "Toggle Cursor", toggle .. "cursor cursor")
 o.bind("ALT + E", "Toggle Telegram", toggle .. "org.telegram.desktop flatpak run org.telegram.desktop")
+-- Private web apps by name (addresses in ~/.config/omarchy-private/webapps).
+o.bind("ALT + T", "Toggle Time", os.getenv("HOME") .. "/.local/bin/webapp-toggle Time")
 o.bind("ALT + A", "Toggle browser", toggle .. "'vivaldi.*' omarchy-launch-browser")
 o.bind("ALT + D", "Toggle terminal", toggle .. "'foot|com.mitchellh.ghostty|Alacritty|kitty' omarchy-launch-terminal")
 o.bind("F13", "Switch keyboard layout (Caps Lock via Mac)", "hyprctl switchxkblayout all next")

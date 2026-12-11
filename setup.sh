@@ -110,6 +110,9 @@ omarchy plugin enable neronmoon.sysload >/dev/null 2>&1 || true
 # Everyday programs: torrents and the AWS CLI.
 sudo pacman -S --needed --noconfirm qbittorrent aws-cli-v2
 
+# Cursor: the official AppImage for this CPU, unpacked (config/bin/cursor-install).
+"$HOME/.local/bin/cursor-install" || true
+
 # Private web apps (work messengers and the like): their addresses stay out of
 # this public repo, in ~/.config/omarchy-private/webapps, one per line:
 #   Name|https://address|https://icon.png

@@ -35,6 +35,8 @@
 | qBittorrent и AWS CLI v2 из репозитория | `setup.sh` |
 | `htop` открывает `btop` | `config/bash/mac.sh` |
 | Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
+| Option+T — Time (как Option+E для Telegram): `webapp-toggle Time` берёт адрес из `~/.config/omarchy-private/webapps` | `config/hypr/app-toggle.lua`, `config/bin/webapp-toggle` |
+| Cursor: официальный AppImage под эту архитектуру, распакованный в `~/.local/share/cursor`, команда `cursor`, Option+X. Повторный запуск `cursor-install` обновляет | `config/bin/cursor-install` |
 | Один рабочий стол: виджета столов на баре нет, клавиши Super+1…0 (+Shift, +Shift+Alt), Super+Ctrl+Tab, Super+Shift+Alt+стрелки (стол на другой монитор), Super+колесо и свайпы тремя/четырьмя пальцами влево-вправо отключены; окно или экран, попавшие на другой стол, возвращаются на первый | `config/hypr/workspaces.lua`, `left` бара в `config/omarchy/shell.json` |
 
 ## Клавиши
