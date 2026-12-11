@@ -1,5 +1,6 @@
 -- Window buttons on the left in macOS order and colors: close (red),
--- minimize (yellow), maximize (green), then Omarchy's tile button.
+-- minimize (yellow), maximize (green). Omarchy's tile button is dropped: every
+-- window floats (floating.lua).
 -- Omarchy adds its titlebar buttons once the titlebar plugin loads
 -- (default/hypr/workspace-modes.lua) and the plugin can't remove or reorder
 -- them, so the add_button calls are intercepted here. Loaded before Omarchy's
@@ -7,6 +8,7 @@
 -- files), so the left alignment is applied here too, right after its buttons.
 
 local ORDER = { "close", "minimize", "maximize", "tile" }
+local SKIP = { tile = true }
 local COLORS = {
   close = "rgb(ff5f57)",
   minimize = "rgb(febc2e)",
@@ -33,10 +35,12 @@ local function wrap_buttons(bars)
     -- All four arrived: add them in macOS order.
     for _, shape in ipairs(ORDER) do
       local b = pending[shape]
-      if COLORS[shape] then
-        b.fg_color = COLORS[shape]
+      if not SKIP[shape] then
+        if COLORS[shape] then
+          b.fg_color = COLORS[shape]
+        end
+        original_add(b)
       end
-      original_add(b)
     end
     pending = {}
     hl.config({ plugin = { hyprbars = { bar_buttons_alignment = "left", bar_text_align = "center" } } })

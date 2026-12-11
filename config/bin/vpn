@@ -1,0 +1,87 @@
+#!/bin/bash
+# vpn: OpenVPN profiles through NetworkManager, for the bar widget (neronmoon.vpn)
+# and the spotlight. Profiles live in ~/.config/vpn/ (not in git: they hold keys).
+#
+#   vpn list               JSON: [{"name": "Skyeng", "state": "connected|connecting|disconnected"}]
+#   vpn up NAME CODE       CODE is sent as the password (Skyeng: the TOTP code)
+#   vpn down NAME
+#   vpn import             import ~/.config/vpn/*.ovpn into NetworkManager (sudo; setup.sh)
+#
+# ~/.config/vpn/profiles.json holds the usernames: { "Skyeng": { "username": "name.surname" } }
+# The code is never stored: it goes to nmcli through a file descriptor.
+set -uo pipefail
+
+dir=${XDG_CONFIG_HOME:-$HOME/.config}/vpn
+profiles=$dir/profiles.json
+
+profile() { # profile NAME KEY
+  [[ -r $profiles ]] && jq -r --arg n "$1" --arg k "$2" '.[$n][$k] // empty' "$profiles"
+}
+
+list() {
+  local names active
+  names=$(nmcli -t -f NAME,TYPE connection show | awk -F: '$2 == "vpn" { print $1 }')
+  active=$(nmcli -t -f NAME,TYPE,STATE connection show --active | awk -F: '$2 == "vpn" { print $1 ":" $3 }')
+  jq -cn --arg names "$names" --arg active "$active" '
+    ($active | split("\n") | map(select(length > 0) | split(":") | {(.[0]): .[1]}) | add // {}) as $a
+    | $names | split("\n") | map(select(length > 0)) | map({
+        name: .,
+        state: (if $a[.] == "activated" then "connected" elif $a[.] then "connecting" else "disconnected" end)
+      })'
+}
+
+up() {
+  local name=$1 secret=${2:-} err
+  [[ -n $secret ]] || { echo "Нужен код" >&2; exit 2; }
+  err=$(nmcli --wait 45 connection up id "$name" passwd-file /dev/fd/3 3< <(printf 'vpn.secrets.password:%s\n' "$secret") 2>&1 >/dev/null) && exit 0
+  if grep -qiE 'auth|secrets|password' <<<"$err"; then
+    echo "Неверный код" >&2
+  else
+    echo "${err##*Error: }" | tail -1 >&2
+  fi
+  exit 1
+}
+
+import() {
+  shopt -s nullglob
+  local f name username data
+  for f in "$dir"/*.ovpn; do
+    name=$(basename "$f" .ovpn)
+    nmcli -t -f NAME connection show | grep -qxF "$name" && continue
+    sudo nmcli connection import type openvpn file "$f" >/dev/null || continue
+    # The importer saves inline <ca>/<cert>/<key> under /root, which NetworkManager
+    # can't read for a connection owned by the user. Keep them next to the profile.
+    mkdir -p "$dir/certs" && chmod 700 "$dir/certs"
+    local part paths=""
+    for part in ca cert key tls-auth tls-crypt; do
+      (umask 077; awk -v p="$part" '$0=="<"p">"{on=1;next} $0=="</"p">"{on=0} on' "$f" >"$dir/certs/$name-$part.pem")
+      if [[ -s $dir/certs/$name-$part.pem ]]; then
+        # NetworkManager calls the tls-auth key "ta".
+        paths+="${paths:+, }${part/#tls-auth/ta}=$dir/certs/$name-$part.pem"
+      else
+        rm -f "$dir/certs/$name-$part.pem"
+      fi
+    done
+    # nmcli names the connection after the file; make sure it is exactly NAME.
+    username=$(profile "$name" username)
+    # Certificate + username/password (the profile's auth-user-pass); the importer leaves it empty.
+    data="connection-type=password-tls, password-flags=2"
+    [[ -n $username ]] && data+=", username=$username"
+    # Split tunnel as on the Mac: only the server's pushed routes and DNS domains
+    # go through the VPN. The password is asked every time (TOTP), never saved.
+    sudo nmcli connection modify "$name" \
+      connection.autoconnect no \
+      connection.permissions "user:$USER" \
+      ipv4.never-default yes ipv6.never-default yes \
+      +vpn.data "$data${paths:+, $paths}"
+    echo "imported $name"
+  done
+}
+
+case ${1:-} in
+  list) list ;;
+  up) up "${2:?name}" "${3:-}" ;;
+  down) nmcli connection down id "${2:?name}" >/dev/null ;;
+  import) import ;;
+  *) sed -n '2,13p' "$0"; exit 2 ;;
+esac

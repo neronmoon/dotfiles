@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "neronmoon.vpn",
+  "name": "VPN",
+  "version": "1.0.0",
+  "author": "neronmoon",
+  "description": "VPN status on the bar: click to pick a profile and type the TOTP code",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "VPN",
+    "description": "OpenVPN profiles through NetworkManager",
+    "category": "System",
+    "allowMultiple": false
+  }
+}

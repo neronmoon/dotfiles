@@ -1,15 +1,18 @@
-/* Rex-style tab bar (gtk-custom-css in ghostty/config).
-   Colors measured from Rex on macOS: gray title bar #3c3c3c with a lighter
-   line under it, current tab a #646464 pill, other tabs plain gray text. */
+/* Rex-style tab bar (gtk-custom-css in ghostty/config): a slim bar, the
+   current tab a pill, other tabs plain dimmed text, no separators.
+   Colors come from libadwaita's named colors, which window-theme = ghostty
+   derives from the terminal's own background, so the bar follows the theme
+   (Merino Dark or Merino Light, picked by the system light/dark mode). */
 headerbar,
 tabbar,
 tabbar .box {
-  background: #3c3c3c;
+  background: shade(@window_bg_color, 0.94);
+  color: @window_fg_color;
   box-shadow: none;
   border: none;
 }
 tabbar {
-  border-bottom: 1px solid #484848;
+  border-bottom: 1px solid alpha(@window_fg_color, 0.08);
 }
 tabbar .box {
   min-height: 0;
@@ -32,18 +35,18 @@ tabbar tab {
   margin: 0 1px;
   font-size: 11px;
   border-radius: 7px;
-  color: #b4b4b4;
+  color: alpha(@window_fg_color, 0.6);
   background: transparent;
   border: none;
   box-shadow: none;
 }
 tabbar tab:hover {
-  background: #464646;
-  color: #ffffff;
+  background: alpha(@window_fg_color, 0.07);
+  color: @window_fg_color;
 }
 tabbar tab:selected {
-  background: #646464;
-  color: #ffffff;
+  background: alpha(@window_fg_color, 0.14);
+  color: @window_fg_color;
 }
 tabbar tab button {
   min-height: 16px;
@@ -58,7 +61,7 @@ tabbar tab:not(:selected):not(:hover) button.tab-close-button {
   opacity: 0;
 }
 tabbar tab button:hover {
-  background: alpha(#ffffff, 0.15);
+  background: alpha(@window_fg_color, 0.15);
 }
 
 

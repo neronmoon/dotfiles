@@ -279,6 +279,19 @@ var SYSTEM_COMMANDS = [
   }
 ]
 
+// VPN profiles (config/bin/vpn list): "vpn", "впн" or the start of a profile name.
+function matchVpn(profiles, query) {
+  var q = String(query || "").toLowerCase().trim()
+  if (q.length < 2) return []
+  var words = q.split(/\s+/)
+  var vpnWord = /^(vp|vpn|вп|впн)$/.test(words[0]) || /^(vpn|впн)/.test(words[0])
+  var rest = vpnWord ? words.slice(1).join(" ") : q
+  return (profiles || []).filter(function(p) {
+    var name = String(p.name || "").toLowerCase()
+    return rest.length === 0 ? vpnWord : name.indexOf(rest) === 0 || (vpnWord && name.indexOf(rest) >= 0)
+  })
+}
+
 function matchCommands(query) {
   var words = String(query || "").toLowerCase().split(/\s+/).filter(function(w) { return w.length > 0 })
   if (words.length === 0) return []

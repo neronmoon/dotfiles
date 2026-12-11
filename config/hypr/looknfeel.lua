@@ -14,6 +14,28 @@ hl.config({
   },
 })
 
+-- A soft shadow that falls downward, as on macOS. Omarchy's floating mode turns
+-- on a heavier, even one (range 16, 0x35 black) only when no shadow is set yet.
+-- The offset pushes it under the window: of the 20 px blur only 6 px show
+-- above the top edge, faintly; the sides and the bottom keep it. Omarchy sets
+-- its own after this file loads, so ours goes on again right after.
+local function soft_shadow()
+  hl.config({
+    decoration = {
+      shadow = {
+        enabled = true,
+        range = 20,
+        render_power = 3,
+        offset = { 0, 14 },
+        color = "rgba(00000024)",
+      },
+    },
+  })
+end
+soft_shadow()
+hl.timer(soft_shadow, { timeout = 1, type = "oneshot" })
+hl.on("config.reloaded", soft_shadow)
+
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#general
 -- hl.config({
 --   general = {

@@ -3,5 +3,7 @@ __pycache__/
 *.bak.*
 .playwright-mcp/
 .DS_Store
+# VPN profiles and their usernames: keys, never in git (config/bin/vpn)
+config/vpn/
 # Built by config/bin/notifications-swipe from Omarchy + patch
 config/omarchy/plugins/*.notifications/

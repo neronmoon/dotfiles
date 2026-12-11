@@ -10,9 +10,9 @@ font-family = "JetBrainsMono Nerd Font"
 font-size = 10
 
 # Window
+# Window chrome takes the terminal's colors, so the tab bar (tabs.css) is light
+# with Merino Light and dark with Merino Dark, following the system mode.
 window-theme = ghostty
-window-titlebar-background = #3c3c3c
-window-titlebar-foreground = #ffffff
 window-padding-x = 10
 window-padding-y = 4
 window-padding-balance = true

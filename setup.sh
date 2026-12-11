@@ -113,6 +113,14 @@ sudo pacman -S --needed --noconfirm python-cryptography python-argon2-cffi
 mkdir -p "$HOME/.config/systemd/user"
 for u in bwlite.socket bwlite.service; do ln -sfn "$SRC/systemd/user/$u" "$HOME/.config/systemd/user/$u"; done
 "$HOME/.local/bin/bwlite" init
+# VPN in the bar and the spotlight (config/bin/vpn, plugin neronmoon.vpn): OpenVPN
+# through NetworkManager, which also sets the server's DNS for its own domains.
+# Profiles are private: put them in ~/.config/vpn/ (see README, "VPN"), then this
+# imports the ones NetworkManager doesn't know yet.
+sudo pacman -S --needed --noconfirm networkmanager-openvpn
+sudo systemctl reload NetworkManager || true
+"$HOME/.local/bin/vpn" import || true
+omarchy plugin enable neronmoon.vpn >/dev/null 2>&1 || true
 # Stay Awake cup in the bar: holds a sleep inhibitor while it is on.
 ln -sfn "$SRC/systemd/user/stay-awake-inhibit.service" "$HOME/.config/systemd/user/stay-awake-inhibit.service"
 systemctl --user daemon-reload

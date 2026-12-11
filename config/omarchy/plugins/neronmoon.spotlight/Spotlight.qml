@@ -22,7 +22,7 @@ Item {
   property var manifest: null
 
   property bool opened: false
-  // search | vault | unlock | details | form | confirm
+  // search | vault | unlock | details | form | confirm | vpncode
   property string mode: "search"
   property bool vaultDirect: false
   property string query: ""
@@ -42,6 +42,13 @@ Item {
   property string status: ""
   property bool statusError: false
   property bool busy: false
+  // VPN profiles from ~/.local/bin/vpn list, and the one asking for its code.
+  readonly property string vpnBin: Quickshell.env("HOME") + "/.local/bin/vpn"
+  property var vpnProfiles: []
+  property string vpnTarget: ""
+  // The last search in the vault: Option+P brings it back (selected), so
+  // "ldap", Cmd+Enter (username), then Option+P, Enter (password) works.
+  property string vaultQuery: ""
 
   property real cardX: -1
   property real cardY: -1
@@ -72,6 +79,7 @@ Item {
   function show(mode) {
     if (Date.now() - root.ratesAt > 3600 * 1000 && !ratesProcess.running) ratesProcess.running = true
     if (!bindingsProcess.running) bindingsProcess.running = true
+    root.loadVpn()
     root.entry = null
     root.status = ""
     root.setMode(mode)
@@ -110,13 +118,17 @@ Item {
     root.mode = mode
     root.showPassword = false
     if (mode === "search" || mode === "vault") {
-      input.text = ""
-      root.query = ""
+      var keep = mode === "vault" ? root.vaultQuery : ""
+      input.text = keep
+      root.query = keep
       root.rebuild()
-      Qt.callLater(function() { input.forceActiveFocus() })
+      Qt.callLater(function() { input.forceActiveFocus(); input.selectAll() })
     } else if (mode === "unlock") {
       secret.text = ""
       Qt.callLater(function() { secret.forceActiveFocus() })
+    } else if (mode === "vpncode") {
+      vpnCode.text = ""
+      Qt.callLater(function() { vpnCode.forceActiveFocus() })
     } else if (mode === "form") {
       Qt.callLater(function() { (root.formKind === "add" ? fName.input : fPassword.input).forceActiveFocus() })
     } else {
@@ -128,6 +140,7 @@ Item {
     if (root.mode === "search") root.dismiss()
     else if (root.mode === "vault") { if (root.vaultDirect) root.dismiss(); else root.setMode("search") }
     else if (root.mode === "unlock") { root.afterUnlock = null; if (root.vaultDirect) root.dismiss(); else root.setMode("search") }
+    else if (root.mode === "vpncode") { root.say("", false); root.setMode("search") }
     else root.setMode("vault")
   }
 
@@ -154,6 +167,11 @@ Item {
         rows.push({ kind: "money", title: money[m].title, subtitle: money[m].subtitle, value: money[m].value })
       if (q.length > 0 && /^(va|vau|vaul|vault|pass|пар|пароль|пароли|bit|bitw|bitwarden|rbw)/i.test(q))
         rows.push({ kind: "command", title: strings.t("vault.command"), subtitle: strings.t("vault.commandSub") })
+      var vpn = SpotlightModel.matchVpn(root.vpnProfiles, q)
+      for (var n = 0; n < vpn.length; n++)
+        rows.push({ kind: "vpn", profile: vpn[n],
+                    title: (vpn[n].state === "disconnected" ? "Подключить VPN " : "Отключить VPN ") + vpn[n].name,
+                    subtitle: vpn[n].state === "connected" ? "подключён" : vpn[n].state === "connecting" ? "подключаюсь…" : "" })
       var system = SpotlightModel.matchCommands(q)
       for (var s = 0; s < system.length; s++)
         rows.push({ kind: "system", command: system[s].command, glyph: system[s].glyph,
@@ -200,6 +218,8 @@ Item {
     if (!row) return
     if (row.kind === "vault") { root.copyField(row.item, "password"); return }
     if (row.kind === "command") { root.setMode("vault"); root.enterVault(); return }
+    if (row.kind === "vpn" && row.profile.state === "disconnected") { root.vpnTarget = row.profile.name; root.setMode("vpncode"); return }
+    if (row.kind === "vpn") { root.dismiss(); Quickshell.execDetached([root.vpnBin, "down", row.profile.name]); return }
     root.dismiss()
     if (row.kind === "app" && root.appLibrary) root.appLibrary.launch(row.entry.id, row.title)
     else if (row.kind === "system") Quickshell.execDetached(row.command)
@@ -211,6 +231,7 @@ Item {
     if (row.kind === "app") return strings.t("spotlight.application")
     if (row.kind === "money") return strings.t("spotlight.currency")
     if (row.kind === "command" || row.kind === "system") return strings.t("spotlight.command")
+    if (row.kind === "vpn") return "VPN"
     if (row.kind === "binding") return row.binding.keys
     if (row.kind === "vault") return row.item.folder
     return strings.t("spotlight.copy")
@@ -225,8 +246,40 @@ Item {
     if (row.kind === "vault" || row.kind === "command") return "󰌋"
     if (row.kind === "calc") return "󰃬"
     if (row.kind === "system") return row.glyph
+    if (row.kind === "vpn") return "󰖂"
     if (row.kind === "binding") return "󰌌"
     return ""
+  }
+
+  // ---- VPN (config/bin/vpn): the password comes from Bitwarden inside the script,
+  // so only the 6-digit code passes through here.
+
+  function loadVpn() {
+    root.run([root.vpnBin, "list"], function(ok, out) {
+      if (!ok) return
+      try { root.vpnProfiles = JSON.parse(out) } catch (e) { return }
+      if (root.opened && root.mode === "search") root.rebuild()
+    })
+  }
+
+  function vpnConnect() {
+    var code = vpnCode.text.trim()
+    if (!code || root.busy) return
+    var name = root.vpnTarget
+    root.busy = true
+    root.say("Подключаюсь к " + name + "…", false)
+    root.run([root.vpnBin, "up", name, code], function(ok, out, err) {
+      root.busy = false
+      vpnCode.text = ""
+      if (ok) {
+        root.say("", false)
+        root.dismiss()
+        Quickshell.execDetached(["notify-send", "-a", "VPN", "VPN " + name + " подключён"])
+        return
+      }
+      var lines = String(err || "").trim().split("\n")
+      root.say(lines[lines.length - 1] || "Не удалось подключиться", true)
+    })
   }
 
   // ---- Bitwarden: bwlite on 127.0.0.1:8087 (config/bin/bwlite, bwlite.socket).
@@ -443,8 +496,6 @@ Item {
       var cmd = 'curl -sf -H @"$3" "$1/object/' + object + '/$2" | jq -er .data.data | wl-copy -n'
       root.run(["sh", "-c", "set -o pipefail; " + cmd, "sh", root.api, item.id, root.authFile], function(ok, out, err) {
         if (!ok) { root.say(root.errorText(err) || "nothing to copy", true); return }
-        var label = field === "password" ? strings.t("vault.password") : field === "username" ? strings.t("vault.username") : strings.t("vault.totp")
-        Quickshell.execDetached(["notify-send", "-a", "Vault", "-t", "2000", strings.t("vault.copied").arg(label), item.name])
         root.dismiss()
       })
     })
@@ -857,7 +908,12 @@ Item {
           font.family: Style.font.menuFamily
           font.pixelSize: Style.font.title
           clip: true
-          onTextChanged: { root.query = text; root.rebuild() }
+          onTextChanged: {
+            root.query = text
+            // Only what is typed: close() empties the field, and that must not forget the query.
+            if (root.opened && root.mode === "vault") root.vaultQuery = text
+            root.rebuild()
+          }
           Keys.onPressed: function(event) { root.searchKey(event) }
 
           Label {
@@ -894,6 +950,35 @@ Item {
             text: root.needCode ? "󰦯  " + strings.t("vault.codePlaceholder") : "󰌾  " + strings.t("vault.unlockPlaceholder")
             opacity: 0.45
             font: secret.font
+          }
+        }
+
+        TextInput {
+          id: vpnCode
+          visible: root.mode === "vpncode"
+          anchors.fill: parent
+          anchors.leftMargin: Style.space(20)
+          anchors.rightMargin: Style.space(20)
+          verticalAlignment: TextInput.AlignVCenter
+          echoMode: TextInput.Password
+          color: Commons.Color.menu.text
+          font.family: Style.font.menuFamily
+          font.pixelSize: Style.font.title
+          enabled: !root.busy
+          clip: true
+          Keys.onPressed: function(event) {
+            if (event.key === Qt.Key_Escape) root.back()
+            else if (root.isReturn(event)) root.vpnConnect()
+            else return
+            event.accepted = true
+          }
+
+          Label {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: vpnCode.text.length === 0
+            text: "󰖂  " + root.vpnTarget + ": код из аутентификатора"
+            opacity: 0.45
+            font: vpnCode.font
           }
         }
 
@@ -1166,6 +1251,7 @@ Item {
               : root.mode === "details" ? strings.t("vault.hintsDetails")
               : root.mode === "form" ? strings.t("vault.hintsForm")
               : root.mode === "unlock" ? strings.t("vault.hintsUnlock")
+              : root.mode === "vpncode" ? "Enter — подключить · Esc — назад"
               : ""
         }
       }

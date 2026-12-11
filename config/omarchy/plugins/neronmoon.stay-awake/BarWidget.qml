@@ -58,12 +58,13 @@ BarWidget {
     onExited: root.refresh()
   }
 
-  BarIconButton {
+  // Plain text button: "!!!" while the system must stay awake, "zzz" while it may
+  // sleep, at the size of the battery percentage (an icon slot squeezes three characters).
+  WidgetButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-    // Steaming cup while awake, crossed-out cup while the system may sleep.
-    text: root.awake ? "󰅶" : "󰛊"
+    text: root.awake ? "!!!" : "zzz"
     active: root.awake
     tooltipText: root.awake ? "Не засыпать: вкл. Клик — разрешить сон" : "Не засыпать: выкл. Клик — не гасить экран и не спать"
     onPressed: function(b) {
