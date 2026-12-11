@@ -35,7 +35,8 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: "󰽥"
+    // Font Awesome's solid moon: a filled crescent lit on the left, like macOS's moon.fill.
+    text: ""
     tooltipText: "Не беспокоить. Клик — снова показывать уведомления"
     onPressed: function(b) { Quickshell.execDetached(["omarchy-toggle-notification-silencing"]) }
   }

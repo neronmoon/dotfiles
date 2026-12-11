@@ -281,7 +281,7 @@ var SYSTEM_COMMANDS = [
     id: "dnd",
     title: "system.dnd",
     subtitle: "system.dndSub",
-    glyph: "󰽥",
+    glyph: "",
     command: ["omarchy-toggle-notification-silencing"],
     keywords: ["dnd", "do", "not", "disturb", "focus", "silence", "notifications",
                "не", "беспокоить", "фокус", "тишина", "уведомления", "без"]
