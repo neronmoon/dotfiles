@@ -48,6 +48,9 @@ Item {
   // Swiped away: the shot isn't wanted, so delete it and its portal copy.
   function discard() {
     var f = root.file, d = root.dropPath
+    // Keep the (now empty) window a moment so the rest of the swipe isn't
+    // delivered to the app underneath.
+    swallow.restart()
     root.dismiss()
     var cmd = ["sh", "-c", 'rm -f -- "$1"; [ "$2" != "$1" ] && flatpak document-unexport -- "$2" >/dev/null 2>&1; true', "sh", f, d]
     Quickshell.execDetached(cmd)
@@ -76,7 +79,7 @@ Item {
 
   PanelWindow {
     id: win
-    visible: root.shown || slide.running
+    visible: root.shown || slide.running || swallow.running
     color: "transparent"
     anchors { right: true; bottom: true }
     margins { right: root.margin; bottom: root.margin }
@@ -163,7 +166,8 @@ Item {
         property string gesture: ""
         onPressed: function(mouse) { startX = mouse.x; startY = mouse.y; gesture = "" }
         onPositionChanged: function(mouse) {
-          var dx = mouse.x - startX, dy = mouse.y - startY
+          // The area moves with the card: add back how far it has gone.
+          var dx = mouse.x + card.swipeOffset - startX, dy = mouse.y - startY
           if (gesture === "") {
             if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
             gesture = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.5 ? "swipe" : "drag"
@@ -181,7 +185,8 @@ Item {
         // trackpad arrives as a plain wheel, so any horizontal scroll counts.
         onWheel: function(wheel) {
           var d = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.angleDelta.x / 4
-          if (d === 0) { wheel.accepted = false; return }
+          if (d === 0) return
+          if (!root.shown) { swallow.restart(); return }
           // QEMU turns the trackpad into coarse wheel notches, so a short flick is enough.
           card.swipeOffset = card.swipeOffset + Math.abs(d)
           if (card.swipeOffset >= 20) root.discard()
@@ -194,6 +199,7 @@ Item {
         }
       }
 
+      Timer { id: swallow; interval: 500 }
       Timer { id: swipeReset; interval: 600; onTriggered: if (root.shown) card.swipeOffset = 0 }
     }
   }

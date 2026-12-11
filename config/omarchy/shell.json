@@ -99,7 +99,16 @@
     },
     {
       "id": "neronmoon.screenshot"
+    },
+    {
+      "id": "neronmoon.notifications"
     }
   ],
-  "version": 1
+  "version": 1,
+  "disabledPlugins": [
+    "omarchy.notifications"
+  ],
+  "cloneSourceRestores": [
+    "neronmoon.notifications"
+  ]
 }

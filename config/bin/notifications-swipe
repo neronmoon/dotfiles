@@ -1,0 +1,23 @@
+#!/bin/bash
+# Omarchy's notifications with swipe-to-dismiss: clone the built-in plugin into
+# ~/.config/omarchy/plugins/<user>.notifications (Omarchy routes DND, IPC and
+# keys to the clone) and apply config/omarchy/notifications-swipe.patch.
+# Run again after an Omarchy update to pick up its newer notification code.
+set -euo pipefail
+src=${OMARCHY_PATH:-/usr/share/omarchy}/shell/plugins/notifications
+patch=$(dirname "$(readlink -f "$0")")/../omarchy/notifications-swipe.patch
+dst=$HOME/.config/omarchy/plugins/$(whoami).notifications
+[[ -d $dst ]] || omarchy plugin clone omarchy.notifications >/dev/null
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp -a "$src/." "$tmp/"
+rm -f "$tmp/manifest.json"
+if ! patch -s -d "$tmp" -p1 <"$patch"; then
+  # Omarchy changed the code under the patch: keep notifications working, just unpatched.
+  rm -rf "$tmp" && mkdir "$tmp" && cp -a "$src/." "$tmp/" && rm -f "$tmp/manifest.json"
+  cp -a "$tmp/." "$dst/"
+  echo "notifications-swipe: the patch no longer applies; installed Omarchy's notifications without swipe" >&2
+  exit 1
+fi
+cp -a "$tmp/." "$dst/"
+echo "notifications-swipe: $dst updated"

@@ -99,6 +99,8 @@ omarchy plugin enable neronmoon.spotlight >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.stay-awake >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.clock >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.screenshot >/dev/null 2>&1 || true
+# Notifications: Omarchy's own, cloned and patched so they can be swiped away.
+"$HOME/.local/bin/notifications-swipe" || true
 # (its place on the bar, right after the fold arrow, is already in config/omarchy/shell.json)
 # appearance-toggle (Spotlight: "Toggle System Appearance") is linked with the rest of config/bin above.
 
