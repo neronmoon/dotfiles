@@ -276,6 +276,15 @@ var SYSTEM_COMMANDS = [
     command: ["sh", "-c", "exec \"$HOME/.local/bin/appearance-toggle\""],
     keywords: ["toggle", "system", "appearance", "dark", "light", "mode", "theme",
                "тема", "темная", "тёмная", "светлая", "оформление", "внешний", "вид", "режим", "ночной"]
+  },
+  {
+    id: "dnd",
+    title: "system.dnd",
+    subtitle: "system.dndSub",
+    glyph: "󰽥",
+    command: ["omarchy-toggle-notification-silencing"],
+    keywords: ["dnd", "do", "not", "disturb", "focus", "silence", "notifications",
+               "не", "беспокоить", "фокус", "тишина", "уведомления", "без"]
   }
 ]
 

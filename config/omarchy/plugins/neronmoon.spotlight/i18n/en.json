@@ -53,5 +53,7 @@
   "vault.fields": "Fields",
   "vault.favorite": "Favorite",
   "system.appearance": "Toggle System Appearance",
-  "system.appearanceSub": "Switch between light and dark theme"
+  "system.appearanceSub": "Switch between light and dark theme",
+  "system.dnd": "Do Not Disturb",
+  "system.dndSub": "Turn on or off; a moon on the bar while it is on"
 }

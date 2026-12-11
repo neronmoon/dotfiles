@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "neronmoon.dnd",
+  "name": "Do Not Disturb",
+  "version": "1.0.0",
+  "author": "neronmoon",
+  "description": "A moon on the bar while notifications are silenced, like the Focus icon on macOS",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Do Not Disturb",
+    "description": "Moon while notifications are silenced",
+    "category": "System",
+    "allowMultiple": false
+  }
+}

@@ -137,6 +137,8 @@ sudo pacman -S --needed --noconfirm networkmanager-openvpn
 sudo systemctl reload NetworkManager || true
 "$HOME/.local/bin/vpn" import || true
 omarchy plugin enable neronmoon.vpn >/dev/null 2>&1 || true
+# Moon on the bar while Do Not Disturb is on (toggle: spotlight "Не беспокоить").
+omarchy plugin enable neronmoon.dnd || true
 # Stay Awake cup in the bar: holds a sleep inhibitor while it is on.
 ln -sfn "$SRC/systemd/user/stay-awake-inhibit.service" "$HOME/.config/systemd/user/stay-awake-inhibit.service"
 systemctl --user daemon-reload

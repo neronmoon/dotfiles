@@ -12,8 +12,7 @@
             "ScreenRecording",
             "RemoteSession",
             "Reminder",
-            "NightLight",
-            "Dnd"
+            "NightLight"
           ]
         }
       ],
@@ -58,6 +57,9 @@
         {
           "id": "omarchy.power",
           "showPercentage": true
+        },
+        {
+          "id": "neronmoon.dnd"
         },
         {
           "id": "neronmoon.clock",
