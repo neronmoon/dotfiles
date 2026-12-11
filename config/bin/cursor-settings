@@ -1,0 +1,27 @@
+#!/bin/bash
+# Cursor's settings, keys and snippets from the Mac (config/cursor), linked into its
+# profile, and its extensions installed. Keys were translated for this keyboard:
+# the Mac's Cmd is Ctrl here and its Ctrl is Super (meta in Cursor).
+set -uo pipefail
+
+src=$(cd "$(dirname "$(readlink -f "$0")")/../cursor" && pwd)
+user=$HOME/.config/Cursor/User
+mkdir -p "$user"
+for item in settings.json keybindings.json snippets; do
+  if [[ -e $user/$item && ! -L $user/$item ]]; then
+    mv "$user/$item" "$user/$item.bak.$(date +%s)"
+  fi
+  ln -sfn "$src/$item" "$user/$item"
+done
+
+cli=$HOME/.local/share/cursor/usr/share/cursor/bin/cursor
+[[ -x $cli ]] || { echo "Cursor isn't installed (cursor-install)" >&2; exit 1; }
+installed=$("$cli" --list-extensions 2>/dev/null | tr 'A-Z' 'a-z')
+failed=()
+while read -r ext; do
+  [[ -z $ext ]] && continue
+  grep -qx "$ext" <<<"$installed" && continue
+  "$cli" --install-extension "$ext" >/dev/null 2>&1 || failed+=("$ext")
+done <"$src/extensions.txt"
+((${#failed[@]})) && echo "Not installed: ${failed[*]}" >&2
+exit 0

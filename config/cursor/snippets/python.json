@@ -1,0 +1,17 @@
+{
+	"Python Method Definition": {
+		"prefix": "def",
+		"body": [
+			"def ${1:method_name}(self, ${2:args}):",
+			"\t${0}"
+		],
+		"description": "Python method definition"
+	},
+	"PDB Breakpoint": {
+		"prefix": "p",
+		"body": [
+			"import pdb; pdb.set_trace()"
+		],
+		"description": "Insert pdb breakpoint"
+	}
+}

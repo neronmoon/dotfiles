@@ -122,6 +122,8 @@ sudo pacman -S --needed --noconfirm qbittorrent aws-cli-v2
 "$HOME/.local/bin/cursor-install" || true
 # Its settings, keys, snippets and extensions from the Mac (config/cursor).
 "$HOME/.local/bin/cursor-settings" || true
+# Its settings, keys, snippets and extensions from the Mac (config/cursor).
+"$HOME/.local/bin/cursor-settings" || true
 
 # Private web apps (work messengers and the like): their addresses stay out of
 # this public repo, in ~/.config/omarchy-private/webapps, one per line:

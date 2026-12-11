@@ -1,0 +1,69 @@
+{
+    "Private Function": {
+        "prefix": "prif",
+        "body": [
+            "private function ${2:functionName}($3): ${4:void}",
+            "{",
+            "    $0",
+            "}"
+        ],
+        "description": "Create a private function with PHPDoc"
+    },
+    "Protected Function": {
+        "prefix": "prof",
+        "body": [
+            "protected function ${2:functionName}($3): ${4:void}",
+            "{",
+            "    $0",
+            "}"
+        ],
+        "description": "Create a protected function with PHPDoc"
+    },
+    "Public Function": {
+        "prefix": "pubf",
+        "body": [
+            "public function ${2:functionName}($3): ${4:void}",
+            "{",
+            "    $0",
+            "}"
+        ],
+        "description": "Create a public function with PHPDoc"
+    },
+    "Protected Static Function": {
+        "prefix": "prosf",
+        "body": [
+            "protected static function ${1:functionName}($2): ${3:void}",
+            "{",
+            "    $0",
+            "}"
+        ],
+        "description": "Create a protected static function"
+    },
+    "Private Static Function": {
+        "prefix": "prisf",
+        "body": [
+            "private static function ${1:functionName}($2): ${3:void}",
+            "{",
+            "    $0",
+            "}"
+        ],
+        "description": "Create a private static function"
+    },
+    "Public Static Function": {
+        "prefix": "pubsf",
+        "body": [
+            "public static function ${1:functionName}($2): ${3:void}",
+            "{",
+            "    $0",
+            "}"
+        ],
+        "description": "Create a public static function"
+    },
+    "This Variable": {
+        "prefix": "t",
+        "body": [
+            "$this"
+        ],
+        "description": "Quick $this reference"
+    }
+}

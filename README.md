@@ -39,6 +39,7 @@
 | «Не беспокоить» из спотлайта («dnd», «не беспокоить»); пока включено, на баре перед часами луна, клик по ней выключает. Колокольчик убран из индикаторов Omarchy | `config/omarchy/plugins/neronmoon.dnd`, `SYSTEM_COMMANDS` в `SpotlightModel.js` |
 | Alt (Option) сам по себе не открывает меню Vivaldi (`vivaldi.keyboard.shortcuts.alt_opens_menu = false`; на Linux по умолчанию открывает) | `setup.sh` |
 | Cursor: официальный AppImage под эту архитектуру, распакованный в `~/.local/share/cursor`, команда `cursor`, Option+X. Повторный запуск `cursor-install` обновляет | `config/bin/cursor-install` |
+| Настройки, клавиши, сниппеты и расширения Cursor с мака. Клавиши переведены: маковский Cmd здесь Ctrl, маковский Ctrl — Super (`meta`). Прокси, его пароль и рабочие хосты сюда не попали. 12 расширений из `extensions.txt` нет в магазине Cursor для Linux (macros, тема CodeSchool2 и др.): на свежей машине их надо поставить из `.vsix` вручную | `config/cursor/`, `config/bin/cursor-settings` |
 | Один рабочий стол: виджета столов на баре нет, клавиши Super+1…0 (+Shift, +Shift+Alt), Super+Ctrl+Tab, Super+Shift+Alt+стрелки (стол на другой монитор), Super+колесо и свайпы тремя/четырьмя пальцами влево-вправо отключены; окно или экран, попавшие на другой стол, возвращаются на первый | `config/hypr/workspaces.lua`, `left` бара в `config/omarchy/shell.json` |
 
 ## Клавиши
@@ -47,10 +48,10 @@
 
 | Клавиша | Действие |
 |---|---|
-| Option+S / X / E / A / D | редактор / Cursor / Telegram / Vivaldi / терминал: запустить, вывести наверх, спрятать |
+| Option+S / X / E / A / D | редактор (по умолчанию Cursor) / Cursor / Telegram / Vivaldi / терминал: запустить, вывести наверх, спрятать |
 | Cmd+Tab | переключатель приложений как на маке: держишь Cmd, Tab листает (Shift+Tab назад, Esc отмена), отпустил — переключился; быстрый Cmd+Tab — на предыдущее приложение. Плагин `config/omarchy/plugins/neronmoon.app-switcher` |
 | Ctrl+Tab | следующая вкладка в программе (как Ctrl+Tab на маке) |
-| Ctrl+Option+Shift+M | следующий редактор (VS Code → Cursor → IntelliJ) |
+| Ctrl+Option+Shift+M | следующий редактор (Cursor → VS Code → IntelliJ) |
 | Cmd+Shift+, / . / M | левая / правая половина / развернуть. Повторное нажатие на половине меняет ширину: ½ → ⅔ → ¾ → ¼ → ⅓ → ½, как «cycle sizes on half actions» в Rectangle |
 | Cmd+Shift+] / [ | следующий / предыдущий экран |
 | Option+Backspace / Delete / ←→ (+Shift) | удалить слово / слово вперёд / по словам (с выделением), как на маке |

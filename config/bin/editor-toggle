@@ -1,9 +1,10 @@
 #!/bin/bash
 # editor-toggle [toggle|next]: Hammerspoon-style current editor switcher.
 
+# The first one is the default (Option+S opens Cursor until Option+Shift+Ctrl+M picks another).
 editors=(
-  "VS Code|code|code"
   "Cursor|cursor|cursor"
+  "VS Code|code|code"
   "IntelliJ IDEA|jetbrains-idea.*|idea"
 )
 

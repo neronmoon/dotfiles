@@ -1,0 +1,210 @@
+{
+    "macros": {
+        "commentAndDown": [
+            "editor.action.commentLine",
+            "cursorDown"
+        ],
+        "fileExplorer": [
+            "workbench.view.explorer"
+        ]
+    },
+    "files.exclude": {
+        "**/__pycache__": true,
+        "**/.DS_Store": true,
+        "**/.git": true,
+        "**/.idea": true,
+        "**/*.*.meta": true,
+        "**/*.cubemap": true,
+        "**/*.egg-info": true,
+        "**/*.fbx": true,
+        "**/*.FBX": true,
+        "**/*.mat": true,
+        "**/*.meta": true,
+        "**/*.prefab": true,
+        "**/*.pyc": true,
+        "**/*.tga": true,
+        "**/*.unity": true,
+        "**/*.unityproj": true,
+        "**/ProjectSettings": true,
+        "**/Temp": true
+    },
+    "python.analysis.typeCheckingMode": "basic",
+    "python.analysis.completeFunctionParens": true,
+    "python.analysis.autoImportCompletions": true,
+    "python.jediEnabled": false,
+    "editor.tabCompletion": "on",
+    "editor.acceptSuggestionOnEnter": "on",
+    "references.preferredLocation": "peek",
+    "editor.gotoLocation.multipleReferences": "peek",
+    "workbench.activityBar.orientation": "horizontal",
+    "editor.tokenColorCustomizations": {
+        "textMateRules": [
+            {
+                "scope": [
+                    "keyword",
+                    "storage",
+                    "variable",
+                    "support.variable",
+                    "string",
+                    "variable.language",
+                    "storage.type.js",
+                    "entity.name.section",
+                    "entity.name.tag",
+                    "entity.name.function.js"
+                ],
+                "settings": {
+                    "fontStyle": ""
+                }
+            },
+            {
+                "scope": [
+                    "comment"
+                ],
+                "settings": {
+                    "foreground": "#AAAAAA"
+                }
+            }
+        ]
+    },
+    "symbols.files.associations": {
+        "*.php": "code-gray",
+        "*.py": "code-gray"
+    },
+    "csharp.format.enable": false,
+    "workbench.statusBar.visible": true,
+    "editor.fontFamily": "Fira Code, Menlo, Monaco, 'Courier New', monospace",
+    "editor.cursorBlinking": "phase",
+    "editor.dragAndDrop": false,
+    "editor.fontLigatures": true,
+    "editor.minimap.enabled": false,
+    "editor.renderWhitespace": "trailing",
+    "explorer.openEditors.visible": 1,
+    "csharp.referencesCodeLens.enabled": false,
+    "workbench.editor.showTabs": "single",
+    "editor.detectIndentation": true,
+    "editor.insertSpaces": true,
+    "files.autoSave": "onFocusChange",
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+    "files.trimFinalNewlines": true,
+    "editor.scrollbar.verticalScrollbarSize": 8,
+    "window.newWindowDimensions": "inherit",
+    "python.linting.pylintEnabled": false,
+    "explorer.confirmDelete": false,
+    "workbench.startupEditor": "none",
+    "php.suggest.basic": false,
+    "python.globalModuleInstallation": true,
+    "python.formatting.autopep8Args": [
+        "--max-line-length=120"
+    ],
+    "remote.SSH.showLoginTerminal": true,
+    "git.suggestSmartCommit": false,
+    "git.confirmSync": false,
+    "python.showStartPage": false,
+    "extensions.ignoreRecommendations": true,
+    "git.autofetch": true,
+    "git.enableSmartCommit": true,
+    "scm.providerCountBadge": "auto",
+    "workbench.editorAssociations": {
+        "*.ipynb": "jupyter-notebook",
+        "*.sql": "default"
+    },
+    "editor.suggestSelection": "first",
+    "vsintellicode.modify.editor.suggestSelection": "automaticallyOverrodeDefaultValue",
+    "autoDarkMode.darkTheme": "CodeSchool2 Minimal",
+    "autoDarkMode.lightIconTheme": "",
+    "autoDarkMode.lightTheme": "IntelliJ IDEA New UI Light with Light Header",
+    "python.languageServer": "None",
+    "git.ignoreRebaseWarning": true,
+    "redhat.telemetry.enabled": false,
+    "notebook.cellToolbarLocation": {
+        "default": "right",
+        "jupyter-notebook": "left"
+    },
+    "security.workspace.trust.untrustedFiles": "open",
+    "files.associations": {
+        "Dockerfile_dev": "dockerfile"
+    },
+    "intelephense.environment.phpVersion": "8.3",
+    "editor.accessibilitySupport": "off",
+    "editor.guides.indentation": false,
+    "lua-local.interpreter": "lua",
+    "update.showReleaseNotes": false,
+    "[python]": {
+        "editor.formatOnType": true
+    },
+    "[php]": {
+        "editor.formatOnType": true
+    },
+    "workbench.preferredLightColorTheme": "IntelliJ IDEA New UI Light with Light Header",
+    "workbench.preferredDarkColorTheme": "CodeSchool2 Minimal",
+    "workbench.colorCustomizations": {
+        "gitDecoration.modifiedResourceForeground": "#126db7",
+        "gitDecoration.untrackedResourceForeground": "#458bc4"
+    },
+    "explorer.compactFolders": false,
+    "window.density.editorTabHeight": "compact",
+    "workbench.editor.pinnedTabSizing": "compact",
+    "python.createEnvironment.trigger": "off",
+    "gitweblinks.linkType": "branch",
+    "cursor.completions.enabled": false,
+    "editor.inlineSuggest.suppressSuggestions": true,
+    "editor.inlayHints.enabled": "off",
+    "sqlite3-editor.ui.minimizePanel": false,
+    "workbench.editor.enablePreview": false,
+    "go.toolsManagement.autoUpdate": true,
+    "editor.fontWeight": "400",
+    "workbench.iconTheme": "symbols",
+    "symbols.hidesExplorerArrows": false,
+    "intelephense.rename.namespaceMode": "all",
+    "vue.autoInsert.dotValue": true,
+    "cursor.composer.shouldAllowCustomModes": true,
+    "explorer.autoReveal": false,
+    "git.blame.editorDecoration.enabled": false,
+    "[vue]": {
+        "editor.defaultFormatter": "Vue.volar"
+    },
+    "javascript.updateImportsOnFileMove.enabled": "never",
+    "autopep8.args": [
+        "--max-line-length",
+        "180"
+    ],
+    "html.format.wrapLineLength": 180,
+    "[dockercompose]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 2,
+        "editor.autoIndent": "advanced",
+        "editor.defaultFormatter": "redhat.vscode-yaml"
+    },
+    "[github-actions-workflow]": {
+        "editor.defaultFormatter": "redhat.vscode-yaml"
+    },
+    "yaml.customTags": [
+        "!env",
+        "!ENV"
+    ],
+    "editor.formatOnSaveMode": "modifications",
+    "debug.allowBreakpointsEverywhere": true,
+    "debug.inlineValues": "on",
+    "explorer.decorations.badges": false,
+    "editor.fontSize": 13,
+    "editor.unicodeHighlight.ambiguousCharacters": false,
+    "cSpell.unknownWords": "report-simple",
+    "cSpell.ignorePaths": [
+        "pyproject.toml"
+    ],
+    "editor.cursorSurroundingLines": 12,
+    "cSpell.userWords": [
+        "backref",
+        "voicables"
+    ],
+    "python.venvPath": ".venv",
+    "git.openRepositoryInParentFolders": "never",
+    "cursor.composer.shouldChimeAfterChatFinishes": true,
+    "cursorpyright.analysis.useTypingExtensions": true,
+    "window.autoDetectColorScheme": true,
+    "cursor.chatMaxWidth": 2000,
+    "workbench.colorTheme": "IntelliJ IDEA New UI Light with Light Header",
+    "cursor.composer.queueMessageDefaultBehavior": "steer",
+    "cursor.composer.queueManualSendBehavior2": "steer"
+}
