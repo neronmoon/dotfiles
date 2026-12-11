@@ -1,11 +1,11 @@
 # Machine-level shell overrides: win over every theme's shell.toml.
 # Thin 1px borders on all shell surfaces (Omarchy draws 2 by default).
-# Denser shell: half the margins, gaps and padding everywhere (bar widgets,
+# Denser shell: about two thirds of the margins, gaps and padding everywhere (bar widgets,
 # menus, launcher, popups). The bar's text widgets have no padding setting of
 # their own, only this scale.
 
 [spacing]
-scale = 0.5
+scale = 0.65
 
 [hyprland]
 active-border-width = 1
