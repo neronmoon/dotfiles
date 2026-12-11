@@ -8,7 +8,8 @@ import qs.Commons
 // /tmp/screenshots and writes "<file>\n<portal path>" to $XDG_RUNTIME_DIR/neronmoon-screenshot;
 // the thumbnail then slides in at the bottom right. Drag it into an app to drop the file
 // (the portal path, so Flatpak apps like Telegram can read it); leave it and it slides
-// away after a few seconds, the file stays in /tmp/screenshots. Hover keeps it; a click
+// away after a few seconds, the file stays in /tmp/screenshots. Swipe it right (mouse or
+// two fingers) to throw the shot away: the file is deleted. Hover keeps it; a click
 // opens the shot in omasnap's editor.
 Item {
   id: root
@@ -34,6 +35,7 @@ Item {
     root.file = f
     root.dropPath = d || f
     root.serial++
+    card.swipeOffset = 0
     root.shown = true
     hideTimer.restart()
   }
@@ -41,6 +43,14 @@ Item {
   function dismiss() {
     root.shown = false
     hideTimer.stop()
+  }
+
+  // Swiped away: the shot isn't wanted, so delete it and its portal copy.
+  function discard() {
+    var f = root.file, d = root.dropPath
+    root.dismiss()
+    var cmd = ["sh", "-c", 'rm -f -- "$1"; [ "$2" != "$1" ] && flatpak document-unexport -- "$2" >/dev/null 2>&1; true', "sh", f, d]
+    Quickshell.execDetached(cmd)
   }
 
   FileView {
@@ -82,9 +92,12 @@ Item {
       width: root.thumbWidth
       height: thumb.height
       y: 4
-      x: root.shown ? 4 : win.implicitWidth
-      opacity: root.shown ? 1 : 0
+      property real swipeOffset: 0
+      x: root.shown ? 4 + swipeOffset : win.implicitWidth
+      // While dragging, the copy under the cursor is the thumbnail; the corner stays empty.
+      opacity: root.shown && !root.dragging ? 1 : 0
       Behavior on x {
+        enabled: !dragArea.pressed || dragArea.gesture !== "swipe"
         NumberAnimation { id: slide; duration: Style.duration(root.shown ? 220 : 260); easing.type: Easing.OutCubic }
       }
       Behavior on opacity { NumberAnimation { duration: Style.duration(240) } }
@@ -110,21 +123,23 @@ Item {
         smooth: true
       }
 
+      // Drag source: what moves is a small copy of the thumbnail, not the full shot.
       Item {
         id: dragItem
         width: thumb.width
         height: thumb.height
-        Drag.active: dragArea.drag.active
         Drag.dragType: Drag.Automatic
         Drag.supportedActions: Qt.CopyAction
         Drag.proposedAction: Qt.CopyAction
         Drag.mimeData: { "text/uri-list": "file://" + encodeURI(root.dropPath) + "\r\n" }
         Drag.imageSource: thumb.source
+        Drag.imageSourceSize: Qt.size(thumb.width, thumb.height)
+        Drag.hotSpot.x: thumb.width / 2
+        Drag.hotSpot.y: thumb.height / 2
         Drag.onDragStarted: root.dragging = true
         Drag.onDragFinished: function(action) {
           root.dragging = false
-          dragItem.x = 0
-          dragItem.y = 0
+          dragItem.Drag.active = false
           // Dropped or not, it's done, as on macOS; the file stays in /tmp/screenshots.
           root.dismiss()
         }
@@ -137,16 +152,50 @@ Item {
         cursorShape: Qt.OpenHandCursor
       }
 
+      // Press and move: a mostly rightward move is a swipe (the card follows and,
+      // past a third of its width, flies off and the shot is deleted); any other
+      // move starts dragging the file into an app. A plain click opens the editor.
       MouseArea {
         id: dragArea
         anchors.fill: parent
-        drag.target: dragItem
-        drag.threshold: 6
+        property real startX: 0
+        property real startY: 0
+        property string gesture: ""
+        onPressed: function(mouse) { startX = mouse.x; startY = mouse.y; gesture = "" }
+        onPositionChanged: function(mouse) {
+          var dx = mouse.x - startX, dy = mouse.y - startY
+          if (gesture === "") {
+            if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
+            gesture = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.5 ? "swipe" : "drag"
+            if (gesture === "drag") dragItem.Drag.active = true
+          }
+          if (gesture === "swipe") card.swipeOffset = Math.max(0, dx)
+        }
+        onReleased: {
+          if (gesture === "swipe") {
+            if (card.swipeOffset > root.thumbWidth / 3) root.discard()
+            else card.swipeOffset = 0
+          }
+        }
         onClicked: {
+          if (gesture !== "") return
           root.dismiss()
           Quickshell.execDetached(["omasnap", "--file", root.file])
         }
       }
+
+      // Two-finger swipe right on the touchpad does the same.
+      WheelHandler {
+        acceptedDevices: PointerDevice.TouchPad
+        orientation: Qt.Horizontal
+        onWheel: function(event) {
+          var d = event.pixelDelta.x !== 0 ? event.pixelDelta.x : event.angleDelta.x / 4
+          card.swipeOffset = Math.max(0, card.swipeOffset - d)
+          if (card.swipeOffset > root.thumbWidth / 3) root.discard()
+          else swipeReset.restart()
+        }
+      }
+      Timer { id: swipeReset; interval: 250; onTriggered: if (root.shown) card.swipeOffset = 0 }
     }
   }
 }
