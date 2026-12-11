@@ -27,7 +27,7 @@
 -- o.bind("SUPER + H", nil, "voxtype record toggle")
 -- o.bind("SUPER + PERIOD", nil, { panel = "omarchy.emojis" })
 
--- Cmd (Super) + Space switches keyboard layout (was: Omarchy menu).
+-- Ctrl (Super) + Space opens the spotlight; Cmd+Space switches layout (app-toggle.lua).
 o.rebind("SUPER + SPACE", "Spotlight (Ctrl+Space)", hl.dsp.global("neronmoon:spotlight.toggle"))
 
 -- Ctrl (Super) + K: the keybindings menu is gone, its actions are in the spotlight.

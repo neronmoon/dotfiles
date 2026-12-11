@@ -182,8 +182,9 @@ Item {
         onWheel: function(wheel) {
           var d = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.angleDelta.x / 4
           if (d === 0) { wheel.accepted = false; return }
+          // QEMU turns the trackpad into coarse wheel notches, so a short flick is enough.
           card.swipeOffset = card.swipeOffset + Math.abs(d)
-          if (card.swipeOffset > root.thumbWidth / 3) root.discard()
+          if (card.swipeOffset >= 20) root.discard()
           else swipeReset.restart()
         }
         onClicked: {
@@ -193,7 +194,7 @@ Item {
         }
       }
 
-      Timer { id: swipeReset; interval: 250; onTriggered: if (root.shown) card.swipeOffset = 0 }
+      Timer { id: swipeReset; interval: 600; onTriggered: if (root.shown) card.swipeOffset = 0 }
     }
   }
 }

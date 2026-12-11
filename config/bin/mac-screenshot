@@ -6,8 +6,13 @@ set -euo pipefail
 dir=/tmp/screenshots
 mkdir -p "$dir"
 marker=$(mktemp)
-trap 'rm -f "$marker"' EXIT
-OMASNAP_SCREENSHOT_DIR=$dir omasnap --save "${1:-smart}" || exit 0
+# omasnap announces every save with omarchy-notification-send; the thumbnail
+# replaces that, so give it a silent one first in PATH.
+quiet=$(mktemp -d)
+trap 'rm -rf "$marker" "$quiet"' EXIT
+printf '#!/bin/sh\nexit 0\n' >"$quiet/omarchy-notification-send"
+chmod +x "$quiet/omarchy-notification-send"
+PATH=$quiet:$PATH OMASNAP_SCREENSHOT_DIR=$dir omasnap --save "${1:-smart}" || exit 0
 shot=$(find "$dir" -maxdepth 1 -type f -newer "$marker" -name '*.png' | sort | tail -1)
 [[ -n $shot ]] || exit 0
 # Flatpak apps (Telegram, Vivaldi) can't read /tmp: hand them the file through the

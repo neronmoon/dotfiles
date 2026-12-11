@@ -17,7 +17,7 @@
 | Что | Файл |
 |---|---|
 | Конфиги ВМ (`~/.config/*` — ссылки сюда) | `config/` |
-| Хоткеи приложений как в Hammerspoon, F13 (Caps) → раскладка, Cmd+Space → поиск приложений, Cmd+Tab | `config/hypr/app-toggle.lua` |
+| Хоткеи приложений как в Hammerspoon, F13 (Caps) и Cmd+Space → раскладка, Cmd+Tab | `config/hypr/app-toggle.lua` |
 | Окна как в Rectangle + клавиши терминала как в Rex | `config/hypr/rectangle.lua` |
 | Подключение обоих файлов | последние строки `config/hypr/bindings.lua` |
 | Скрипты show/hide приложений, выбора редактора и Cmd+Tab | `config/bin/app-toggle`, `config/bin/editor-toggle`, `config/bin/app-focus`, `config/bin/app-switcher-wait-release` |
@@ -50,8 +50,8 @@
 | Cmd+←/→, Cmd+Backspace | начало/конец строки, стереть до начала строки (в терминале и в программах) |
 | Cmd+K | в терминале очистить экран, в программах обычный Cmd+K |
 | Caps Lock | раскладка us/ru (мак шлёт F13 через hidutil) |
-| Cmd+Space | поиск приложений, как Spotlight |
-| Ctrl+Space | смена раскладки |
+| Cmd+Space | смена раскладки |
+| Ctrl+Space | поиск приложений, как Spotlight |
 
 Заменённые стандартные клавиши Omarchy: Super+Shift+, (скрыть уведомления), Super+Shift+M (Music), Super+K (справка по клавишам), Super+←/→ (фокус), Super+Backspace (прозрачность), Super+Shift+O (Obsidian), Super+Tab (следующий рабочий стол), Ctrl+Space (прямой ввод для fcitx), Super+Space (меню Omarchy).
 
@@ -87,7 +87,7 @@
 - `button-layout` в gsettings не трогать: Omarchy держит его пустым (`':'`), иначе Telegram и другие Qt/GTK-приложения рисуют поверх заголовка Omarchy второй ряд своих кнопок.
 - Обновлять систему только через `omarchy update`, прямой `pacman -Syu` Omarchy блокирует.
 
-## Spotlight (Ctrl+Space / Cmd+Space)
+## Spotlight (Ctrl+Space)
 
 Свой плагин `config/omarchy/plugins/neronmoon.spotlight` вместо поиска Omarchy, в духе Raycast:
 

@@ -9,7 +9,7 @@ o.bind("ALT + A", "Toggle browser", toggle .. "'vivaldi.*' omarchy-launch-browse
 o.bind("ALT + D", "Toggle terminal", toggle .. "'foot|com.mitchellh.ghostty|Alacritty|kitty' omarchy-launch-terminal")
 o.bind("F13", "Switch keyboard layout (Caps Lock via Mac)", "hyprctl switchxkblayout all next")
 hl.unbind("SUPER + SHIFT + O")
-o.rebind("CTRL + SPACE", "Spotlight (Cmd+Space)", hl.dsp.global("neronmoon:spotlight.toggle"))
+o.rebind("CTRL + SPACE", "Switch keyboard layout (Cmd+Space)", "hyprctl switchxkblayout all next")
 
 -- Cmd+Tab like macOS. Cmd and Ctrl are swapped in input.lua, so the physical Cmd
 -- key arrives as Ctrl: hold it, press Tab to walk the open apps, release to switch
