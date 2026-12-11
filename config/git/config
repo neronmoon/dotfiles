@@ -2,6 +2,15 @@
 
 [alias]
 	co = checkout
+	cm = commit -v
+	amend = commit --amend -C HEAD
+	reword = commit --amend
+	undo = reset --soft HEAD^
+	up = remote update
+	df = diff --color-words
+	hist = log --pretty=format:'%Cred%h%Creset %ad | %Cgreen%s%d%Creset' --date=short
+	mg = merge --no-ff
+	publish = "!git push origin $(git rev-parse --abbrev-ref HEAD)"
 	br = branch
 	ci = commit
 	st = status
@@ -10,6 +19,7 @@
 [pull]
 	rebase = true 			 # Rebase (instead of merge) on pull
 [push]
+	default = current
 	autoSetupRemote = true   # Automatically set upstream branch on push
 [diff]
 	algorithm = histogram    # Clearer diffs on moved/edited lines
@@ -26,3 +36,9 @@
 [rerere]
 	enabled = true           # Record and reuse conflict resolutions
 	autoupdate = true        # Apply stored conflict resolutions automatically
+
+[url "https://"]
+	insteadOf = git://
+# Name, email and the work include: private, copied by setup.sh (a missing file is skipped)
+[include]
+	path = ~/.config/omarchy-private/gitconfig

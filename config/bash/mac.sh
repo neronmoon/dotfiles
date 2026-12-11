@@ -54,6 +54,25 @@ alias open="xdg-open"
 alias oepn="xdg-open"
 alias htop="btop"
 alias art="php artisan"
+alias work="cd ~/Code/work"
+alias ps="ps aux | grep "
+alias cat="bat --paging=never --style=plain"
+alias phpdbg="php -dxdebug.mode=debug -dxdebug.client_host=127.0.0.1 -dxdebug.client_port=9003 -dxdebug.start_with_request=yes "
+wire() { php artisan livewire:"$@"; }
+dalias() { alias | grep 'docker' | sed "s/^\([^=]*\)=\(.*\)/\1 => \2/" | sed "s/['|\']//g" | sort; }
+
+export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1
+ulimit -n 65535 2>/dev/null
+for p in "$HOME/.opencode/bin" "$HOME/.strix/bin" "$HOME/.bun/bin" "$HOME/.cargo/bin"; do
+  [[ -d $p && ":$PATH:" != *":$p:"* ]] && PATH="$p:$PATH"
+done
+export PATH
+
+# The user ssh-agent (setup.sh enables ssh-agent.socket); ssh adds keys on first use.
+[[ -z $SSH_AUTH_SOCK && -S $XDG_RUNTIME_DIR/ssh-agent.socket ]] && export SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/ssh-agent.socket
+
+# Work hosts and API keys stay out of this public repo (setup.sh copies private/bash.sh).
+[[ -r ~/.config/omarchy-private/bash.sh ]] && source ~/.config/omarchy-private/bash.sh
 
 __auto_python_venv() {
   local venv=""

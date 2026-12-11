@@ -28,6 +28,23 @@ done
 grep -q 'config/bash/mac.sh' "$HOME/.bashrc" ||
   printf '\n%s\n' '[[ -r ~/.config/bash/mac.sh ]] && source ~/.config/bash/mac.sh' >>"$HOME/.bashrc"
 
+# SSH keys, ~/.ssh/config and private shell/git settings from the Mac: they live
+# in private/ (gitignored, only on the Mac and in the VM's shared folder).
+private=$ROOT/private
+if [[ -d $private/ssh ]]; then
+  install -d -m 700 "$HOME/.ssh"
+  for f in "$private"/ssh/*; do
+    case $f in *.pub) mode=644 ;; *) mode=600 ;; esac
+    install -m "$mode" "$f" "$HOME/.ssh/"
+  done
+fi
+install -d -m 700 "$HOME/.config/omarchy-private"
+for f in bash.sh gitconfig gitconfig-work; do
+  if [[ -f $private/$f ]]; then install -m 600 "$private/$f" "$HOME/.config/omarchy-private/$f"; fi
+done
+systemctl --user enable --now ssh-agent.socket || true
+sudo pacman -S --needed --noconfirm autossh
+
 # Floating windows everywhere (Rectangle-style), including workspaces that already have windows.
 layouts=$HOME/.local/state/omarchy/workspace-layouts
 mkdir -p "$layouts"
@@ -122,8 +139,9 @@ sudo pacman -S --needed --noconfirm qbittorrent aws-cli-v2
 "$HOME/.local/bin/cursor-install" || true
 # Its settings, keys, snippets and extensions from the Mac (config/cursor).
 "$HOME/.local/bin/cursor-settings" || true
-# Its settings, keys, snippets and extensions from the Mac (config/cursor).
-"$HOME/.local/bin/cursor-settings" || true
+
+# Beekeeper Studio: latest Linux ARM64 AppImage. Private repos need GH_TOKEN/GITHUB_TOKEN.
+"$HOME/.local/bin/beekeeper-studio-install"
 
 # Private web apps (work messengers and the like): their addresses stay out of
 # this public repo, in ~/.config/omarchy-private/webapps, one per line:
