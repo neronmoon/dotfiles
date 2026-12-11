@@ -24,7 +24,7 @@
 | Алиасы, история, авто-venv | `config/bash/mac.sh` |
 | Prompt (копия маковского) | `config/starship.toml` (стандартный Omarchy — `starship.toml.omarchy`) |
 | Рамки 1 px у всех панелей оболочки (уведомления, меню, лаунчер, попапы, экран блокировки) поверх любой темы | `config/omarchy/shell.toml` (правки с мака подхватываются после `omarchy restart shell`) |
-| Плотная оболочка: отступы и промежутки вдвое меньше — в баре, меню, лаунчере, попапах | `[spacing] scale = 0.5`; отдельной настройки отступов только для бара у Omarchy нет | `config/omarchy/shell.toml` |
+| Плотная оболочка: отступы и промежутки вдвое меньше — в баре, меню, лаунчере, попапах (отдельной настройки только для бара у Omarchy нет) | `[spacing] scale = 0.5` в `config/omarchy/shell.toml` |
 | Кнопки окон слева, как на маке: закрыть (красная), свернуть (жёлтая), развернуть (зелёная), потом плитка Omarchy | `config/hypr/mac-titlebar.lua` (подключён в `config/hypr/hyprland.lua`) |
 | Кружка «не засыпать» в панели (справа от стрелки): клик — не гасить экран, не блокировать, не уходить в сон/гибернацию; зелёная — включено. Состояние общее с `omarchy toggle idle` | плагин `config/omarchy/plugins/neronmoon.stay-awake`, запрет сна — `config/systemd/user/stay-awake-inhibit.service` |
 | Спотлайт: все действия бывшего меню Ctrl+K (клавиши Omarchy) — набираешь «theme menu», «full screen», «lock»…, справа маковские клавиши, Enter выполняет. Сам Ctrl+K отключён (в Ghostty он по-прежнему ^K) | `parseBindings` в `SpotlightModel.js`, `hl.unbind("SUPER + K")` в `config/hypr/bindings.lua`, `_G.terminal_key_action` в `config/hypr/terminal-keys.lua` |
