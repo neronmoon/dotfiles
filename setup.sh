@@ -1,11 +1,15 @@
 #!/bin/bash
-# Recreates this Omarchy setup on a fresh Try Omarchy VM (or a native install).
-# Run inside Omarchy as the normal user: bash ~/omarchy/setup.sh
-# Idempotent: safe to run again.
+# Recreates this Omarchy setup on a fresh Try Omarchy VM or a native install.
+# Run inside Omarchy as the normal user, from wherever the repo is cloned:
+#   bash setup.sh
+# Idempotent: safe to run again. See AGENTS.md for the whole procedure.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
 SRC=$ROOT/config
+# Inside Try Omarchy (VM on a Mac) or on real hardware.
+IS_VM=false
+[[ -d /usr/lib/try-omarchy ]] && IS_VM=true
 
 for item in alacritty btop fcitx5 foot ghostty git hypr kitty lazygit nvim omarchy tmux starship.toml bash uwsm; do
   [[ -e $SRC/$item ]] || continue
@@ -32,7 +36,8 @@ for f in "$layouts"/[0-9]*.lua; do
   [[ -e $f ]] && sed -i 's/mode = "[a-z]*"/mode = "floating"/' "$f"
 done
 
-if [[ -r $ROOT/id_ed25519.pub ]]; then
+# SSH from the Mac into the VM only; a native install doesn't open sshd.
+if $IS_VM && [[ -r $ROOT/id_ed25519.pub ]]; then
   mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
   touch "$HOME/.ssh/authorized_keys" && chmod 600 "$HOME/.ssh/authorized_keys"
   grep -qF "$(cat "$ROOT/id_ed25519.pub")" "$HOME/.ssh/authorized_keys" || cat "$ROOT/id_ed25519.pub" >>"$HOME/.ssh/authorized_keys"
@@ -49,8 +54,15 @@ mkdir -p "$HOME/.local/share/fonts"
 cp "$ROOT"/system/fonts/*.ttf "$HOME/.local/share/fonts/"
 fc-cache -f "$HOME/.local/share/fonts" >/dev/null
 
-sudo systemctl enable --now sshd
-sudo ufw allow 22/tcp
+if $IS_VM; then
+  sudo systemctl enable --now sshd
+  sudo ufw allow 22/tcp
+fi
+
+# Ghostty is the terminal (Rex keys in config/ghostty).
+sudo pacman -S --needed --noconfirm ghostty
+omarchy default terminal ghostty >/dev/null 2>&1 ||
+  printf '%s\n' com.mitchellh.ghostty.desktop >"$HOME/.config/xdg-terminals.list"
 
 if pacman -Q superwhisper-bin &>/dev/null; then
   yes | omarchy remove dictation superwhisper
@@ -81,6 +93,7 @@ omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.app-switcher >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.spotlight >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.stay-awake >/dev/null 2>&1 || true
+omarchy plugin enable neronmoon.clock >/dev/null 2>&1 || true
 # (its place on the bar, right after the fold arrow, is already in config/omarchy/shell.json)
 # appearance-toggle (Spotlight: "Toggle System Appearance") is linked with the rest of config/bin above.
 

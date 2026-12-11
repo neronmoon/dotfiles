@@ -4,6 +4,8 @@
 
 ## Восстановление
 
+Для агента (Claude и др.): полная инструкция по установке на свежую систему — в [AGENTS.md](AGENTS.md).
+
 1. На маке: поставить Try Omarchy (github.com/omacom/try-omarchy), в **Sharing** выбрать папку `~/stuff/omarchy`, в **Network → Port Forwarding** добавить SSH (2222 → 22).
 2. В ВМ, после первоначальной настройки: `bash ~/omarchy/setup.sh`.
 3. На маке:

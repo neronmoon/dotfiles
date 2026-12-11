@@ -1,0 +1,7 @@
+#!/bin/bash
+# Ghostty for our desktop entry: through Try Omarchy's software-GL wrapper inside
+# the VM (its GPU lacks OpenGL 4.3), the plain binary on a native install.
+if [[ -x /usr/lib/try-omarchy/bin/ghostty ]]; then
+  exec /usr/lib/try-omarchy/bin/ghostty "$@"
+fi
+exec /usr/bin/ghostty "$@"
