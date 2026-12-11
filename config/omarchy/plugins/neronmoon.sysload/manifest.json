@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "neronmoon.sysload",
+  "name": "CPU and network",
+  "version": "1.0.0",
+  "author": "neronmoon",
+  "description": "CPU load and network traffic, refreshed every 2 seconds",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "CPU and network",
+    "description": "CPU load and network traffic",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "centerBegin"
+  }
+}

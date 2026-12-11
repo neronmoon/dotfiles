@@ -28,6 +28,9 @@
         },
         {
           "id": "neronmoon.active-app"
+        },
+        {
+          "id": "neronmoon.sysload"
         }
       ],
       "right": [
