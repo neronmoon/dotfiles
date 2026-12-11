@@ -25,6 +25,9 @@
       "left": [
         {
           "id": "omarchy.menu"
+        },
+        {
+          "id": "neronmoon.active-app"
         }
       ],
       "right": [

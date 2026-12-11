@@ -99,6 +99,8 @@ omarchy plugin enable neronmoon.spotlight >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.stay-awake >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.clock >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.screenshot >/dev/null 2>&1 || true
+# Focused app's name and window title, left of the notch (bar layout is in omarchy/shell.json).
+omarchy plugin enable neronmoon.active-app >/dev/null 2>&1 || true
 # Notifications: Omarchy's own, cloned and patched so they can be swiped away.
 "$HOME/.local/bin/notifications-swipe" || true
 # (its place on the bar, right after the fold arrow, is already in config/omarchy/shell.json)
