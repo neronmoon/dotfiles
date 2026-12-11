@@ -107,6 +107,19 @@ omarchy plugin enable neronmoon.sysload >/dev/null 2>&1 || true
 # (its place on the bar, right after the fold arrow, is already in config/omarchy/shell.json)
 # appearance-toggle (Spotlight: "Toggle System Appearance") is linked with the rest of config/bin above.
 
+# Everyday programs: torrents and the AWS CLI.
+sudo pacman -S --needed --noconfirm qbittorrent aws-cli-v2
+
+# Private web apps (work messengers and the like): their addresses stay out of
+# this public repo, in ~/.config/omarchy-private/webapps, one per line:
+#   Name|https://address|https://icon.png
+if [[ -r $HOME/.config/omarchy-private/webapps ]]; then
+  while IFS='|' read -r name url icon; do
+    [[ -z $name || $name == \#* ]] && continue
+    [[ -f $HOME/.local/share/applications/$name.desktop ]] || omarchy-webapp-install "$name" "$url" "$icon"
+  done <"$HOME/.config/omarchy-private/webapps"
+fi
+
 # Vault in Spotlight (Option+P): bwlite, our own small Bitwarden client
 # (config/bin/bwlite). Started by its socket on first use, exits when idle and locked.
 sudo pacman -S --needed --noconfirm python-cryptography python-argon2-cffi

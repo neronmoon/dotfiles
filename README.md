@@ -32,6 +32,9 @@
 | Только плавающие окна: Ctrl+T (плитка), Ctrl+J, Ctrl+L / Ctrl+Option+L (раскладка стола) и кнопка «плитка» в заголовке убраны; Ctrl+O теперь просто «поверх всех»; окно, которое что-то сделало обычным, тут же снова плавающее | `config/hypr/floating.lua`, `SKIP` в `config/hypr/mac-titlebar.lua` |
 | Тень окон мягкая и падает вниз, сверху почти не видна | `config/hypr/looknfeel.lua` (`soft_shadow`) |
 | Telegram в цветах маковского: светлая колонка папок с тёмными значками, серый фон чата, синие исходящие с белым текстом. Применяется в самом Telegram: отправить файл в «Избранное», кликнуть по нему, «Применить» | `config/telegram/mac.tdesktop-theme` (исходник в `config/telegram/mac/`) |
+| qBittorrent и AWS CLI v2 из репозитория | `setup.sh` |
+| `htop` открывает `btop` | `config/bash/mac.sh` |
+| Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
 | Один рабочий стол: виджета столов на баре нет, клавиши Super+1…0 (+Shift, +Shift+Alt), Super+Ctrl+Tab, Super+Shift+Alt+стрелки (стол на другой монитор), Super+колесо и свайпы тремя/четырьмя пальцами влево-вправо отключены; окно или экран, попавшие на другой стол, возвращаются на первый | `config/hypr/workspaces.lua`, `left` бара в `config/omarchy/shell.json` |
 
 ## Клавиши

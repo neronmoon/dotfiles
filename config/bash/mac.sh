@@ -52,6 +52,7 @@ alias ta="tmux attach || tmux"
 alias pc="wl-copy"
 alias open="xdg-open"
 alias oepn="xdg-open"
+alias htop="btop"
 alias art="php artisan"
 
 __auto_python_venv() {
