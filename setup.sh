@@ -91,6 +91,14 @@ for f in "$SRC"/applications/*.desktop; do
   ln -sfn "$f" "$HOME/.local/share/applications/$(basename "$f")"
 done
 env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser com.vivaldi.Vivaldi.desktop
+
+# Option alone must not open Vivaldi's menu: Option is the modifier of the app
+# keys (Option+E, Option+T...), and on Linux Vivaldi opens its menu on a bare
+# Alt press. Vivaldi rewrites Preferences on exit, so only while it is closed.
+vivaldi_prefs=$HOME/.var/app/com.vivaldi.Vivaldi/config/vivaldi/Default/Preferences
+if [[ -f $vivaldi_prefs ]] && ! pgrep -f 'vivaldi-bin' >/dev/null; then
+  jq '.vivaldi.keyboard.shortcuts.alt_opens_menu = false' "$vivaldi_prefs" >"$vivaldi_prefs.tmp" && mv "$vivaldi_prefs.tmp" "$vivaldi_prefs"
+fi
 systemctl --user restart omarchy-browser-prewarm.service || true
 
 omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
@@ -112,6 +120,8 @@ sudo pacman -S --needed --noconfirm qbittorrent aws-cli-v2
 
 # Cursor: the official AppImage for this CPU, unpacked (config/bin/cursor-install).
 "$HOME/.local/bin/cursor-install" || true
+# Its settings, keys, snippets and extensions from the Mac (config/cursor).
+"$HOME/.local/bin/cursor-settings" || true
 
 # Private web apps (work messengers and the like): their addresses stay out of
 # this public repo, in ~/.config/omarchy-private/webapps, one per line:
