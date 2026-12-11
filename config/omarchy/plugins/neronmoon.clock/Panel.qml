@@ -88,11 +88,22 @@ Panel {
   readonly property color contentForeground: bar ? bar.foreground : Commons.Color.foreground
   readonly property string contentFontFamily: bar ? bar.fontFamily : Style.font.family
 
-  readonly property int cellWidth: Style.space(30)
-  readonly property int cellHeight: Style.space(22)
-  readonly property int cellSpacing: Style.space(2)
-  readonly property int weekColumnWidth: Style.space(24)
-  readonly property int gutterWidth: Style.space(8)
+  // The shell runs denser than Omarchy's default ([spacing] scale in
+  // shell.toml); the calendar keeps full spacing and roomier cells, so the
+  // grid reads at a glance. Font size still scales it.
+  function sp(px) {
+    var n = Number(px) * Style.effectiveSpacingScale / Math.max(0.1, Style.spacingScale)
+    return n > 0 ? Math.max(1, Math.round(n)) : 0
+  }
+  function tint(alpha) {
+    return Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, alpha)
+  }
+
+  readonly property int cellWidth: root.sp(34)
+  readonly property int cellHeight: root.sp(28)
+  readonly property int cellSpacing: root.sp(3)
+  readonly property int weekColumnWidth: root.sp(24)
+  readonly property int gutterWidth: root.sp(8)
 
   function open() {
     refresh()
@@ -251,7 +262,7 @@ Panel {
     // popup follows wherever the widget is placed.
     centerOnBar: false
     focusTarget: panel.loadedContent
-    contentWidth: panel.fittedContentWidth(Style.space(300))
+    contentWidth: panel.fittedContentWidth(root.sp(350))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
 
     content: PanelKeyCatcher {
@@ -292,7 +303,7 @@ Panel {
           // the screen allows, and a fixed seven-column grid would otherwise
           // lose its last days off the edge instead of scrolling.
           width: Math.max(calendarScroll.width, gridColumn.width)
-          spacing: Style.space(8)
+          spacing: root.sp(8)
 
           // ---- Month stepping, spanning the grid it drives. The chevrons
           //      sit on the grid's outer bounds, the same edges the year
@@ -308,7 +319,7 @@ Panel {
               id: monthNav
               anchors.horizontalCenter: parent.horizontalCenter
               width: gridColumn.width
-              height: monthLabel.implicitHeight + Style.space(10)
+              height: monthLabel.implicitHeight + root.sp(10)
 
               Text {
                 id: monthLabel
@@ -317,7 +328,7 @@ Panel {
                 anchors.verticalCenter: parent.verticalCenter
                 // Fixed width so the chevrons hold still between a
                 // "MAY 2026" and a "SEPTEMBER 2026".
-                width: Style.space(130)
+                width: root.sp(130)
                 horizontalAlignment: Text.AlignHCenter
                 text: root.monthYearLabel.toUpperCase()
                 color: root.contentForeground
@@ -331,7 +342,7 @@ Panel {
                 // Pulled out by the button's own padding so the glyph, not
                 // its hit box, lines up with the "2026" on the year rail.
                 anchors.left: parent.left
-                anchors.leftMargin: -Style.space(8)
+                anchors.leftMargin: -root.sp(8)
                 anchors.verticalCenter: parent.verticalCenter
                 // Previous points back along the reading direction.
                 iconText: Commons.I18n.rightToLeft ? "󰅂" : "󰅁"
@@ -343,7 +354,7 @@ Panel {
 
               PanelActionButton {
                 anchors.right: parent.right
-                anchors.rightMargin: -Style.space(8)
+                anchors.rightMargin: -root.sp(8)
                 anchors.verticalCenter: parent.verticalCenter
                 iconText: Commons.I18n.rightToLeft ? "󰅁" : "󰅂"
                 tooltipText: Commons.I18n.t("clock.nextMonth")
@@ -365,7 +376,7 @@ Panel {
             Row {
               id: heroRow
               anchors.horizontalCenter: parent.horizontalCenter
-              spacing: Style.space(8)
+              spacing: root.sp(8)
 
               Text {
                 // Baseline-aligned, not center-aligned: "July 26" carries a
@@ -426,10 +437,10 @@ Panel {
 
             Item {
               id: yearBlock
-              y: Style.space(6)
+              y: root.sp(6)
               anchors.horizontalCenter: parent.horizontalCenter
               width: gridColumn.width
-              height: Math.max(yearLabel.implicitHeight, Style.space(10))
+              height: Math.max(yearLabel.implicitHeight, root.sp(10))
 
               TapHandler {
                 enabled: !root.editingLife
@@ -440,7 +451,7 @@ Panel {
                 visible: root.editingLife
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: Style.space(10)
+                spacing: root.sp(10)
 
                 Text {
                   anchors.verticalCenter: parent.verticalCenter
@@ -454,7 +465,7 @@ Panel {
 
                 TextField {
                   id: bornField
-                  width: Style.space(70)
+                  width: root.sp(70)
                   anchors.verticalCenter: parent.verticalCenter
                   placeholderText: Commons.I18n.t("clock.year")
                   foreground: root.contentForeground
@@ -467,7 +478,7 @@ Panel {
                 Text {
                   anchors.verticalCenter: parent.verticalCenter
                   anchors.verticalCenterOffset: 0
-                  leftPadding: Style.space(6)
+                  leftPadding: root.sp(6)
                   text: Commons.I18n.t("clock.liveTo")
                   textFormat: Text.PlainText
                   color: Qt.darker(root.contentForeground, 1.5)
@@ -478,7 +489,7 @@ Panel {
 
                 TextField {
                   id: expectancyField
-                  width: Style.space(60)
+                  width: root.sp(60)
                   anchors.verticalCenter: parent.verticalCenter
                   placeholderText: "90"
                   foreground: root.contentForeground
@@ -519,10 +530,10 @@ Panel {
                 visible: !root.editingLife
                 anchors.left: yearLabel.right
                 anchors.right: yearPercent.left
-                anchors.leftMargin: Style.space(12)
-                anchors.rightMargin: Style.space(12)
+                anchors.leftMargin: root.sp(12)
+                anchors.rightMargin: root.sp(12)
                 anchors.verticalCenter: parent.verticalCenter
-                height: Style.space(6)
+                height: root.sp(6)
                 radius: Style.cornerRadius > 0 ? height / 2 : 0
                 color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.12)
 
@@ -550,7 +561,7 @@ Panel {
               id: lifeBlock
               anchors.horizontalCenter: parent.horizontalCenter
               width: gridColumn.width
-              height: Math.max(lifeLabel.implicitHeight, Style.space(10))
+              height: Math.max(lifeLabel.implicitHeight, root.sp(10))
 
               Text {
                 id: lifeLabel
@@ -578,10 +589,10 @@ Panel {
               Rectangle {
                 anchors.left: lifeLabel.right
                 anchors.right: lifePercent.left
-                anchors.leftMargin: Style.space(12)
-                anchors.rightMargin: Style.space(12)
+                anchors.leftMargin: root.sp(12)
+                anchors.rightMargin: root.sp(12)
                 anchors.verticalCenter: parent.verticalCenter
-                height: Style.space(6)
+                height: root.sp(6)
                 radius: Style.cornerRadius > 0 ? height / 2 : 0
                 color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.12)
 
@@ -633,9 +644,9 @@ Panel {
               id: gridColumn
               // The meter above is a solid rule; the grid needs room to
               // read as its own block rather than hanging off it.
-              y: Style.space(18)
+              y: root.sp(18)
               anchors.horizontalCenter: parent.horizontalCenter
-              spacing: Style.space(3)
+              spacing: root.sp(5)
 
               Row {
                 id: headerRow
@@ -647,7 +658,7 @@ Panel {
                 // click will switch to.
                 Rectangle {
                   width: root.weekColumnWidth
-                  height: Style.space(16)
+                  height: root.sp(16)
                   radius: Style.cornerRadius
                   color: weekStartMouse.containsMouse
                     ? Style.hoverFillFor(root.contentForeground, Commons.Color.accent)
@@ -659,7 +670,7 @@ Panel {
                     text: Commons.I18n.t("clock.weekShort")
                     color: weekStartMouse.containsMouse
                       ? Style.hoverStateColor(root.contentForeground, Commons.Color.accent)
-                      : Qt.darker(root.contentForeground, 1.9)
+                      : root.tint(0.4)
                     font.family: root.contentFontFamily
                     font.pixelSize: Style.font.caption
                     font.letterSpacing: 1
@@ -683,7 +694,7 @@ Panel {
 
                 Item {
                   width: root.gutterWidth
-                  height: Style.space(16)
+                  height: root.sp(16)
                 }
 
                 Repeater {
@@ -693,11 +704,11 @@ Panel {
                     textFormat: Text.PlainText
                     required property var modelData
                     width: root.cellWidth
-                    height: Style.space(16)
+                    height: root.sp(16)
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     text: root.weekdayLabel(modelData)
-                    color: Qt.darker(root.contentForeground, 1.5)
+                    color: root.tint(modelData === 0 || modelData === 6 ? 0.35 : 0.65)
                     font.family: root.contentFontFamily
                     font.pixelSize: Style.font.caption
                     font.letterSpacing: 1
@@ -720,7 +731,7 @@ Panel {
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     text: Commons.I18n.formatNumber(modelData.week)
-                    color: Qt.darker(root.contentForeground, 1.9)
+                    color: root.tint(0.4)
                     font.family: root.contentFontFamily
                     font.pixelSize: Style.font.caption
                   }
@@ -746,9 +757,9 @@ Panel {
                         textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: Commons.I18n.formatNumber(modelData.day)
-                        color: modelData.today ? Commons.Color.popups.background : modelData.inMonth
-                          ? (modelData.weekend ? Qt.darker(root.contentForeground, 1.45) : root.contentForeground)
-                          : Qt.darker(root.contentForeground, 2.2)
+                        // Weekends fade like days outside the month, a step less.
+                        color: modelData.today ? Commons.Color.popups.background
+                          : root.tint(modelData.inMonth ? (modelData.weekend ? 0.4 : 1) : (modelData.weekend ? 0.15 : 0.25))
                         font.family: root.contentFontFamily
                         font.pixelSize: Style.font.body
                         font.bold: modelData.today
