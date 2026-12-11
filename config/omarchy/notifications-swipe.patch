@@ -1,7 +1,17 @@
 diff -ru a/Service.qml b/Service.qml
 --- a/Service.qml	2026-12-10 19:17:10.000000000 +0700
-+++ b/Service.qml	2026-12-11 11:23:02.063828618 +0700
-@@ -1642,7 +1642,29 @@
++++ b/Service.qml	2026-12-11 11:37:21.797326106 +0700
+@@ -795,6 +795,9 @@
+   // handler that dismissed it would destroy that delegate mid-call.
+   property var leaving: ({})
+ 
++  // Two-finger sideways scroll over a card: the card under the pointer swipes away.
++  signal wheelSwipe(string key, real d)
++
+   function closeToast(key, reason, instant) { closeToasts([key], reason, instant) }
+ 
+   // One move, or one jump, for the lot, however many cards leave together.
+@@ -1642,7 +1645,29 @@
        anchors { top: true; bottom: true; right: true }
        implicitWidth: clipper.width + Style.space(10)
  
@@ -32,7 +42,18 @@ diff -ru a/Service.qml b/Service.qml
  
        Item {
          focus: surface.takesKeyboard
-@@ -1797,6 +1819,7 @@
+@@ -1680,6 +1705,10 @@
+             hoverEnabled: true
+             acceptedButtons: Qt.NoButton
+             propagateComposedEvents: true
++            onWheel: function(wheel) {
++              var d = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.angleDelta.x / 4
++              if (service.hoverKey !== "") service.wheelSwipe(service.hoverKey, d)
++            }
+             cursorShape: containsMouse && !service.keyboardMode && service.hoverKey !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
+ 
+             // The cards cannot see hover under this region, so they are told.
+@@ -1797,6 +1826,7 @@
                onExpired: service.closeToast(model.key, "expired")
                onActivated: { service.stopKeyboard(); service.activate(model.key) }
                onDismissed: { service.stopKeyboard(); service.closeToast(model.key, "dismissed") }
@@ -42,8 +63,8 @@ diff -ru a/Service.qml b/Service.qml
          }
 diff -ru a/Toast.qml b/Toast.qml
 --- a/Toast.qml	2026-12-10 19:17:10.000000000 +0700
-+++ b/Toast.qml	2026-12-11 11:23:02.055597696 +0700
-@@ -67,6 +67,28 @@
++++ b/Toast.qml	2026-12-11 11:38:10.305443869 +0700
+@@ -67,6 +67,40 @@
    signal expired()
    signal activated()
    signal dismissed()
@@ -59,6 +80,18 @@ diff -ru a/Toast.qml b/Toast.qml
 +    enabled: !card.swiping
 +    NumberAnimation { duration: Style.duration(card.swipedAway ? 140 : 200); easing.type: Easing.OutCubic }
 +  }
++  // Sideways scroll arrives through the deck's hover area (Service.qml), which
++  // sits over every card and so sees the whole gesture wherever it starts.
++  function wheelSwipe(d) {
++    if (swipedAway || d === 0) return
++    swipeX += Math.abs(d)
++    if (swipeX >= 20) swipeAway()
++    else swipeReset.restart()
++  }
++  Connections {
++    target: card.scene
++    function onWheelSwipe(key, d) { if (key === card.row.key) card.wheelSwipe(d) }
++  }
 +  function swipeAway() {
 +    if (swipedAway) return
 +    swipedAway = true
@@ -72,7 +105,7 @@ diff -ru a/Toast.qml b/Toast.qml
    signal codeCopied(string code)
    signal actionInvoked(string identifier)
    signal execInvoked(int index)
-@@ -639,11 +661,41 @@
+@@ -639,11 +673,33 @@
        hoverEnabled: false
        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
        cursorShape: Qt.PointingHandCursor
@@ -94,16 +127,8 @@ diff -ru a/Toast.qml b/Toast.qml
 +      onReleased: {
 +        if (!moved) return
 +        card.swiping = false
-+        if (card.swipeX > card.width / 4) card.swipeAway()
++        if (card.swipeX > Math.min(card.width / 4, Style.space(60))) card.swipeAway()
 +        else card.swipeX = 0
-+      }
-+      onWheel: function(wheel) {
-+        var d = wheel.pixelDelta.x !== 0 ? wheel.pixelDelta.x : wheel.angleDelta.x / 4
-+        if (d === 0) return
-+        if (card.swipedAway) return
-+        card.swipeX += Math.abs(d)
-+        if (card.swipeX >= 20) card.swipeAway()
-+        else swipeReset.restart()
 +      }
  
        onClicked: function(mouse) {

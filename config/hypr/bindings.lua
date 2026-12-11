@@ -38,3 +38,4 @@ if _G.bind_registry then _G.bind_registry["SUPER+K"] = nil end
 require("hypr.app-toggle")
 require("hypr.rectangle")
 require("hypr.screenshots")
+require("hypr.workspaces")
