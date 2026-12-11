@@ -159,9 +159,11 @@ o.rebind("CTRL + K", "Clear terminal (Cmd+K)", terminal_or("CTRL", "L", "CTRL", 
 
 -- Option keys edit by word like on a Mac. GUI apps on Linux use Ctrl for that; terminals
 -- (bash/readline) understand Alt+Backspace and Alt+B / Alt+F themselves.
-o.rebind("ALT + BACKSPACE", "Delete word (Option+Backspace)", terminal_or("ALT", "BackSpace", "CTRL", "BackSpace"))
-o.rebind("ALT + DELETE", "Delete next word (Option+Delete)", terminal_or("ALT", "D", "CTRL", "Delete"))
-o.rebind("ALT + LEFT", "Word left (Option+Left)", terminal_or("ALT", "B", "CTRL", "Left"))
-o.rebind("ALT + RIGHT", "Word right (Option+Right)", terminal_or("ALT", "F", "CTRL", "Right"))
-o.rebind("ALT + SHIFT + LEFT", "Select word left", terminal_or("ALT", "B", "CTRL + SHIFT", "Left"))
-o.rebind("ALT + SHIFT + RIGHT", "Select word right", terminal_or("ALT", "F", "CTRL + SHIFT", "Right"))
+-- Held down they repeat, word after word, like any key.
+local REPEAT = { repeating = true }
+o.rebind("ALT + BACKSPACE", "Delete word (Option+Backspace)", terminal_or("ALT", "BackSpace", "CTRL", "BackSpace"), REPEAT)
+o.rebind("ALT + DELETE", "Delete next word (Option+Delete)", terminal_or("ALT", "D", "CTRL", "Delete"), REPEAT)
+o.rebind("ALT + LEFT", "Word left (Option+Left)", terminal_or("ALT", "B", "CTRL", "Left"), REPEAT)
+o.rebind("ALT + RIGHT", "Word right (Option+Right)", terminal_or("ALT", "F", "CTRL", "Right"), REPEAT)
+o.rebind("ALT + SHIFT + LEFT", "Select word left", terminal_or("ALT", "B", "CTRL + SHIFT", "Left"), REPEAT)
+o.rebind("ALT + SHIFT + RIGHT", "Select word right", terminal_or("ALT", "F", "CTRL + SHIFT", "Right"), REPEAT)
