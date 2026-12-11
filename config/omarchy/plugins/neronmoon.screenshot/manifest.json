@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "neronmoon.screenshot",
+  "name": "Screenshot thumbnail",
+  "version": "1.0.0",
+  "author": "neronmoon",
+  "description": "macOS-style floating screenshot thumbnail: drag it into an app, or let it slide away",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Shot.qml"
+  }
+}

@@ -37,10 +37,14 @@ for f in "$layouts"/[0-9]*.lua; do
 done
 
 # SSH from the Mac into the VM only; a native install doesn't open sshd.
-if $IS_VM && [[ -r $ROOT/id_ed25519.pub ]]; then
+# The Mac's keys come from GitHub (github.com/neronmoon.keys).
+if $IS_VM; then
   mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
   touch "$HOME/.ssh/authorized_keys" && chmod 600 "$HOME/.ssh/authorized_keys"
-  grep -qF "$(cat "$ROOT/id_ed25519.pub")" "$HOME/.ssh/authorized_keys" || cat "$ROOT/id_ed25519.pub" >>"$HOME/.ssh/authorized_keys"
+  while read -r key; do
+    [[ $key == ssh-* ]] || continue
+    grep -qF "$key" "$HOME/.ssh/authorized_keys" || printf '%s\n' "$key" >>"$HOME/.ssh/authorized_keys"
+  done < <(curl -fsSL https://github.com/neronmoon.keys || true)
 fi
 
 # Cmd+Tab switcher watches the keyboard for the Cmd release (config/bin/app-switcher-wait-release).
@@ -94,6 +98,7 @@ omarchy plugin enable neronmoon.app-switcher >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.spotlight >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.stay-awake >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.clock >/dev/null 2>&1 || true
+omarchy plugin enable neronmoon.screenshot >/dev/null 2>&1 || true
 # (its place on the bar, right after the fold arrow, is already in config/omarchy/shell.json)
 # appearance-toggle (Spotlight: "Toggle System Appearance") is linked with the rest of config/bin above.
 
