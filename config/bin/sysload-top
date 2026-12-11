@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Apps using the most CPU, for the sysload bar widget's popup.
+
+Every 2 seconds prints one JSON line: {"apps": [{"name", "cpu", "mem"}, ...]}.
+Processes are grouped by their systemd scope, so all of Vivaldi's or Cursor's
+processes count as one app; cpu is the share of the whole machine (all cores),
+mem the resident memory in MiB. Runs only while the popup is open.
+"""
+import glob, json, os, re, sys, time
+
+PAGE = os.sysconf("SC_PAGE_SIZE")
+DESKTOP_DIRS = [
+    os.path.expanduser("~/.local/share/applications"),
+    os.path.expanduser("~/.local/share/flatpak/exports/share/applications"),
+    "/var/lib/flatpak/exports/share/applications",
+    "/usr/share/applications",
+]
+_names = {}
+
+
+def desktop_name(app_id):
+    if app_id in _names:
+        return _names[app_id]
+    name = None
+    for d in DESKTOP_DIRS:
+        for path in [os.path.join(d, app_id + ".desktop")] + glob.glob(os.path.join(d, "*.desktop")):
+            try:
+                text = open(path, encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            base = os.path.basename(path)[:-8]
+            wm = re.search(r"^StartupWMClass=(.+)$", text, re.M)
+            if base.lower() != app_id.lower() and not (wm and wm.group(1).strip().lower() == app_id.lower()):
+                continue
+            m = re.search(r"^Name=(.+)$", text, re.M)
+            if m:
+                name = m.group(1).strip()
+                break
+        if name:
+            break
+    _names[app_id] = name
+    return name
+
+
+def webapp_name(pid):
+    """A browser started with --app=URL (Omarchy web apps): the desktop entry that opens that URL."""
+    try:
+        # Chrome rewrites its command line as one space-separated string.
+        cmdline = open(f"/proc/{pid}/cmdline", "rb").read().decode(errors="replace").replace("\0", " ")
+    except OSError:
+        return None
+    m = re.search(r"--app=(\S+)", cmdline)
+    if not m:
+        return None
+    url = m.group(1)
+    if url in _names:
+        return _names[url]
+    name = None
+    # Private web apps (config/bin/webapp-toggle): "Name|https://address|icon" per line.
+    try:
+        for line in open(os.path.expanduser("~/.config/omarchy-private/webapps"), encoding="utf-8"):
+            parts = line.strip().split("|")
+            if len(parts) >= 2 and parts[1] and url.rstrip("/").startswith(parts[1].rstrip("/")):
+                name = parts[0]
+                break
+    except OSError:
+        pass
+    for d in DESKTOP_DIRS if not name else []:
+        for path in glob.glob(os.path.join(d, "*.desktop")):
+            try:
+                text = open(path, encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            if url in text:
+                m = re.search(r"^Name=(.+)$", text, re.M)
+                name = m.group(1).strip() if m else None
+                break
+        if name:
+            break
+    _names[url] = name
+    return name
+
+
+def group_of(pid, comm):
+    try:
+        cg = open(f"/proc/{pid}/cgroup").read().strip().rsplit("/", 1)[-1]
+    except OSError:
+        return comm, comm
+    cg = cg.encode().decode("unicode_escape")
+    m = re.match(r"app-flatpak-(.+)-\d+\.scope$", cg)
+    if m:
+        return cg, desktop_name(m.group(1)) or m.group(1).rsplit(".", 1)[-1]
+    m = re.match(r"app-(?:[^-]+-)?(.+?)(?:@[^.]*)?-[0-9a-f]+\.scope$", cg)
+    if m and m.group(1) not in ("xdg-terminal-exec", "uwsm-app"):
+        app = m.group(1)
+        main = re.search(r"-(\d+)\.scope$", cg)
+        web = webapp_name(int(main.group(1))) if main else None
+        return cg, web or webapp_name(pid) or desktop_name(app) or desktop_name(comm) or comm.capitalize()
+    if cg.endswith(".scope") and cg.startswith("app-"):
+        return cg, desktop_name(comm) or comm.capitalize()
+    return comm, comm
+
+
+def sample():
+    total = sum(int(x) for x in open("/proc/stat").readline().split()[1:9])
+    procs = {}
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            stat = open(f"/proc/{d}/stat").read()
+            rss = int(open(f"/proc/{d}/statm").read().split()[1]) * PAGE
+        except (OSError, IndexError, ValueError):
+            continue
+        comm = stat[stat.index("(") + 1:stat.rindex(")")]
+        f = stat[stat.rindex(")") + 2:].split()
+        if rss == 0:  # kernel threads
+            continue
+        procs[int(d)] = (comm, int(f[11]) + int(f[12]), rss)
+    return total, procs
+
+
+def main():
+    me = os.getpid()
+    prev_total, prev = sample()
+    groups = {}
+    delay = 0.5
+    while True:
+        time.sleep(delay)
+        delay = 2
+        total, cur = sample()
+        dt = max(1, total - prev_total)
+        apps = {}
+        for pid, (comm, ticks, rss) in cur.items():
+            if pid not in groups:
+                groups[pid] = group_of(pid, comm)
+            if pid == me:
+                continue
+            _, name = groups[pid]
+            a = apps.setdefault(name, {"name": name, "cpu": 0.0, "mem": 0})
+            old = prev.get(pid)
+            if old and old[0] == comm:
+                a["cpu"] += max(0, ticks - old[1]) * 100.0 / dt
+            a["mem"] += rss
+        for pid in list(groups):
+            if pid not in cur:
+                del groups[pid]
+        top = sorted(apps.values(), key=lambda a: (a["cpu"], a["mem"]), reverse=True)[:5]
+        for a in top:
+            a["cpu"] = round(a["cpu"], 1)
+            a["mem"] = round(a["mem"] / 1048576)
+        print(json.dumps({"apps": top}, ensure_ascii=False), flush=True)
+        prev_total, prev = total, cur
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyboardInterrupt, BrokenPipeError):
+        sys.exit(0)
