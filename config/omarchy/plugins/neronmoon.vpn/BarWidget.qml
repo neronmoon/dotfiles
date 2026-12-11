@@ -2,10 +2,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
-// VPN on the bar, like the macOS menu bar item of a VPN app: "VPN", or
-// "VPN: <profile>" while connected; it pulses while it connects. Click it for the
+// VPN on the bar, like the macOS menu bar item: the boxed "VPN" badge, and
+// the profile name beside it while connected; it pulses while it connects. Click it for the
 // list of profiles (Panel.qml): pick one, type the 6-digit code, Enter.
 // Everything goes through ~/.local/bin/vpn (NetworkManager + OpenVPN); the
 // code typed in the popup is the password.
@@ -142,24 +143,67 @@ BarWidget {
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
-  // Text, as the macOS menu bar shows it: "VPN" while off (dimmed) or
-  // connecting (pulsing), "VPN: <profile>" while connected.
+  // The macOS VPN badge: "VPN" in a rounded box, dimmed while off, pulsing while
+  // it connects, with the profile name beside it while connected.
+  readonly property color ink: root.bar ? root.bar.barForeground : Commons.Color.foreground
+  readonly property real gap: Style.spaceReal(6)
+
   WidgetButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: root.connected ? "VPN: " + root.current.name : "VPN"
-    opacity: root.connected || root.connecting ? 1 : 0.55
-    tooltipText: root.connected ? "Подключён: " + root.current.name
+    labelVisible: false
+    hasVisualContent: true
+    fixedWidth: content.implicitWidth + scaledHorizontalMargin * 2
+    tooltipText: root.connected ? "VPN: " + root.current.name
                : root.connecting ? "VPN: подключаюсь…" : "VPN: отключён"
     onPressed: function(b) { root.togglePanel() }
+  }
+
+  Row {
+    id: content
+    anchors.centerIn: parent
+    spacing: root.gap
+    scale: button.pressScale
+    opacity: root.connected || root.connecting ? 1 : 0.55
+
+    Rectangle {
+      id: badge
+      anchors.verticalCenter: parent.verticalCenter
+      width: badgeText.implicitWidth + Style.spaceReal(6)
+      height: badgeText.implicitHeight + Style.spaceReal(1)
+      radius: Style.spaceReal(3)
+      color: "transparent"
+      border.width: Math.max(1, Style.spaceReal(1.25))
+      border.color: root.ink
+
+      Text {
+        id: badgeText
+        anchors.centerIn: parent
+        text: "VPN"
+        color: root.ink
+        font.family: root.bar ? root.bar.fontFamily : Style.font.family
+        font.pixelSize: Math.round(Style.font.body * 0.62)
+        font.bold: true
+        font.letterSpacing: 0.3
+      }
+    }
+
+    Text {
+      anchors.verticalCenter: parent.verticalCenter
+      visible: root.connected
+      text: root.connected ? root.current.name : ""
+      color: root.ink
+      font.family: root.bar ? root.bar.fontFamily : Style.font.family
+      font.pixelSize: Style.font.body
+    }
 
     SequentialAnimation on opacity {
       running: root.connecting
       loops: Animation.Infinite
       NumberAnimation { to: 0.3; duration: 500 }
       NumberAnimation { to: 1; duration: 500 }
-      onRunningChanged: if (!running) button.opacity = Qt.binding(function() { return root.connected || root.connecting ? 1 : 0.55 })
+      onRunningChanged: if (!running) content.opacity = Qt.binding(function() { return root.connected || root.connecting ? 1 : 0.55 })
     }
   }
 }
