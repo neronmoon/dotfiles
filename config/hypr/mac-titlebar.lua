@@ -49,8 +49,8 @@ local function wrap_buttons(bars)
       bar_text_align = "left",
       bar_app_icon = true,
       bar_title_enabled = true,
-      -- The system UI font (Inter-based, close to SF), not Omarchy's monospace.
-      bar_text_font = "Adwaita Sans",
+      -- Same as the app name in the top bar (neronmoon.active-app): bold monospace.
+      bar_text_font = "JetBrainsMono Nerd Font",
       bar_text_size = 12,
       bar_text_weight = "bold",
     } } })
