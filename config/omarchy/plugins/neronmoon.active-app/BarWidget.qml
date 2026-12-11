@@ -1,5 +1,4 @@
-// The focused app's name in bold and its window title beside it, like the app
-// name in the macOS menu bar. Fills the free space left of the notch; the right
+// The focused app's name in bold, like the app name in the macOS menu bar. Fills the free space left of the notch; the right
 // section is anchored to the edge, so the clock never moves.
 
 import QtQuick
@@ -16,14 +15,11 @@ BarWidget {
 
   readonly property var toplevel: ToplevelManager.activeToplevel
   readonly property string appId: toplevel ? String(toplevel.appId || "") : ""
-  readonly property string title: toplevel ? String(toplevel.title || "") : ""
   readonly property string appName: {
     if (!appId) return ""
     var entry = entryFor(appId)
     return entry && entry.name ? String(entry.name) : prettyName(appId)
   }
-  // A title that only repeats the app's name adds nothing.
-  readonly property string detail: title && title.toLowerCase() !== appName.toLowerCase() ? title : ""
   readonly property int maxLabelWidth: Number(setting("maxWidth", 720))
   readonly property color fg: root.bar ? root.bar.barForeground : Commons.Color.foreground
 
@@ -93,25 +89,6 @@ BarWidget {
         font.bold: true
       }
 
-      Text {
-        textFormat: Text.PlainText
-        visible: root.detail !== ""
-        width: Math.min(implicitWidth, Math.max(0, root.maxLabelWidth - nameText.implicitWidth - row.spacing))
-        text: root.detail
-        color: root.fg
-        opacity: 0.6
-        font.family: root.bar ? root.bar.fontFamily : Style.font.family
-        font.pixelSize: Style.font.body
-        elide: Text.ElideRight
-      }
     }
-  }
-
-  MouseArea {
-    anchors.fill: parent
-    hoverEnabled: true
-    acceptedButtons: Qt.NoButton
-    onEntered: if (root.bar && root.detail) root.bar.showTooltip(root, root.title)
-    onExited: if (root.bar) root.bar.hideTooltip(root)
   }
 }
