@@ -16,9 +16,10 @@ window-theme = ghostty
 window-padding-x = 10
 window-padding-y = 4
 window-padding-balance = true
-# Inactive splits are dimmed; the split under the mouse becomes active
+# Inactive splits are dimmed lightly, as in Rex (white turns #e9e9ea, the text stays
+# readable); the split under the mouse becomes active
 # (focus-follows-mouse, as in Rex), keys (Cmd+] / Cmd+[) still switch it
-unfocused-split-opacity = 0.6
+unfocused-split-opacity = 0.91
 unfocused-split-fill = #0d1117
 focus-follows-mouse = true
 split-divider-color = #2e3135
