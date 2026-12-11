@@ -49,6 +49,10 @@ local function wrap_buttons(bars)
       bar_text_align = "left",
       bar_app_icon = true,
       bar_title_enabled = true,
+      -- The system UI font (Inter-based, close to SF), not Omarchy's monospace.
+      bar_text_font = "Adwaita Sans",
+      bar_text_size = 12,
+      bar_text_weight = "bold",
     } } })
   end
   bars._mac_wrapped = true
