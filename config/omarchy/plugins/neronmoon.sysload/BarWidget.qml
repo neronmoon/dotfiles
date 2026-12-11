@@ -82,7 +82,6 @@ BarWidget {
           anchors.verticalCenter: parent.verticalCenter
           text: modelData.glyph
           color: root.fg
-          opacity: 0.6
           font.family: root.bar ? root.bar.fontFamily : Style.font.family
           font.pixelSize: Style.font.body
         }
