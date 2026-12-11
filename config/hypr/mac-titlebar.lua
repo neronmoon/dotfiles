@@ -49,10 +49,10 @@ local function wrap_buttons(bars)
       bar_text_align = "left",
       bar_app_icon = true,
       bar_title_enabled = true,
-      -- The top bar's font (JetBrainsMono Nerd Font), regular weight.
+      -- Same as the app name in the top bar (neronmoon.active-app): bold monospace.
       bar_text_font = "JetBrainsMono Nerd Font",
       bar_text_size = 12,
-      bar_text_weight = "normal",
+      bar_text_weight = "bold",
     } } })
   end
   bars._mac_wrapped = true

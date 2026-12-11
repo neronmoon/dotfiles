@@ -1,4 +1,4 @@
-// The focused app's name, like the app name in the macOS menu bar, in the same weight as the window titlebars. Fills the free space left of the notch; the right
+// The focused app's name in bold, like the app name in the macOS menu bar. Fills the free space left of the notch; the right
 // section is anchored to the edge, so the clock never moves.
 
 import QtQuick
@@ -86,6 +86,7 @@ BarWidget {
         color: root.fg
         font.family: root.bar ? root.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.body
+        font.bold: true
       }
 
     }
