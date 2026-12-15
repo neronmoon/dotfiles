@@ -132,8 +132,8 @@ omarchy plugin enable neronmoon.sysload >/dev/null 2>&1 || true
 # (its place on the bar, right after the fold arrow, is already in config/omarchy/shell.json)
 # appearance-toggle (Spotlight: "Toggle System Appearance") is linked with the rest of config/bin above.
 
-# Everyday programs: torrents and the AWS CLI.
-sudo pacman -S --needed --noconfirm qbittorrent aws-cli-v2
+# Everyday programs: torrents, the AWS CLI and the GitHub CLI.
+sudo pacman -S --needed --noconfirm qbittorrent aws-cli-v2 github-cli
 
 # Cursor: the official AppImage for this CPU, unpacked (config/bin/cursor-install).
 "$HOME/.local/bin/cursor-install" || true

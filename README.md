@@ -43,6 +43,8 @@
 | `htop` открывает `btop` | `config/bash/mac.sh` |
 | Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
 | Option+T — Time (как Option+E для Telegram): `webapp-toggle Time` берёт адрес из `~/.config/omarchy-private/webapps` | `config/hypr/app-toggle.lua`, `config/bin/webapp-toggle` |
+| Cmd+T в Time ничего не делает (в веб-приложении Chrome он открывал бы новую вкладку в отдельном окне Chrome); в остальных окнах Cmd+T как обычно | `config/hypr/app-toggle.lua` (класс окна Time берётся из `~/.config/omarchy-private/webapps`) |
+| Док выезжает, если довести курсор до нижнего края в любом месте, а не только под иконками (полоса 12 px вдоль всего края). Копия стандартного дока Omarchy: обновления дока в неё сами не приходят | плагин `config/omarchy/plugins/neronmoon.dock` (`edgeStrip` в `DockWindow.qml`), `omarchy.dock` выключен в `config/omarchy/shell.json` |
 | «Не беспокоить» из спотлайта («dnd», «не беспокоить»); пока включено, на баре перед часами луна, клик по ней выключает. Колокольчик убран из индикаторов Omarchy | `config/omarchy/plugins/neronmoon.dnd`, `SYSTEM_COMMANDS` в `SpotlightModel.js` |
 | Перезагрузка и выключение из спотлайта («reboot», «перезагрузка», «shutdown», «выключить»): закрывает приложения и перезагружает или выключает ВМ через `omarchy-system` | `SYSTEM_COMMANDS` в `config/omarchy/plugins/neronmoon.spotlight/SpotlightModel.js` |
 | Alt (Option) сам по себе не открывает меню Vivaldi (`vivaldi.keyboard.shortcuts.alt_opens_menu = false`; на Linux по умолчанию открывает) | `setup.sh` |

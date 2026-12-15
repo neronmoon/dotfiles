@@ -110,13 +110,18 @@
     },
     {
       "id": "neronmoon.notifications"
+    },
+    {
+      "id": "neronmoon.dock"
     }
   ],
   "version": 1,
   "disabledPlugins": [
-    "omarchy.notifications"
+    "omarchy.notifications",
+    "omarchy.dock"
   ],
   "cloneSourceRestores": [
-    "neronmoon.notifications"
+    "neronmoon.notifications",
+    "neronmoon.dock"
   ]
 }
