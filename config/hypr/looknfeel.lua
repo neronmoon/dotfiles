@@ -102,3 +102,7 @@ end
 --     column_width = 0.97,
 --   },
 -- })
+
+-- Smaller cursor (Omarchy default is 24).
+hl.env("XCURSOR_SIZE", "20")
+hl.env("HYPRCURSOR_SIZE", "20")

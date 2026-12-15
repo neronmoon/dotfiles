@@ -1,6 +1,6 @@
 {
   "bar": {
-    "background": "none",
+    "background": "opaque",
     "layout": {
       "center": [],
       "centerBegin": [
@@ -90,7 +90,7 @@
   ],
   "dock": {
     "pinned": [
-      "omarchy-agent"
+      "com.mitchellh.ghostty"
     ],
     "position": "bottom",
     "visibility": "first-app"
@@ -114,6 +114,9 @@
     },
     {
       "id": "neronmoon.dock"
+    },
+    {
+      "id": "neronmoon.expose"
     }
   ],
   "version": 1
