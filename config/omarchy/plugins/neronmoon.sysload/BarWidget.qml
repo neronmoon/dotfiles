@@ -125,7 +125,7 @@ BarWidget {
         font.family: root.bar ? root.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.icon
       }
-      Slot { anchors.verticalCenter: parent.verticalCenter; text: root.gib(root.memUsed) + " / " + root.gib(root.memTotal - root.memUsed) + "G"; widest: "99.9 / 99.9G" }
+      Slot { anchors.verticalCenter: parent.verticalCenter; text: root.gib(root.memUsed) + "/" + root.gib(root.memTotal - root.memUsed) + "G"; widest: "99.9/99.9G" }
     }
 
     // Upload over download, two small lines, like iStat Menus.
