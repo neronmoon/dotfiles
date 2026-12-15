@@ -144,6 +144,9 @@ omarchy plugin enable neronmoon.sysload >/dev/null 2>&1 || true
 # Everyday programs: torrents, the AWS CLI and the GitHub CLI.
 sudo pacman -S --needed --noconfirm qbittorrent aws-cli-v2 github-cli
 
+# Time zone: Nha Trang, Vietnam (UTC+7).
+[[ $(timedatectl show -p Timezone --value) == Asia/Ho_Chi_Minh ]] || sudo timedatectl set-timezone Asia/Ho_Chi_Minh
+
 # Cursor: the official AppImage for this CPU, unpacked (config/bin/cursor-install).
 "$HOME/.local/bin/cursor-install" || true
 # Its settings, keys, snippets and extensions from the Mac (config/cursor).
