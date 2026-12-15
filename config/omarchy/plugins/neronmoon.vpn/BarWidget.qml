@@ -183,8 +183,9 @@ BarWidget {
     Text {
       id: badgeText
       anchors.horizontalCenter: parent.horizontalCenter
-      anchors.verticalCenter: parent.verticalCenter
-      anchors.verticalCenterOffset: badgeMetrics.height / 2 - (badgeMetrics.ascent + content.caps.y + content.caps.height / 2)
+      // Baseline placed so the capitals' box is centered in the frame: the Text's own
+      // line height doesn't match FontMetrics.height, so centering the item sat it low.
+      y: Math.round((content.height + content.caps.height) / 2 - baselineOffset)
       text: root.connected ? "VPN: " + root.current.name : "VPN"
       color: root.ink
       font.family: root.bar ? root.bar.fontFamily : Style.font.family
