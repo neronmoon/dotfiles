@@ -1,10 +1,13 @@
--- Each app remembers its keyboard layout, like macOS's "automatically switch to a
--- document's input source": leaving an app saves the layout it was on, coming back
--- switches to it. An app with nothing saved yet keeps the current layout.
--- Remembered per app (window class) until logout.
+-- Each window remembers its keyboard layout, like macOS's "automatically switch to
+-- a document's input source": leaving a window saves the layout it was on, coming
+-- back switches to it. A window with nothing saved yet keeps the current layout.
+-- Per window, not per app: two terminals keep their own layouts. Until logout.
 
 local saved = {}
 local current = nil
+-- The switch below runs asynchronously; if focus moves on before it lands, the
+-- layout read back is still the old one. Remember what was asked for.
+local pending = nil
 
 -- The physical keyboard's layout. Fcitx5's virtual keyboard is "main" but keeps
 -- its own index, so it is skipped.
@@ -22,11 +25,21 @@ local function layout_index()
 end
 
 hl.on("window.active", function(window)
+  local address = window and window.address or nil
+  -- The same window can be reported active twice in a row: nothing changed.
+  if address == current then return end
   local index = layout_index()
+  if pending and index == pending.from then index = pending.to end
+  pending = nil
   if current and index then saved[current] = index end
-  current = window and window.class ~= "" and window.class or nil
+  current = address
   local want = current and saved[current]
   if want and index and want ~= index then
+    pending = { from = index, to = want }
     hl.exec_cmd("hyprctl switchxkblayout all " .. want)
   end
+end)
+
+hl.on("window.close", function(window)
+  if window and window.address then saved[window.address] = nil end
 end)

@@ -44,7 +44,7 @@
 | Docker без sudo: пользователь в группе `docker` | `setup.sh` |
 | PMP (сопроцессор управления питанием M1 Max) включён: в devicetree ядра он выключен, а без него хуже сон и простой. Патч devicetree накладывает хук Omarchy при сборке m1n1. Откат: удалить `/usr/lib/omarchy-mac-boot/dtb-overlays/t6001-j316c/neronmoon-pmp.dtbo` и запустить `sudo update-m1n1`; если Linux не грузится — из macOS смонтировать системный ESP (`nvme0n1p4`) и вернуть `m1n1/boot.bin.pre-pmp` на место `m1n1/boot.bin` | `system/dtb-overlays/t6001-j316c/neronmoon-pmp.dts`, `setup.sh` |
 | На зарядке профиль питания `balanced`, а не `performance` (Omarchy по умолчанию): с ним все ядра всегда на максимальной частоте, и ноутбук греется даже в простое | `setup.sh` (`omarchy powerprofiles set ac balanced`) |
-| Каждое приложение помнит свою раскладку: ушёл из Telegram на русской, вернулся — снова русская; в терминале своя. Новое приложение берёт текущую. Помнится до перелогина | `config/hypr/layout-memory.lua` |
+| Каждое окно помнит свою раскладку: ушёл из Telegram на русской, вернулся — снова русская; у каждого терминала своя. Новое окно берёт текущую. Помнится до перелогина | `config/hypr/layout-memory.lua` |
 | Часовой пояс — Нячанг, Вьетнам (`Asia/Ho_Chi_Minh`, UTC+7) | `setup.sh` |
 | `htop` открывает `btop` | `config/bash/mac.sh` |
 | Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
