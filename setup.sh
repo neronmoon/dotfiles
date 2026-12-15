@@ -108,10 +108,19 @@ fi
 # Arch ARM's telegram-desktop is linked against an older libjxl than the repo ships, so use Flathub.
 sudo pacman -S --needed --noconfirm flatpak
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user -y --noninteractive flathub org.telegram.desktop com.vivaldi.Vivaldi
+flatpak install --user -y --noninteractive flathub org.telegram.desktop
+
+# Vivaldi: the official build for this CPU, unpacked (config/bin/vivaldi-install). Not
+# Flathub: Flatpak's Mesa can't drive the Asahi GPU, so pages were drawn on the CPU.
+"$HOME/.local/bin/vivaldi-install"
+# A profile left by the old Flatpak moves over once.
+if [[ ! -e $HOME/.config/vivaldi && -d $HOME/.var/app/com.vivaldi.Vivaldi/config/vivaldi ]] && ! pgrep -f '/app/vivaldi/vivaldi' >/dev/null; then
+  cp -a "$HOME/.var/app/com.vivaldi.Vivaldi/config/vivaldi" "$HOME/.config/vivaldi"
+  rm -f "$HOME"/.config/vivaldi/Singleton*
+fi
 
 # Vivaldi as the default browser. Our desktop entry (Exec=vivaldi, a wrapper in config/bin)
-# shadows the Flatpak one, because Omarchy's launcher runs only the first word of Exec=.
+# shadows a leftover Flatpak one, because Omarchy's launcher runs only the first word of Exec=.
 mkdir -p "$HOME/.local/share/applications"
 for f in "$SRC"/applications/*.desktop; do
   ln -sfn "$f" "$HOME/.local/share/applications/$(basename "$f")"
@@ -121,8 +130,8 @@ env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser com.viv
 # Option alone must not open Vivaldi's menu: Option is the modifier of the app
 # keys (Option+E, Option+T...), and on Linux Vivaldi opens its menu on a bare
 # Alt press. Vivaldi rewrites Preferences on exit, so only while it is closed.
-vivaldi_prefs=$HOME/.var/app/com.vivaldi.Vivaldi/config/vivaldi/Default/Preferences
-if [[ -f $vivaldi_prefs ]] && ! pgrep -x vivaldi >/dev/null; then
+vivaldi_prefs=$HOME/.config/vivaldi/Default/Preferences
+if [[ -f $vivaldi_prefs ]] && ! pgrep -f "$HOME/.local/share/vivaldi/vivaldi-bin" >/dev/null; then
   jq '.vivaldi.keyboard.shortcuts.alt_opens_menu = false' "$vivaldi_prefs" >"$vivaldi_prefs.tmp" && mv "$vivaldi_prefs.tmp" "$vivaldi_prefs"
 fi
 systemctl --user restart omarchy-browser-prewarm.service || true

@@ -42,7 +42,6 @@
 | Шрифт везде на ступень мельче (`omarchy display text size 11` вместо 12): оболочка Omarchy, GTK-приложения (`text-scaling-factor` 0.9091), Ghostty 9 pt, foot/Alacritty/Kitty 8 pt | `config/omarchy/shell.toml`, `setup.sh`, конфиги терминалов |
 | qBittorrent и AWS CLI v2 из репозитория | `setup.sh` |
 | Каждое приложение помнит свою раскладку: ушёл из Telegram на русской, вернулся — снова русская; в терминале своя. Новое приложение берёт текущую. Помнится до перелогина | `config/hypr/layout-memory.lua` |
-| Vivaldi без плавной прокрутки (`--disable-smooth-scrolling`): страница идёт за пальцами без запаздывания | `config/bin/vivaldi` |
 | Часовой пояс — Нячанг, Вьетнам (`Asia/Ho_Chi_Minh`, UTC+7) | `setup.sh` |
 | `htop` открывает `btop` | `config/bash/mac.sh` |
 | Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
@@ -117,7 +116,7 @@
 
 - У Vivaldi нет лишнего заголовка Omarchy: в `config/hypr/rectangle.lua` он помечен как Chromium-браузер (Omarchy знает только Chrome/Chromium/Brave/Edge).
 - Vivaldi из Flathub (под ARM Linux пакета нет), браузер по умолчанию. Запускается через обёртку `config/bin/vivaldi` и ярлык `config/applications/com.vivaldi.Vivaldi.desktop`: лаунчер Omarchy берёт только первое слово из `Exec=`.
-- Superwhisper (голосовой ввод на Option+Space) удалён; при удалении pacman сносит `pipewire-pulse`, без которого нет звука, — `setup.sh` ставит его обратно.
+- Vivaldi — официальная сборка под ARM64 (`.deb` с repo.vivaldi.com, распакован в `~/.local/share/vivaldi`, обновление — повторный `vivaldi-install`), браузер по умолчанию; профиль в `~/.config/vivaldi`. Не Flathub: Mesa во Flatpak не умеет видеокарту Asahi (у Omarchy свой `mesa-aurora`), и Vivaldi рисовал всё процессором — отсюда тормоза прокрутки. Запускается через обёртку `config/bin/vivaldi` и ярлык `config/applications/com.vivaldi.Vivaldi.desktop`: лаунчер Omarchy берёт только первое слово из `Exec=`. Ссылки идут через `omarchy-browser.desktop` Omarchy, а он открывает браузер из `~/.config/mimeapps.list`, то есть Vivaldi.
 - Telegram из Flathub: пакет `telegram-desktop` в Arch ARM собран под старый `libjxl` и не запускается.
 - `button-layout` в gsettings не трогать: Omarchy держит его пустым (`':'`), иначе Telegram и другие Qt/GTK-приложения рисуют поверх заголовка Omarchy второй ряд своих кнопок.
 - Обновлять систему только через `omarchy update`, прямой `pacman -Syu` Omarchy блокирует.

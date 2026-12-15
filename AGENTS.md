@@ -51,7 +51,7 @@
 - `omarchy plugin list | grep neronmoon` — включены `app-switcher`, `spotlight`, `stay-awake` и `clock`.
 - `journalctl --user --since -5min | grep -i -E "neronmoon|\.qml"` — нет ошибок QML.
 - `systemctl --user is-active bwlite.socket` — `active`. `curl -s -H @$HOME/.local/state/bwlite/auth http://127.0.0.1:8087/status` отвечает JSON.
-- `flatpak list --user --app` — есть Telegram и Vivaldi; `xdg-settings get default-web-browser` → `com.vivaldi.Vivaldi.desktop`.
+- `flatpak list --user --app` — есть Telegram; `~/.local/share/vivaldi/VERSION` есть (Vivaldi родной, не Flatpak); `omarchy-cmd-default-browser` → `com.vivaldi.Vivaldi.desktop`.
 - `pactl info | grep "Server Name"` — PipeWire отвечает: если звука нет, значит, удаление Superwhisper унесло `pipewire-pulse`, а `setup.sh` должен был его вернуть.
 - `fc-list | grep -i "Fira Code"` — есть Retina; `ghostty +validate-config` проходит.
 - Клавиши руками проверяет пользователь: ты нажимать их не можешь. Попроси пройтись по таблице из README.

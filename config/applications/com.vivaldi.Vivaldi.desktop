@@ -6,11 +6,11 @@ Comment=Access the Internet
 Exec=vivaldi %U
 StartupNotify=true
 Terminal=false
-Icon=com.vivaldi.Vivaldi
+Icon=vivaldi
 Type=Application
 Categories=Network;WebBrowser;
 MimeType=application/pdf;application/rdf+xml;application/rss+xml;application/xhtml+xml;application/xhtml_xml;application/xml;image/gif;image/jpeg;image/png;image/webp;text/html;text/xml;x-scheme-handler/http;x-scheme-handler/https;
-StartupWMClass=Vivaldi-flatpak
+StartupWMClass=vivaldi-stable
 Actions=new-window;new-private-window;
 
 [Desktop Action new-window]

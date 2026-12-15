@@ -1,0 +1,39 @@
+#!/bin/bash
+# vivaldi-install: put the latest Vivaldi (the official .deb for this CPU, unpacked)
+# in ~/.local/share/vivaldi. The 'vivaldi' command is config/bin/vivaldi. Run again
+# to update. A native build, not Flathub: Flatpak's Mesa can't drive the Asahi GPU
+# (Omarchy's mesa-aurora), so the Flatpak drew every page on the CPU.
+set -euo pipefail
+case $(uname -m) in
+  aarch64) arch=arm64 ;;
+  x86_64) arch=amd64 ;;
+  *) echo "vivaldi-install: unsupported $(uname -m)" >&2; exit 1 ;;
+esac
+repo=https://repo.vivaldi.com/stable/deb
+entry=$(curl -fsSL "$repo/dists/stable/main/binary-$arch/Packages" |
+  awk '/^Package: vivaldi-stable$/{p=1} p&&/^(Version|Filename|SHA256):/{print $2} p&&/^$/{exit}')
+{ read -r version; read -r filename; read -r sha; } <<<"$entry"
+[[ -n ${sha:-} ]] || { echo "vivaldi-install: no vivaldi-stable in the $arch repo" >&2; exit 1; }
+dest=$HOME/.local/share/vivaldi
+if [[ -f $dest/VERSION && $(<"$dest/VERSION") == "$version" ]]; then
+  echo "Vivaldi $version is already installed"
+  exit 0
+fi
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+echo "Downloading Vivaldi $version"
+curl -fL --progress-bar -o "$tmp/vivaldi.deb" "$repo/$filename"
+echo "$sha  $tmp/vivaldi.deb" | sha256sum -c --quiet
+mkdir "$tmp/x"
+bsdtar -xOf "$tmp/vivaldi.deb" 'data.tar*' | bsdtar -xf - -C "$tmp/x" ./opt/vivaldi
+rm -rf "$dest"
+mv "$tmp/x/opt/vivaldi" "$dest"
+echo "$version" >"$dest/VERSION"
+
+for size in 16 24 32 48 64 128 256; do
+  if [[ -f $dest/product_logo_$size.png ]]; then
+    mkdir -p "$HOME/.local/share/icons/hicolor/${size}x${size}/apps"
+    cp "$dest/product_logo_$size.png" "$HOME/.local/share/icons/hicolor/${size}x${size}/apps/vivaldi.png"
+  fi
+done
+echo "Vivaldi $version installed"
