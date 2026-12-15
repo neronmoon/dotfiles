@@ -34,6 +34,9 @@ hl.gesture({ fingers = 4, direction = "up", action = "special", workspace_name =
 -- Scrolling from the Mac trackpad felt faster than on macOS itself. macOS already
 -- applies its own speed and momentum, so slow the guest down by a quarter:
 -- the pinch touchpad from Omarchy's touchpad default of 0.4, the tablet's wheel from 1.0.
+-- Cursor on the Mac trackpad a little slower (libinput speed, -1..1; default 0).
+hl.device({ name = "apple-spi-trackpad", sensitivity = -0.15 })
+
 hl.device({ name = "qemu-virtio-pinch-touchpad", scroll_factor = 0.3 })
 hl.device({ name = "qemu-virtio-tablet", scroll_factor = 0.75 })
 
