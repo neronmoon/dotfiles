@@ -51,9 +51,3 @@ hl.on("window.open", function(window)
   end
 end)
 
--- X11 apps (here only Wine: Battle.net and WoW) get the logical screen size
--- (1728x1117 on this panel) and Hyprland scales them up. WoW then renders and
--- presents a quarter of the pixels of the native 3456x2234 and is stretched
--- to the screen: the cheapest way to raise its FPS on the Asahi GPU. Wine's
--- DPI is 96 for this (prefix LogPixels), otherwise its UIs come out doubled.
-hl.config({ xwayland = { force_zero_scaling = false } })
