@@ -24,7 +24,7 @@
 | Алиасы, история, авто-venv | `config/bash/mac.sh` |
 | Prompt (копия маковского) | `config/starship.toml` (стандартный Omarchy — `starship.toml.omarchy`) |
 | Рамки 1 px у всех панелей оболочки (уведомления, меню, лаунчер, попапы, экран блокировки) поверх любой темы | `config/omarchy/shell.toml` (правки с мака подхватываются после `omarchy restart shell`) |
-| Плотная оболочка: отступы и промежутки примерно на треть меньше — в баре, меню, лаунчере, попапах (отдельной настройки только для бара у Omarchy нет) | `[spacing] scale = 0.65` в `config/omarchy/shell.toml` |
+| Плотная оболочка: отступы и промежутки на пятую часть меньше — в баре, меню, лаунчере, попапах (отдельной настройки только для бара у Omarchy нет). Меньше 0.8 нельзя: этот же коэффициент задаёт ширину попапов, и в панели сети текст налезает друг на друга | `[spacing] scale = 0.8` в `config/omarchy/shell.toml` |
 | Календарь по клику на часы: просторнее остальной оболочки (не сжимается вместе с `[spacing] scale`), неделя с понедельника; выходные, номера недель и дни соседних месяцев блеклые | `config/omarchy/plugins/neronmoon.clock/Panel.qml` |
 | Кнопки окон слева, как на маке: закрыть (красная), свернуть (жёлтая), развернуть (зелёная), потом плитка Omarchy | `config/hypr/mac-titlebar.lua` (подключён в `config/hypr/hyprland.lua`) |
 | Кружка «не засыпать» в панели (справа от стрелки): клик — не гасить экран, не блокировать, не уходить в сон/гибернацию; зелёная — включено. Состояние общее с `omarchy toggle idle` | плагин `config/omarchy/plugins/neronmoon.stay-awake`, запрет сна — `config/systemd/user/stay-awake-inhibit.service` |
@@ -41,6 +41,7 @@
 | Telegram в цветах маковского: светлая колонка папок с тёмными значками, серый фон чата, синие исходящие с белым текстом. Применяется в самом Telegram: отправить файл в «Избранное», кликнуть по нему, «Применить» | `config/telegram/mac.tdesktop-theme` (исходник в `config/telegram/mac/`) |
 | Шрифт везде на ступень мельче (`omarchy display text size 11` вместо 12): оболочка Omarchy, GTK-приложения (`text-scaling-factor` 0.9091), Ghostty 9 pt, foot/Alacritty/Kitty 8 pt | `config/omarchy/shell.toml`, `setup.sh`, конфиги терминалов |
 | qBittorrent и AWS CLI v2 из репозитория | `setup.sh` |
+| Часовой пояс — Нячанг, Вьетнам (`Asia/Ho_Chi_Minh`, UTC+7) | `setup.sh` |
 | `htop` открывает `btop` | `config/bash/mac.sh` |
 | Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
 | Option+T — Time (как Option+E для Telegram): `webapp-toggle Time` берёт адрес из `~/.config/omarchy-private/webapps` | `config/hypr/app-toggle.lua`, `config/bin/webapp-toggle` |
