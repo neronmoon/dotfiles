@@ -1,6 +1,6 @@
 diff -ru a/Service.qml b/Service.qml
---- a/Service.qml	2026-12-11 08:05:58.000000000 +0700
-+++ b/Service.qml	2026-12-11 11:49:00.665339552 +0700
+--- a/Service.qml	2026-12-10 06:13:38.000000000 +0700
++++ b/Service.qml	2026-12-15 17:51:22.627561092 +0700
 @@ -795,6 +795,9 @@
    // handler that dismissed it would destroy that delegate mid-call.
    property var leaving: ({})
@@ -11,7 +11,63 @@ diff -ru a/Service.qml b/Service.qml
    function closeToast(key, reason, instant) { closeToasts([key], reason, instant) }
  
    // One move, or one jump, for the lot, however many cards leave together.
-@@ -1642,7 +1645,29 @@
+@@ -1034,6 +1037,32 @@
+   property double raiseUntil: 0
+   property var raiseFor: null
+ 
++  // Many senders answer the default action without raising anything at all
++  // (Telegram, browsers): then the click still takes you to the app. If no
++  // window of the sender's has come forward shortly after, focus the one you
++  // were in most recently, or, failing that, any window of the app by name.
++  property var fallbackFor: null
++  Timer {
++    id: raiseFallback
++    interval: 700
++    onTriggered: service.raiseFallbackNow()
++  }
++
++  function raiseFallbackNow() {
++    var want = fallbackFor
++    fallbackFor = null
++    // Superseded by a newer click, or the sender's window was raised already.
++    if (!want || raiseFor !== want || raiseUntil === 0) return
++    raiseUntil = 0
++    var own = windowsForSource(want.source).concat(windowsForSource(want.app))
++    if (want.pid) own = own.concat(openWindows().filter(function(w) { return w.pid === want.pid }))
++    for (var i = 0; i < own.length; i++)
++      if (own[i].focusOrder === 0) return   // the sender raised it without going urgent
++    var win = mostRecent(own)
++    if (win) focusWindow(win)
++    else if (want.app) Util.execArgv(["omarchy-hyprland-focus-app", want.app])
++  }
++
+   function raiseUrgent(address) {
+     if (Date.now() > raiseUntil || !raiseFor) return
+     var want = "0x" + address
+@@ -1171,8 +1200,9 @@
+       if (lower === slug) { found.push(windows[i]); continue }
+       var dotted = "." + lower.replace(/[^a-z0-9]+/g, ".")
+       if (tail && dotted.slice(-tail.length) === tail) { found.push(windows[i]); continue }
+-      if (lower.indexOf("chrome-") !== 0) continue
+-      var labels = lower.substring(7).split("__")[0].split(".")
++      var webapp = /^(chrome|vivaldi)-/.exec(lower)
++      if (!webapp) continue
++      var labels = lower.substring(webapp[0].length).split("__")[0].split(".")
+       for (var l = 0; l < labels.length; l++)
+         if (labels[l] === slug) { found.push(windows[i]); break }
+     }
+@@ -1203,6 +1233,10 @@
+     }
+ 
+     var handled = invokeSenderAction(key, "default")
++    if (handled) {
++      fallbackFor = raiseFor
++      raiseFallback.restart()
++    }
+     if (!handled && row) {
+       // Source first, link last: a Slack message quoting a link is still a
+       // Slack notification, and that link is clickable in its text.
+@@ -1642,7 +1676,29 @@
        anchors { top: true; bottom: true; right: true }
        implicitWidth: clipper.width + Style.space(10)
  
@@ -42,7 +98,7 @@ diff -ru a/Service.qml b/Service.qml
  
        Item {
          focus: surface.takesKeyboard
-@@ -1680,6 +1705,28 @@
+@@ -1680,6 +1736,28 @@
              hoverEnabled: true
              acceptedButtons: Qt.NoButton
              propagateComposedEvents: true
@@ -71,7 +127,7 @@ diff -ru a/Service.qml b/Service.qml
              cursorShape: containsMouse && !service.keyboardMode && service.hoverKey !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
  
              // The cards cannot see hover under this region, so they are told.
-@@ -1797,6 +1844,7 @@
+@@ -1797,6 +1875,7 @@
                onExpired: service.closeToast(model.key, "expired")
                onActivated: { service.stopKeyboard(); service.activate(model.key) }
                onDismissed: { service.stopKeyboard(); service.closeToast(model.key, "dismissed") }
@@ -80,8 +136,8 @@ diff -ru a/Service.qml b/Service.qml
            }
          }
 diff -ru a/Toast.qml b/Toast.qml
---- a/Toast.qml	2026-12-11 08:05:58.000000000 +0700
-+++ b/Toast.qml	2026-12-11 11:47:45.000000000 +0700
+--- a/Toast.qml	2026-12-10 06:13:38.000000000 +0700
++++ b/Toast.qml	2026-12-15 14:43:39.803604976 +0700
 @@ -67,6 +67,79 @@
    signal expired()
    signal activated()
