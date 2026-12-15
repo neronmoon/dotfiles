@@ -36,7 +36,38 @@ hl.gesture({ fingers = 4, direction = "up", action = "special", workspace_name =
 -- the pinch touchpad from Omarchy's touchpad default of 0.4, the tablet's wheel from 1.0.
 -- Cursor speed on the Mac trackpad (libinput speed, -1..1; default 0). Scrolling
 -- doesn't follow it: its speed is scroll_factor above.
-hl.device({ name = "apple-spi-trackpad", sensitivity = 0.05 })
+local TRACKPAD = { name = "apple-spi-trackpad", sensitivity = 0.05 }
+hl.device(TRACKPAD)
+
+-- Trackpad off while typing: any key that isn't part of a shortcut turns the
+-- trackpad off until no key has been pressed for TYPING_PAUSE ms. libinput's own
+-- disable-while-typing lets go after 0.2-0.5 s, too soon for a palm.
+-- Keys held with Ctrl (Cmd), Super (Ctrl) or Alt (Option) are shortcuts and leave it on.
+local TYPING_PAUSE = 700
+local MODIFIERS = { [29] = true, [97] = true, [125] = true, [126] = true, [56] = true, [100] = true }
+local NEUTRAL = { [42] = true, [54] = true, [58] = true } -- Shift, Caps Lock: not typing by themselves
+local held, typing, generation = {}, false, 0
+
+local function trackpad(enabled)
+  if typing == not enabled then return end
+  typing = not enabled
+  _G.trackpad_off_for_typing = typing
+  hl.device({ name = TRACKPAD.name, sensitivity = TRACKPAD.sensitivity, enabled = enabled })
+end
+
+hl.on("input.keyboard.key", function(code, _, state)
+  if MODIFIERS[code] then
+    held[code] = state ~= 0 or nil
+    return
+  end
+  if state == 0 or NEUTRAL[code] or next(held) then return end
+  generation = generation + 1
+  local mine = generation
+  trackpad(false)
+  hl.timer(function()
+    if mine == generation then trackpad(true) end
+  end, { type = "oneshot", timeout = TYPING_PAUSE })
+end)
 
 hl.device({ name = "qemu-virtio-pinch-touchpad", scroll_factor = 0.3 })
 hl.device({ name = "qemu-virtio-tablet", scroll_factor = 0.75 })
