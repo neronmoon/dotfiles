@@ -36,6 +36,8 @@ local function wrap_buttons(bars)
     for _, shape in ipairs(ORDER) do
       local b = pending[shape]
       if not SKIP[shape] then
+        -- Smaller dots to fit the thinner bar.
+        b.size = 14
         if COLORS[shape] then
           b.fg_color = COLORS[shape]
         end
@@ -45,6 +47,9 @@ local function wrap_buttons(bars)
     pending = {}
     -- After the buttons, as in macOS apps' toolbars: the app's icon and name, left-aligned.
     hl.config({ plugin = { hyprbars = {
+      -- Thinner than Omarchy's 30 px (keep TITLEBAR_HEIGHT in rectangle.lua in step).
+      bar_height = 24,
+      bar_button_padding = 6,
       bar_buttons_alignment = "left",
       bar_text_align = "left",
       bar_app_icon = true,

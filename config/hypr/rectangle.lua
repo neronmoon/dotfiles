@@ -1,4 +1,4 @@
-local TITLEBAR_HEIGHT = 30
+local TITLEBAR_HEIGHT = 24
 
 local function usable_area(monitor)
   local width = math.floor(monitor.width / monitor.scale)
