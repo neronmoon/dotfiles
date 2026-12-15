@@ -1,4 +1,4 @@
-// CPU load and network traffic, left of the notch. One small bash loop reads
+// CPU load, memory in use and network traffic, left of the notch. One small bash loop reads
 // /proc every 2 seconds and prints "cpu% rx-bytes/s tx-bytes/s mem-used-kB mem-total-kB".
 // Click opens a mini monitor: graphs of the last two minutes and the five apps using
 // the most CPU (config/bin/sysload-top, which runs only while it is open).
@@ -19,6 +19,7 @@ BarWidget {
   property real tx: 0
   property real memUsed: 0
   property real memTotal: 0
+  readonly property int memPercent: memTotal > 0 ? Math.round(100 * memUsed / memTotal) : 0
   // The last two minutes, one point per sample, kept even while the popup is closed.
   readonly property int historySize: 60
   property var cpuHistory: []
@@ -111,6 +112,21 @@ BarWidget {
         font.pixelSize: Style.font.icon
       }
       Slot { anchors.verticalCenter: parent.verticalCenter; text: root.cpu + "%"; widest: "100%" }
+    }
+
+    // Memory in use (MemTotal - MemAvailable), as a share of all of it.
+    Row {
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Style.space(4)
+      Text {
+        textFormat: Text.PlainText
+        anchors.verticalCenter: parent.verticalCenter
+        text: "\u{EFC5}"   // a RAM stick, unlike the CPU chip
+        color: root.fg
+        font.family: root.bar ? root.bar.fontFamily : Style.font.family
+        font.pixelSize: Style.font.icon
+      }
+      Slot { anchors.verticalCenter: parent.verticalCenter; text: root.memPercent + "%"; widest: "100%" }
     }
 
     // Upload over download, two small lines, like iStat Menus.
