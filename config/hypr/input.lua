@@ -50,6 +50,10 @@ function trackpad_dwt(on)
   hl.device({ name = TRACKPAD.name, sensitivity = TRACKPAD.sensitivity, disable_while_typing = on })
 end
 
+-- The cursor stays where it is when a window gets focus (a click in the dock, Cmd+Tab,
+-- the window overview), as on macOS; Hyprland would jump it into the window.
+hl.config({ cursor = { no_warps = true } })
+
 -- No middle-click paste of the last selected text, as on a Mac. A three-finger tap
 -- is a middle click, and with three-finger drag lifting the fingers often counts as
 -- one, so selected text kept landing in whatever was under the cursor.
