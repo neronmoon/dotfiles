@@ -1,18 +1,23 @@
 #!/bin/bash
-# screenshot-paste FILE: put the image on the clipboard and paste it into the active
-# window (a click on the neronmoon.screenshot thumbnail). Ghostty gets physical
-# Ctrl+V (SUPER+V here, which config/ghostty sends on as a raw ^V), so Claude Code
-# attaches the image from the clipboard; every other app gets its usual paste,
-# Cmd+V (CTRL+V here). Keys go by key code (55 = V) so the Russian layout works too.
+# screenshot-paste FILE: paste the shot into the active window (a click on the
+# neronmoon.screenshot thumbnail). Most apps get the image on the clipboard and their
+# usual paste, Cmd+V (CTRL+V here). Claude Code in Ghostty doesn't read images from
+# the Wayland clipboard, but it attaches an image whose path is pasted, so Ghostty
+# gets the path as text and the same Cmd+V (Ghostty's bracketed paste). Keys go by
+# key code (55 = V) so the Russian layout works too.
 set -euo pipefail
+log=${XDG_RUNTIME_DIR:-/tmp}/screenshot-paste.log
+exec 2>>"$log"
+echo "$(date +%T.%N) start $*" >>"$log"
 file=$1
 [[ -f $file ]] || exit 1
-wl-copy --type image/png <"$file"
-sleep 0.15
 class=$(hyprctl activewindow -j | jq -r '.class // empty')
-[[ -n $class ]] || exit 0
 case $class in
-  com.mitchellh.ghostty) mods=SUPER ;;
-  *) mods=CTRL ;;
+  com.mitchellh.ghostty) printf '%s' "$file" | wl-copy --type text/plain ;;
+  *) wl-copy --type image/png <"$file" ;;
 esac
+sleep 0.15
+[[ -n $class ]] || exit 0
+mods=CTRL
+echo "$(date +%T.%N) class=$class mods=$mods types=$(wl-paste --list-types | tr '\n' ' ')" >>"$log"
 hyprctl dispatch "hl.dsp.send_shortcut({ mods = \"$mods\", key = \"code:55\", window = \"activewindow\" })" >/dev/null
