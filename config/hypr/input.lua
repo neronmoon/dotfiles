@@ -36,7 +36,7 @@ hl.gesture({ fingers = 4, direction = "up", action = "special", workspace_name =
 -- the pinch touchpad from Omarchy's touchpad default of 0.4, the tablet's wheel from 1.0.
 -- Cursor speed on the Mac trackpad (libinput speed, -1..1; default 0). Scrolling
 -- doesn't follow it: its speed is scroll_factor above.
-hl.device({ name = "apple-spi-trackpad", sensitivity = 0.15 })
+hl.device({ name = "apple-spi-trackpad", sensitivity = 0.05 })
 
 hl.device({ name = "qemu-virtio-pinch-touchpad", scroll_factor = 0.3 })
 hl.device({ name = "qemu-virtio-tablet", scroll_factor = 0.75 })
