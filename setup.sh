@@ -125,7 +125,9 @@ mkdir -p "$HOME/.local/share/applications"
 for f in "$SRC"/applications/*.desktop; do
   ln -sfn "$f" "$HOME/.local/share/applications/$(basename "$f")"
 done
-env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser com.vivaldi.Vivaldi.desktop
+# vivaldi-stable.desktop: Omarchy opens web apps only in a browser whose entry it
+# recognises by name (vivaldi*, chromium*...), else in Chrome.
+env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser vivaldi-stable.desktop
 
 # Option alone must not open Vivaldi's menu: Option is the modifier of the app
 # keys (Option+E, Option+T...), and on Linux Vivaldi opens its menu on a bare
@@ -171,6 +173,9 @@ if [[ -r $HOME/.config/omarchy-private/webapps ]]; then
   while IFS='|' read -r name url icon; do
     [[ -z $name || $name == \#* ]] && continue
     [[ -f $HOME/.local/share/applications/$name.desktop ]] || omarchy-webapp-install "$name" "$url" "$icon"
+    # Web apps open in Vivaldi, whose app windows are vivaldi-<host>__-Default;
+    # Omarchy writes Chrome's class into the entry.
+    sed -i 's/^StartupWMClass=chrome-/StartupWMClass=vivaldi-/' "$HOME/.local/share/applications/$name.desktop"
   done <"$HOME/.config/omarchy-private/webapps"
 fi
 

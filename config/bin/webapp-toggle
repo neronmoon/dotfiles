@@ -1,7 +1,8 @@
 #!/bin/bash
 # webapp-toggle NAME: app-toggle for a private web app from
 # ~/.config/omarchy-private/webapps (Name|https://address|icon). The address
-# stays out of the public repo; the window class is chrome-<host>__-Default.
+# stays out of the public repo; the window class is vivaldi-<host>__-Default
+# (chrome-… if it was opened in Chrome).
 set -euo pipefail
 name=$1
 line=$(grep -m1 "^$name|" "$HOME/.config/omarchy-private/webapps") || {
@@ -11,4 +12,4 @@ line=$(grep -m1 "^$name|" "$HOME/.config/omarchy-private/webapps") || {
 url=$(cut -d'|' -f2 <<<"$line")
 host=${url#*://}
 host=${host%%/*}
-exec "$HOME/.local/bin/app-toggle" "chrome-${host//./\\.}__-Default" omarchy-launch-webapp "$url"
+exec "$HOME/.local/bin/app-toggle" "(chrome|vivaldi)-${host//./\\.}__-Default" omarchy-launch-webapp "$url"

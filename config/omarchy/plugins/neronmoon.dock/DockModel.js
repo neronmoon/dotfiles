@@ -103,7 +103,8 @@ function claimingEntryId(appId, entries) {
 function webAppEntryId(appId, entries) {
   var id = String(appId || "")
   var end = id.indexOf("__")
-  if (id.indexOf("chrome-") !== 0 || end <= "chrome-".length) return ""
+  var prefix = /^(chrome|vivaldi)-/.exec(id)
+  if (!prefix || end <= prefix[0].length) return ""
   var host = id.slice(0, end + 2)
   var list = entries || []
   for (var i = 0; i < list.length; i++) {

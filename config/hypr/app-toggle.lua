@@ -11,7 +11,7 @@ o.bind("ALT + T", "Toggle Time", os.getenv("HOME") .. "/.local/bin/webapp-toggle
 -- Cmd+T (Ctrl+T here) in a web app window opens a new tab in a full Chrome
 -- window. In Time it does nothing instead; every other window gets Ctrl+T as
 -- before. The window class comes from Time's address in the private webapps
--- file (chrome-<host>__-Default), so the address stays out of this repo.
+-- file (vivaldi-<host>__-Default: web apps open in Vivaldi), so the address stays out of this repo.
 local function webapp_class(name)
   local file = io.open(os.getenv("HOME") .. "/.config/omarchy-private/webapps", "r")
   if not file then return nil end
@@ -20,7 +20,7 @@ local function webapp_class(name)
     if app == name and url then
       file:close()
       local host = url:gsub("^%a+://", ""):gsub("/.*$", "")
-      return "chrome-" .. host .. "__-Default"
+      return "vivaldi-" .. host .. "__-Default"
     end
   end
   file:close()
@@ -38,7 +38,7 @@ if time_class then
     end, { timeout = 30, type = "oneshot" })
   end, { description = "New tab (Cmd+T), nothing in Time" })
 end
-o.bind("ALT + A", "Toggle browser", toggle .. "'vivaldi.*' omarchy-launch-browser")
+o.bind("ALT + A", "Toggle browser", toggle .. "'vivaldi-stable' omarchy-launch-browser")
 o.bind("ALT + D", "Toggle terminal", toggle .. "'foot|com.mitchellh.ghostty|Alacritty|kitty' omarchy-launch-terminal")
 -- The Mac sends Caps Lock as F13 (hidutil). XKB maps that key to XF86Tools, not F13, so bind it by keycode.
 o.bind("code:191", "Switch keyboard layout (Caps Lock via Mac)", "hyprctl switchxkblayout all next")
