@@ -1,4 +1,6 @@
 #!/bin/bash
 # Native Vivaldi from ~/.local/share/vivaldi (config/bin/vivaldi-install). Omarchy's
 # launcher runs only the first word of Exec=, so give it a plain command.
-exec "$HOME/.local/share/vivaldi/vivaldi" "$@"
+# FedCm off: no "Sign in to <site> with google.com" popups (Google One Tap through
+# the browser's own sign-in dialog).
+exec "$HOME/.local/share/vivaldi/vivaldi" --disable-features=FedCm "$@"
