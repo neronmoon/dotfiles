@@ -1,21 +1,38 @@
 -- WoW Forever (arm64 Wine, see setup.sh): Wine names the game window after its
--- exe. Mark it as a game (Omarchy's game rules: idle inhibit, touchpad while
--- typing) and make it truly fullscreen. Maximized it sits below the top bar
--- while the game still renders for the whole screen, so the picture is shifted.
--- The open rule alone is not enough: WoW maximizes its window itself right
--- after it maps (GxMaximize), so fullscreen it again once it has settled.
-local WOW = "^wow-arm64\\.exe$"
-o.window(WOW, { tag = "+game", fullscreen = true })
+-- exe. It is tagged as a game (Omarchy's game rules: idle inhibit, touchpad
+-- while typing).
+--
+-- Fullscreen only while it has focus. Maximized it sits below the top bar
+-- while the game still renders for the whole screen, so the picture is
+-- shifted; fullscreen fixes that but hides the bar and the dock. So it goes
+-- fullscreen when focused and back to a window (bar and dock visible) when
+-- something else is focused. WoW maximizes its window itself right after it
+-- maps (GxMaximize), so on open it is fullscreened again once it has settled.
+local CLASS = "wow-arm64.exe"
+o.window("^wow-arm64\\.exe$", { tag = "+game" })
+
+local function is_wow(w) return w ~= nil and w.class == CLASS end
+
+local function set_fullscreen(w, on)
+  if ((w.fullscreen or 0) == 2) == on then return end
+  hl.dispatch(hl.dsp.window.fullscreen({
+    window = "address:" .. w.address, mode = "fullscreen", action = on and "set" or "unset",
+  }))
+end
+
+local function sync(active)
+  for _, w in ipairs(hl.get_windows()) do
+    if is_wow(w) and w.address then
+      set_fullscreen(w, active ~= nil and active.address == w.address)
+    end
+  end
+end
+
+hl.on("window.active", sync)
 
 hl.on("window.open", function(window)
-  if not (window and window.class and window.class:match(WOW)) then return end
-  local address = window.address
-  if not address then return end
-  for _, delay in ipairs({ 1000, 4000 }) do
-    hl.timer(function()
-      local w = hl.get_window and hl.get_window("address:" .. address)
-      if not w or (w.fullscreen or 0) == 2 then return end
-      hl.dispatch(hl.dsp.window.fullscreen({ window = w, mode = "fullscreen" }))
-    end, { type = "oneshot", timeout = delay })
+  if not is_wow(window) then return end
+  for _, delay in ipairs({ 300, 1500, 4000 }) do
+    hl.timer(function() sync(hl.get_active_window()) end, { type = "oneshot", timeout = delay })
   end
 end)
