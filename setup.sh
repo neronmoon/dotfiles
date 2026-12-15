@@ -212,6 +212,9 @@ if ! $IS_VM; then
   systemctl --user daemon-reload
   systemctl --user enable --now battery-refresh.service || true
   sudo pacman -S --needed --noconfirm powertop
+  # On AC Omarchy picks "performance", which pins every core at full clock even idle
+  # (~28 W, SoC near 70°C). balanced scales the clock with the load.
+  omarchy powerprofiles set ac balanced || true
   kernel=$(uname -r)
   if [[ $(printf '%s\n' 7.3 "${kernel%%-*}" | sort -V | head -1) != 7.3 ]]; then
     echo "!! Kernel $kernel is older than 7.3: no apple-pmgr-misc, sleep on M1 Pro/Max drains the battery. Update the system." >&2
