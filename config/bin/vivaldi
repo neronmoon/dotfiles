@@ -1,4 +1,5 @@
 #!/bin/bash
 # Vivaldi comes from Flathub on ARM; Omarchy's launcher runs only the first word of Exec=,
 # so give it a plain command.
-exec flatpak run com.vivaldi.Vivaldi "$@"
+# Smooth scrolling animates touchpad scrolling too, so the page lags behind the fingers.
+exec flatpak run com.vivaldi.Vivaldi --disable-smooth-scrolling "$@"

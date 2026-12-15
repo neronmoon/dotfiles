@@ -41,6 +41,8 @@
 | Telegram в цветах маковского: светлая колонка папок с тёмными значками, серый фон чата, синие исходящие с белым текстом. Применяется в самом Telegram: отправить файл в «Избранное», кликнуть по нему, «Применить» | `config/telegram/mac.tdesktop-theme` (исходник в `config/telegram/mac/`) |
 | Шрифт везде на ступень мельче (`omarchy display text size 11` вместо 12): оболочка Omarchy, GTK-приложения (`text-scaling-factor` 0.9091), Ghostty 9 pt, foot/Alacritty/Kitty 8 pt | `config/omarchy/shell.toml`, `setup.sh`, конфиги терминалов |
 | qBittorrent и AWS CLI v2 из репозитория | `setup.sh` |
+| Каждое приложение помнит свою раскладку: ушёл из Telegram на русской, вернулся — снова русская; в терминале своя. Новое приложение берёт текущую. Помнится до перелогина | `config/hypr/layout-memory.lua` |
+| Vivaldi без плавной прокрутки (`--disable-smooth-scrolling`): страница идёт за пальцами без запаздывания | `config/bin/vivaldi` |
 | Часовой пояс — Нячанг, Вьетнам (`Asia/Ho_Chi_Minh`, UTC+7) | `setup.sh` |
 | `htop` открывает `btop` | `config/bash/mac.sh` |
 | Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
