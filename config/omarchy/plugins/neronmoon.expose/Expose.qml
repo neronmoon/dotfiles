@@ -62,7 +62,8 @@ Item {
     root.dismiss()
     if (!/^(0x)?[0-9a-fA-F]+$/.test(entry.address)) return
     var address = entry.address.indexOf("0x") === 0 ? entry.address : "0x" + entry.address
-    Hyprland.dispatch('hl.dsp.focus({ window = "address:' + address + '" })')
+    // Same as the Cmd+Tab switcher: focus, raise, and pull the app back if hidden.
+    Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/app-focus", address])
   }
 
   GlobalShortcut {
