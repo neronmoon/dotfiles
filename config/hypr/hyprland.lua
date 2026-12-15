@@ -31,6 +31,7 @@ require("hypr.layout-memory")
 require("hypr.bindings")
 require("hypr.looknfeel")
 require("hypr.window-memory")
+require("hypr.games")
 require("hypr.autostart")
 
 -- Toggle config flags dynamically.
