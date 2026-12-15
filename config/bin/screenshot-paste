@@ -6,9 +6,6 @@
 # gets the path as text and the same Cmd+V (Ghostty's bracketed paste). Keys go by
 # key code (55 = V) so the Russian layout works too.
 set -euo pipefail
-log=${XDG_RUNTIME_DIR:-/tmp}/screenshot-paste.log
-exec 2>>"$log"
-echo "$(date +%T.%N) start $*" >>"$log"
 # --at-cursor: paste into the window under the pointer (a drag that no app took),
 # focusing it first.
 if [[ ${1:-} == --at-cursor ]]; then
@@ -38,5 +35,4 @@ esac
 sleep 0.15
 [[ -n $class ]] || exit 0
 mods=CTRL
-echo "$(date +%T.%N) class=$class mods=$mods types=$(wl-paste --list-types | tr '\n' ' ')" >>"$log"
 hyprctl dispatch "hl.dsp.send_shortcut({ mods = \"$mods\", key = \"code:55\", window = \"activewindow\" })" >/dev/null
