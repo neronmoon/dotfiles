@@ -19,7 +19,6 @@ BarWidget {
   property real tx: 0
   property real memUsed: 0
   property real memTotal: 0
-  readonly property int memPercent: memTotal > 0 ? Math.round(100 * memUsed / memTotal) : 0
   // The last two minutes, one point per sample, kept even while the popup is closed.
   readonly property int historySize: 60
   property var cpuHistory: []
@@ -114,7 +113,7 @@ BarWidget {
       Slot { anchors.verticalCenter: parent.verticalCenter; text: root.cpu + "%"; widest: "100%" }
     }
 
-    // Memory in use (MemTotal - MemAvailable), as a share of all of it.
+    // Memory: used (MemTotal - MemAvailable) / free (MemAvailable), in GB.
     Row {
       anchors.verticalCenter: parent.verticalCenter
       spacing: Style.space(4)
@@ -126,7 +125,7 @@ BarWidget {
         font.family: root.bar ? root.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.icon
       }
-      Slot { anchors.verticalCenter: parent.verticalCenter; text: root.memPercent + "%"; widest: "100%" }
+      Slot { anchors.verticalCenter: parent.verticalCenter; text: root.gib(root.memUsed) + " / " + root.gib(root.memTotal - root.memUsed) + "G"; widest: "99.9 / 99.9G" }
     }
 
     // Upload over download, two small lines, like iStat Menus.
