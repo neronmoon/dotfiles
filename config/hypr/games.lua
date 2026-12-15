@@ -32,7 +32,17 @@ local function sync(active)
   end
 end
 
-hl.on("window.active", sync)
+-- Debounced: a focus that flickers away and back (a toggle that hides and
+-- shows windows, a popup) would resize the game twice in a row, and DXVK has
+-- crashed in such a quick swapchain resize. Act only on where focus settled.
+local pending = 0
+hl.on("window.active", function()
+  pending = pending + 1
+  local mine = pending
+  hl.timer(function()
+    if mine == pending then sync(hl.get_active_window()) end
+  end, { type = "oneshot", timeout = 400 })
+end)
 
 hl.on("window.open", function(window)
   if not is_wow(window) then return end
