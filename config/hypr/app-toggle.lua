@@ -9,7 +9,8 @@ o.bind("ALT + E", "Toggle Telegram", toggle .. "org.telegram.desktop flatpak run
 o.bind("ALT + T", "Toggle Time", os.getenv("HOME") .. "/.local/bin/webapp-toggle Time")
 o.bind("ALT + A", "Toggle browser", toggle .. "'vivaldi.*' omarchy-launch-browser")
 o.bind("ALT + D", "Toggle terminal", toggle .. "'foot|com.mitchellh.ghostty|Alacritty|kitty' omarchy-launch-terminal")
-o.bind("F13", "Switch keyboard layout (Caps Lock via Mac)", "hyprctl switchxkblayout all next")
+-- The Mac sends Caps Lock as F13 (hidutil). XKB maps that key to XF86Tools, not F13, so bind it by keycode.
+o.bind("code:191", "Switch keyboard layout (Caps Lock via Mac)", "hyprctl switchxkblayout all next")
 hl.unbind("SUPER + SHIFT + O")
 o.rebind("CTRL + SPACE", "Switch keyboard layout (Cmd+Space)", "hyprctl switchxkblayout all next")
 
