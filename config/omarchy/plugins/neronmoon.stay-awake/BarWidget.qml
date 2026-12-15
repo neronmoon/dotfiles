@@ -4,12 +4,12 @@ import Quickshell.Io
 import qs.Commons
 import qs.Ui
 
-// A coffee cup on the bar, always there, like Amphetamine on macOS. Click it
-// to keep the machine awake: Omarchy's own stay-awake turns off the screensaver,
-// screen off and lock, and stay-awake-inhibit.service holds a systemd inhibitor
-// against sleep, hibernation and the lid switch. Click again to allow idle.
+// "!!!" on the bar while the machine is kept awake, like the DnD moon.
+// Omarchy's own stay-awake turns off the screensaver, screen off and lock, and
+// stay-awake-inhibit.service holds a systemd inhibitor against sleep,
+// hibernation and the lid switch. Click the "!!!" to allow idle again.
 // The state is Omarchy's file (~/.local/state/omarchy/indicators/stay-awake),
-// so "omarchy toggle idle" and Omarchy's own indicator stay in step with the cup.
+// so "omarchy toggle idle" and Omarchy's own indicator stay in step with this widget.
 // (Plugins don't get Omarchy's idle service, so the file and the CLI are the API.)
 BarWidget {
   id: root
@@ -19,7 +19,7 @@ BarWidget {
   property bool awake: false
   property bool known: false
 
-  implicitWidth: button.implicitWidth
+  implicitWidth: root.awake ? button.implicitWidth : 0
   implicitHeight: button.implicitHeight
 
   function refresh() {
@@ -58,57 +58,21 @@ BarWidget {
     onExited: root.refresh()
   }
 
-  // Plain text button: "!!!" while the system must stay awake, "zzz" while it may
-  // sleep, at the size of the battery percentage (an icon slot squeezes three characters).
+  // Like the DnD moon: "!!!" on the bar only while the system must stay awake,
+  // nothing at all otherwise. Click it to allow sleep again. Turned on with
+  // "omarchy toggle idle" (or Omarchy's menu); the timers above keep running
+  // while hidden, so the inhibitor follows the state either way.
+  visible: root.awake
   WidgetButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: root.awake ? "!!!" : "zzz"
-    // Asleep, the three z's are drawn below as a staircase instead of the flat label.
-    labelVisible: root.awake
-    fixedWidth: root.awake || vertical ? -1 : Math.ceil(sleepy.width + scaledHorizontalMargin * 2)
-    active: root.awake
-    tooltipText: root.awake ? "Не засыпать: вкл. Клик — разрешить сон" : "Не засыпать: выкл. Клик — не гасить экран и не спать"
+    text: "!!!"
+    active: true
+    tooltipText: "Не засыпать: вкл. Клик — разрешить сон"
     onPressed: function(b) {
-      root.awake = !root.awake
+      root.awake = false
       if (!toggler.running) toggler.running = true
-    }
-
-    // "zzz" like a sleeping cartoon: each z higher than the one before,
-    // the first (leftmost, lowest) the biggest and each next one smaller.
-    Row {
-      id: sleepy
-      visible: !root.awake
-      anchors.centerIn: parent
-      scale: button.pressScale
-      spacing: fs * 0.04
-
-      readonly property real fs: button.fontSize
-      readonly property real rise: fs * 0.32   // each z sits this much above the last
-      readonly property var sizes: [1.0, 0.81, 0.62]
-
-      // The ink of a lowercase z is its x-height: the box runs from the lowest
-      // baseline to the top of whichever z reaches highest.
-      height: Math.max(fm.xHeight * sizes[0], rise * 2 + fm.xHeight * sizes[2])
-
-      FontMetrics { id: fm; font.family: button.fontFamily; font.pixelSize: sleepy.fs; font.bold: true }
-
-      Repeater {
-        model: 3
-        Text {
-          required property int index
-          textFormat: Text.PlainText
-          text: "z"
-          font.family: button.fontFamily
-          font.pixelSize: sleepy.fs * sleepy.sizes[index]
-          font.bold: true
-          color: button.foreground
-          renderType: Text.NativeRendering
-          // Row sets x; the baseline of z #index sits index*rise above the bottom.
-          y: sleepy.height - sleepy.rise * index - baselineOffset
-        }
-      }
     }
   }
 }
