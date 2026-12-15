@@ -34,12 +34,17 @@ local function xy(v)
   return v.x or v[1], v.y or v[2]
 end
 
--- An ordinary window on a normal workspace, floating and not fullscreen.
+-- An ordinary window, floating and not fullscreen, on a normal workspace or
+-- put away: hidden by app-toggle (Option+letter) or minimized to the dock keeps
+-- the spot it will come back to.
+local PUT_AWAY = { ["special:hidden"] = true, ["special:minimized"] = true }
 local function ordinary(window)
   if not window or not window.class or window.class == "" or not window.floating then return false end
   if (window.fullscreen or 0) ~= 0 or window.pinned then return false end
   local ws = window.workspace
-  return ws ~= nil and not ws.special and (ws.id or 0) >= 1
+  if not ws then return false end
+  if ws.special then return PUT_AWAY[ws.name] == true end
+  return (ws.id or 0) >= 1
 end
 
 local function same_class(class, except)
