@@ -78,6 +78,10 @@ sudo install -m 0644 "$ROOT/system/71-keyboard-uaccess.rules" /etc/udev/rules.d/
 sudo udevadm control --reload
 sudo udevadm trigger --subsystem-match=input --action=change
 
+# libinput quirk: a finger grazing the Mac trackpad doesn't stop the cursor
+# (system/local-overrides.quirks). Read when the session starts.
+sudo install -Dm0644 "$ROOT/system/local-overrides.quirks" /etc/libinput/local-overrides.quirks
+
 # Ghostty uses Rex's font, Fira Code Retina. Arch's ttf-fira-code is a variable font
 # without a separate Retina face, so install the static files kept in system/fonts.
 mkdir -p "$HOME/.local/share/fonts"

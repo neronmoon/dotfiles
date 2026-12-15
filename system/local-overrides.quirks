@@ -1,0 +1,10 @@
+# Apple laptop trackpad (SPI): a finger only counts as touching from touch size
+# 260 (and lets go under 220), not libinput's 150:130. A finger that merely grazes
+# the trackpad (~200, almost no pressure) no longer turns a one-finger cursor move
+# into a two-finger gesture. Measured on a MacBookPro18 (M1 Max): grazes peak at
+# ~200, fingers moving the cursor reach 350-950.
+[Apple Laptop Touchpad (SPI), graze rejection]
+MatchUdevType=touchpad
+MatchBus=spi
+MatchVendor=0x05AC
+AttrTouchSizeRange=260:220

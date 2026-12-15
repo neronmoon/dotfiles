@@ -47,6 +47,7 @@
 | Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
 | Option+T — Time (как Option+E для Telegram): `webapp-toggle Time` берёт адрес из `~/.config/omarchy-private/webapps` | `config/hypr/app-toggle.lua`, `config/bin/webapp-toggle` |
 | Трекпад как на маке: перетаскивание тремя пальцами (`drag_3fg`: тремя пальцами за заголовок двигаешь окно, выделяешь текст), естественная прокрутка, скорость прокрутки 0.25 вместо 0.4. Свайпы тремя пальцами вверх/вниз из-за этого убраны, консоль — свайп четырьмя пальцами вверх | `config/hypr/input.lua` |
+| Если второй палец слегка задел трекпад, курсор не останавливается: касание считается только с размера 260 (у libinput 150), задевание — около 200. Действует после перелогина | `system/local-overrides.quirks` → `/etc/libinput/`, `setup.sh` |
 | Курсор на трекпаде мака чуть медленнее (`sensitivity = -0.15` у `apple-spi-trackpad`) | `config/hypr/input.lua` |
 | Прокрутка трекпада в ВМ на четверть медленнее (мак её уже разогнал): `scroll_factor` у устройств `qemu-virtio-pinch-touchpad` и `qemu-virtio-tablet`; на родной установке этих устройств нет и строки ничего не делают | `config/hypr/input.lua` |
 | Cmd+T в Time ничего не делает (в веб-приложении Chrome он открывал бы новую вкладку в отдельном окне Chrome); в остальных окнах Cmd+T как обычно | `config/hypr/app-toggle.lua` (класс окна Time берётся из `~/.config/omarchy-private/webapps`) |
