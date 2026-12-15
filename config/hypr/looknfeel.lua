@@ -62,8 +62,30 @@ hl.on("config.reloaded", soft_shadow)
 -- })
 
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#animations
--- Animations stay on (Omarchy's defaults). To turn them off:
+-- Animations on, four times as fast as Omarchy's (speed is in tenths of a second, so
+-- every speed is divided by 4; the curves come from Omarchy's looknfeel.lua). To turn them off:
 -- hl.config({ animations = { enabled = false } })
+for _, a in ipairs({
+  { leaf = "global", speed = 8, bezier = "default" },
+  { leaf = "border", speed = 4.31, bezier = "easeOutQuint" },
+  { leaf = "windows", speed = 3.03, bezier = "easeOutQuint" },
+  { leaf = "windowsIn", speed = 3.28, bezier = "easeOutQuint", style = "popin 87%" },
+  { leaf = "windowsOut", speed = 1.19, bezier = "linear", style = "popin 87%" },
+  { leaf = "fadeIn", speed = 1.38, bezier = "almostLinear" },
+  { leaf = "fadeOut", speed = 1.17, bezier = "almostLinear" },
+  { leaf = "fade", speed = 2.42, bezier = "quick" },
+  { leaf = "layers", speed = 3.05, bezier = "easeOutQuint" },
+  { leaf = "layersIn", speed = 3.2, bezier = "easeOutQuint", style = "fade" },
+  { leaf = "layersOut", speed = 1.2, bezier = "linear", style = "fade" },
+  { leaf = "fadeLayersIn", speed = 1.43, bezier = "almostLinear" },
+  { leaf = "fadeLayersOut", speed = 1.11, bezier = "almostLinear" },
+  { leaf = "specialWorkspaceIn", speed = 3, bezier = "easeOutQuint", style = "slide top" },
+  { leaf = "specialWorkspaceOut", speed = 2, bezier = "easeOutQuint", style = "slide bottom" },
+}) do
+  a.enabled = true
+  a.speed = a.speed / 4
+  hl.animation(a)
+end
 
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#layout
 -- hl.config({
