@@ -21,6 +21,11 @@ if [[ ${1:-} == --at-cursor ]]; then
     | sort_by(.focusHistoryID) | .[0].address // empty')
   [[ -n $addr ]] || exit 0
   hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null
+  # Ghostty splits: its focus follows the mouse, so a 1 px nudge focuses the split
+  # under the pointer (the drop itself didn't move focus there).
+  hyprctl dispatch "hl.dsp.cursor.move({ x = $((cx + 1)), y = $cy })" >/dev/null
+  sleep 0.05
+  hyprctl dispatch "hl.dsp.cursor.move({ x = $cx, y = $cy })" >/dev/null
   sleep 0.1
 fi
 file=$1
