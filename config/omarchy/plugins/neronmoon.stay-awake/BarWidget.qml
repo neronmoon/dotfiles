@@ -65,11 +65,61 @@ BarWidget {
     anchors.fill: parent
     bar: root.bar
     text: root.awake ? "!!!" : "zzz"
+    // Asleep, the three z's are drawn below as a staircase instead of the flat label.
+    labelVisible: root.awake
+    fixedWidth: root.awake || vertical ? -1 : Math.ceil(sleepy.width + scaledHorizontalMargin * 2)
     active: root.awake
     tooltipText: root.awake ? "Не засыпать: вкл. Клик — разрешить сон" : "Не засыпать: выкл. Клик — не гасить экран и не спать"
     onPressed: function(b) {
       root.awake = !root.awake
       if (!toggler.running) toggler.running = true
+    }
+
+    // "zzz" like a sleeping cartoon: each z bigger and higher than the one before.
+    Item {
+      id: sleepy
+      visible: !root.awake
+      anchors.centerIn: parent
+      scale: button.pressScale
+
+      readonly property real fs: button.fontSize
+      readonly property real step: fs * 0.42   // horizontal step between z's
+      readonly property real rise: fs * 0.32   // each z sits this much above the last
+      readonly property real base: rise * 2 + z2.baselineOffset
+
+      width: z2.x + z2.implicitWidth
+      // The ink of a lowercase z is its x-height, so measure from the lowest
+      // baseline up to the top of the highest z.
+      height: rise * 2 + fm.xHeight * 1.0
+
+      FontMetrics { id: fm; font.family: button.fontFamily; font.pixelSize: sleepy.fs }
+
+      Repeater {
+        model: 3
+        Text {
+          required property int index
+          textFormat: Text.PlainText
+          text: "z"
+          font.family: button.fontFamily
+          font.pixelSize: sleepy.fs * (0.62 + 0.19 * index)
+          font.bold: true
+          color: button.foreground
+          renderType: Text.NativeRendering
+          x: sleepy.step * index * (1 + 0.15 * index)
+          // Baseline of z #index sits index*rise above the bottom of the box.
+          y: sleepy.height - sleepy.rise * index - baselineOffset
+        }
+      }
+      // Third z's geometry, for the box width.
+      Text {
+        id: z2
+        visible: false
+        text: "z"
+        font.family: button.fontFamily
+        font.pixelSize: sleepy.fs * 1.0
+        font.bold: true
+        x: sleepy.step * 2 * 1.3
+      }
     }
   }
 }
