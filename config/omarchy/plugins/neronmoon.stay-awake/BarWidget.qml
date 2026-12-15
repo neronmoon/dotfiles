@@ -75,24 +75,24 @@ BarWidget {
       if (!toggler.running) toggler.running = true
     }
 
-    // "zzz" like a sleeping cartoon: each z bigger and higher than the one before.
-    Item {
+    // "zzz" like a sleeping cartoon: each z higher than the one before,
+    // the first (leftmost, lowest) the biggest and each next one smaller.
+    Row {
       id: sleepy
       visible: !root.awake
       anchors.centerIn: parent
       scale: button.pressScale
+      spacing: fs * 0.04
 
       readonly property real fs: button.fontSize
-      readonly property real step: fs * 0.42   // horizontal step between z's
       readonly property real rise: fs * 0.32   // each z sits this much above the last
-      readonly property real base: rise * 2 + z2.baselineOffset
+      readonly property var sizes: [1.0, 0.81, 0.62]
 
-      width: z2.x + z2.implicitWidth
-      // The ink of a lowercase z is its x-height, so measure from the lowest
-      // baseline up to the top of the highest z.
-      height: rise * 2 + fm.xHeight * 1.0
+      // The ink of a lowercase z is its x-height: the box runs from the lowest
+      // baseline to the top of whichever z reaches highest.
+      height: Math.max(fm.xHeight * sizes[0], rise * 2 + fm.xHeight * sizes[2])
 
-      FontMetrics { id: fm; font.family: button.fontFamily; font.pixelSize: sleepy.fs }
+      FontMetrics { id: fm; font.family: button.fontFamily; font.pixelSize: sleepy.fs; font.bold: true }
 
       Repeater {
         model: 3
@@ -101,24 +101,13 @@ BarWidget {
           textFormat: Text.PlainText
           text: "z"
           font.family: button.fontFamily
-          font.pixelSize: sleepy.fs * (0.62 + 0.19 * index)
+          font.pixelSize: sleepy.fs * sleepy.sizes[index]
           font.bold: true
           color: button.foreground
           renderType: Text.NativeRendering
-          x: sleepy.step * index * (1 + 0.15 * index)
-          // Baseline of z #index sits index*rise above the bottom of the box.
+          // Row sets x; the baseline of z #index sits index*rise above the bottom.
           y: sleepy.height - sleepy.rise * index - baselineOffset
         }
-      }
-      // Third z's geometry, for the box width.
-      Text {
-        id: z2
-        visible: false
-        text: "z"
-        font.family: button.fontFamily
-        font.pixelSize: sleepy.fs * 1.0
-        font.bold: true
-        x: sleepy.step * 2 * 1.3
       }
     }
   }
