@@ -150,7 +150,7 @@ sudo pacman -S --needed --noconfirm qbittorrent aws-cli-v2 github-cli
 "$HOME/.local/bin/cursor-settings" || true
 
 # Beekeeper Studio: latest Linux ARM64 AppImage. Private repos need GH_TOKEN/GITHUB_TOKEN.
-"$HOME/.local/bin/beekeeper-studio-install" || echo "!! Beekeeper Studio skipped: the fork is private, run gh auth login and set GH_TOKEN=$(gh auth token)" >&2
+"$HOME/.local/bin/beekeeper-studio-install" || echo "!! Beekeeper Studio skipped: the fork is private, run gh auth login and setup.sh again" >&2
 
 # Private web apps (work messengers and the like): their addresses stay out of
 # this public repo, in ~/.config/omarchy-private/webapps, one per line:
