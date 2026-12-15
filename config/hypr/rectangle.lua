@@ -121,16 +121,8 @@ if hl.plugin and hl.plugin.hyprbars then
   hl.window_rule({ match = { class = "^(vivaldi-stable|Vivaldi-flatpak)$" }, ["hyprbars:no_bar"] = "csd" })
 end
 
--- Rectangle-style: app windows open maximized; dialogs keep their own size.
--- An app reopening where it was closed (window-memory.lua) is left there.
-hl.on("window.open", function(window)
-  hl.timer(function()
-    if _G.window_memory_restores and _G.window_memory_restores(window) then return end
-    if has_tag(window, "omarchy-mode-floated") then
-      place(window, 0, 1)
-    end
-  end, { type = "oneshot", timeout = 50 })
-end)
+-- New windows open at the size the app asks for, placed by Omarchy (not maximized);
+-- an app reopening where it was closed (window-memory.lua) is left there.
 
 local function send_once(mods, key)
   return function()
