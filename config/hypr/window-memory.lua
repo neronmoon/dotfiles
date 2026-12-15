@@ -111,7 +111,8 @@ local function rule_name(class)
 end
 
 local function escape(class)
-  return (class:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?|\\{}]", "\\%0"))
+  -- Only what is special outside a bracket: a hyphen stays as it is.
+  return (class:gsub("[%^%$%(%)%.%[%]%*%+%?|\\{}]", "\\%0"))
 end
 
 -- Declared through Omarchy's o.window the first time, which also lists the app
@@ -155,11 +156,27 @@ hl.on("window.open", function(window)
   disable_rule(class)
   -- A spot from another monitor layout may no longer fit: then let Omarchy place it.
   local g = saved[class]
-  if same_class(class, window.address) == 0 and not fits(window, g) then
+  if same_class(class, window.address) ~= 0 then return end
+  if not fits(window, g) then
     hl.timer(function()
       hl.dispatch(hl.dsp.window.center({ window = window }))
     end, { type = "oneshot", timeout = 100 })
+    return
   end
+  -- Some apps size their first window themselves (Vivaldi and other Chromium
+  -- browsers restore their own last size), and Hyprland then centers it. Put
+  -- such a window on its spot right after it opens.
+  local function settle()
+    local current = hl.get_window and hl.get_window("address:" .. window.address)
+    if not current or not ordinary(current) then return end
+    local x, y = xy(current.at)
+    local w, h = xy(current.size)
+    if math.abs(x - g.x) + math.abs(y - g.y) + math.abs(w - g.w) + math.abs(h - g.h) <= 4 then return end
+    hl.dispatch(hl.dsp.window.resize({ x = g.w, y = g.h, relative = false, window = current }))
+    hl.dispatch(hl.dsp.window.move({ x = g.x, y = g.y, relative = false, window = current }))
+  end
+  hl.timer(settle, { type = "oneshot", timeout = 80 })
+  hl.timer(settle, { type = "oneshot", timeout = 600 })
 end)
 
 hl.on("window.destroy", function(window)
