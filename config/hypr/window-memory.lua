@@ -13,7 +13,7 @@ local function load()
   if not file then return end
   for line in file:lines() do
     local class, x, y, w, h = line:match("^(.-)\t(-?%d+)\t(-?%d+)\t(%d+)\t(%d+)$")
-    if class then
+    if class and not class:lower():match("%.exe$") then
       saved[class] = { x = tonumber(x), y = tonumber(y), w = tonumber(w), h = tonumber(h) }
     end
   end
@@ -59,6 +59,9 @@ end
 -- or a second window does not take the main window's place.
 local function remember(window)
   if not ordinary(window) or same_class(window.class, window.address) > 0 then return false end
+  -- Wine windows (class "something.exe") size themselves; a remembered size
+  -- squeezes Battle.net's login page and keeps Wine's helper windows around.
+  if window.class:lower():match("%.exe$") then return false end
   local x, y = xy(window.at)
   local w, h = xy(window.size)
   if not (x and y and w and h) or w < 50 or h < 50 then return false end
@@ -166,8 +169,12 @@ hl.on("window.open", function(window)
   -- Some apps size their first window themselves (Vivaldi and other Chromium
   -- browsers restore their own last size), and Hyprland then centers it. Put
   -- such a window on its spot right after it opens.
+  -- The window may be gone (and its address cleared) before the timer fires,
+  -- as Wine's short-lived windows are: keep the address from the open event.
+  local address = window.address
+  if not address then return end
   local function settle()
-    local current = hl.get_window and hl.get_window("address:" .. window.address)
+    local current = hl.get_window and hl.get_window("address:" .. address)
     if not current or not ordinary(current) then return end
     local x, y = xy(current.at)
     local w, h = xy(current.size)
