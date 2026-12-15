@@ -158,6 +158,8 @@ omarchy plugin enable neronmoon.sysload >/dev/null 2>&1 || true
 
 # Everyday programs: torrents, the AWS CLI and the GitHub CLI.
 sudo pacman -S --needed --noconfirm qbittorrent aws-cli-v2 github-cli
+# Docker without sudo (Omarchy installs docker; takes effect at the next login).
+if getent group docker >/dev/null; then sudo usermod -aG docker "$USER"; fi
 
 # Time zone: Nha Trang, Vietnam (UTC+7).
 [[ $(timedatectl show -p Timezone --value) == Asia/Ho_Chi_Minh ]] || sudo timedatectl set-timezone Asia/Ho_Chi_Minh
