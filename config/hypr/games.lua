@@ -3,20 +3,24 @@
 -- while typing).
 --
 -- Fullscreen only while it has focus. Maximized it sits below the top bar
--- while the game still renders for the whole screen, so the picture is
--- shifted; fullscreen fixes that but hides the bar and the dock. So it goes
--- fullscreen when focused and back to a window (bar and dock visible) when
--- something else is focused. WoW maximizes its window itself right after it
+-- while the game still renders for the whole screen (GxMaximize sizes it to
+-- the monitor), so the picture is shifted; fullscreen fixes that but hides the
+-- bar and the dock. So it is fullscreen while focused and maximized (bar and
+-- dock visible, picture shifted, nobody plays it then) otherwise. Never a
+-- plain window: the game keeps rendering for the whole screen and only a
+-- corner of the picture fits. WoW maximizes its window itself right after it
 -- maps (GxMaximize), so on open it is fullscreened again once it has settled.
 local CLASS = "wow-arm64.exe"
 o.window("^wow-arm64\\.exe$", { tag = "+game" })
 
 local function is_wow(w) return w ~= nil and w.class == CLASS end
 
+-- Hyprland fullscreen modes: 1 maximized, 2 fullscreen.
 local function set_fullscreen(w, on)
-  if ((w.fullscreen or 0) == 2) == on then return end
+  local want = on and 2 or 1
+  if (w.fullscreen or 0) == want then return end
   hl.dispatch(hl.dsp.window.fullscreen({
-    window = "address:" .. w.address, mode = "fullscreen", action = on and "set" or "unset",
+    window = "address:" .. w.address, mode = on and "fullscreen" or "maximized", action = "set",
   }))
 end
 
