@@ -137,7 +137,7 @@ env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser vivaldi
 # keys (Option+E, Option+T...), and on Linux Vivaldi opens its menu on a bare
 # Alt press. Vivaldi rewrites Preferences on exit, so only while it is closed.
 vivaldi_prefs=$HOME/.config/vivaldi/Default/Preferences
-if [[ -f $vivaldi_prefs ]] && ! pgrep -f "$HOME/.local/share/vivaldi/vivaldi-bin" >/dev/null; then
+if [[ -f $vivaldi_prefs ]] && ! pgrep -x vivaldi-bin >/dev/null; then
   jq '.vivaldi.keyboard.shortcuts.alt_opens_menu = false' "$vivaldi_prefs" >"$vivaldi_prefs.tmp" && mv "$vivaldi_prefs.tmp" "$vivaldi_prefs"
 fi
 systemctl --user restart omarchy-browser-prewarm.service || true
