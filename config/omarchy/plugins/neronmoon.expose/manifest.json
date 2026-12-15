@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "neronmoon.expose",
+  "name": "Expose",
+  "version": "1.0.0",
+  "author": "neronmoon",
+  "description": "macOS-style Mission Control: four fingers up show every open window as a live thumbnail; click one to go to it",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Expose.qml"
+  }
+}

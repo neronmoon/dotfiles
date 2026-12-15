@@ -148,6 +148,7 @@ omarchy plugin enable neronmoon.spotlight >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.stay-awake >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.clock >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.screenshot >/dev/null 2>&1 || true
+omarchy plugin enable neronmoon.expose >/dev/null 2>&1 || true
 # Focused app's name and window title, left of the notch (bar layout is in omarchy/shell.json).
 omarchy plugin enable neronmoon.active-app >/dev/null 2>&1 || true
 omarchy plugin enable neronmoon.sysload >/dev/null 2>&1 || true

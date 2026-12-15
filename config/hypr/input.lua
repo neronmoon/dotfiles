@@ -25,11 +25,14 @@ hl.config({
   },
 })
 
--- Three-finger drag takes over three-finger swipes, so Omarchy's three-finger
--- up/down gestures are unset; the Quake console moves to a four-finger swipe up.
+-- The only trackpad gesture: four fingers up show every open window (Mission
+-- Control, plugin neronmoon.expose). Omarchy's others are off: three-finger swipes
+-- (three-finger drag takes them anyway), four-finger down (fullscreen); the
+-- left/right ones are unset in workspaces.lua.
 hl.gesture({ fingers = 3, direction = "up", action = "unset" })
 hl.gesture({ fingers = 3, direction = "down", action = "unset" })
-hl.gesture({ fingers = 4, direction = "up", action = "special", workspace_name = "qconsole" })
+hl.gesture({ fingers = 4, direction = "down", action = "unset" })
+hl.gesture({ fingers = 4, direction = "up", action = function() hl.dispatch(hl.dsp.global("neronmoon:expose.toggle")) end })
 
 -- Scrolling from the Mac trackpad felt faster than on macOS itself. macOS already
 -- applies its own speed and momentum, so slow the guest down by a quarter:
