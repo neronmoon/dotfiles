@@ -33,3 +33,8 @@ border-width = 1
 
 [image-picker]
 border-width = 1
+
+# Smaller text (Omarchy default 12px); set with `omarchy display text size 11`,
+# which also sets GTK text-scaling-factor (setup.sh) and the terminal font sizes.
+[font]
+base-size = 11

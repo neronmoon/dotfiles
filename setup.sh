@@ -198,6 +198,9 @@ if ! $IS_VM; then
 fi
 # No GTK/libadwaita animations: new Ghostty tabs appear at once instead of sliding in.
 gsettings set org.gnome.desktop.interface enable-animations false
+# Smaller text everywhere: 11px instead of 12 (shell.toml [font] base-size, terminals
+# in their configs); this is the GTK half, as omarchy display text size 11 sets it.
+gsettings set org.gnome.desktop.interface text-scaling-factor 0.9091
 # The account to sign in to (see README, "Vault"): ~/.config/neronmoon-spotlight/vault.json = {"email": "..."}
 
 hyprctl reload >/dev/null && hyprctl configerrors

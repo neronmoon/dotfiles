@@ -7,7 +7,7 @@ theme = dark:Merino Dark,light:Merino Light
 font-family = "Fira Code"
 font-style = Retina
 font-family = "JetBrainsMono Nerd Font"
-font-size = 10
+font-size = 9
 
 # Window
 # Window chrome takes the terminal's colors, so the tab bar (tabs.css) is light
