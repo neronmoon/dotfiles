@@ -56,6 +56,8 @@
   "system.appearanceSub": "Светлая ↔ тёмная тема",
   "system.dnd": "Не беспокоить",
   "system.dndSub": "Включить или выключить; пока включено, на баре луна",
+  "system.stayAwake": "Не засыпать",
+  "system.stayAwakeSub": "Включить или выключить; пока включено, на баре !!!",
   "system.reboot": "Перезагрузить",
   "system.rebootSub": "Закрыть приложения и перезагрузить компьютер",
   "system.shutdown": "Выключить",

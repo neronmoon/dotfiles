@@ -287,6 +287,15 @@ var SYSTEM_COMMANDS = [
                "не", "беспокоить", "фокус", "тишина", "уведомления", "без"]
   },
   {
+    id: "stay-awake",
+    title: "system.stayAwake",
+    subtitle: "system.stayAwakeSub",
+    glyph: "\u{F0F4}",
+    command: ["omarchy-toggle-idle", "toggle"],
+    keywords: ["stay", "awake", "caffeine", "amphetamine", "coffee", "sleep", "idle", "lock",
+               "не", "засыпать", "спать", "сон", "бодрствовать", "кофе", "блокировка", "экран"]
+  },
+  {
     id: "reboot",
     title: "system.reboot",
     subtitle: "system.rebootSub",

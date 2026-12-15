@@ -56,6 +56,8 @@
   "system.appearanceSub": "Switch between light and dark theme",
   "system.dnd": "Do Not Disturb",
   "system.dndSub": "Turn on or off; a moon on the bar while it is on",
+  "system.stayAwake": "Stay Awake",
+  "system.stayAwakeSub": "Turn on or off; !!! on the bar while it is on",
   "system.reboot": "Restart",
   "system.rebootSub": "Close apps and restart the computer",
   "system.shutdown": "Shut Down",
