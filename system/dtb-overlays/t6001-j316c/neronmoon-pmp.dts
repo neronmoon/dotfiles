@@ -1,0 +1,17 @@
+/*
+ * Power Management Processor (PMP) on, for M1 Max (t6001-j316c): the kernel's
+ * device tree ships it disabled. Applied by Omarchy's m1n1 overlay hook
+ * (/usr/lib/omarchy-mac/boot/dtb-overlays.sh) when update-m1n1 builds boot.bin;
+ * setup.sh compiles this and installs it. Once the kernel's own device tree
+ * enables the node, skip-if-compatible drops this overlay by itself.
+ */
+/dts-v1/;
+/plugin/;
+
+/ {
+	omarchy,skip-if-compatible = "apple,t6000-pmp-v2";
+};
+
+&{/soc/pmp@28e700000} {
+	status = "okay";
+};

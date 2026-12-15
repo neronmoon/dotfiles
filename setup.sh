@@ -215,6 +215,30 @@ if ! $IS_VM; then
   # On AC Omarchy picks "performance", which pins every core at full clock even idle
   # (~28 W, SoC near 70°C). balanced scales the clock with the load.
   omarchy powerprofiles set ac balanced || true
+  # Device tree overlays for m1n1 (system/dtb-overlays/<dtb prefix>/*.dts): the
+  # PMP power coprocessor on for M1 Max (sleep and idle power), which the kernel's
+  # device tree leaves disabled. Omarchy's update-m1n1 hook applies every .dtbo in
+  # /usr/lib/omarchy-mac-boot/dtb-overlays; m1n1/boot.bin.pre-pmp on the system
+  # ESP is the image from before, and update-m1n1 keeps boot.bin.old too.
+  sudo pacman -S --needed --noconfirm dtc
+  overlays_changed=false
+  for dts in "$ROOT"/system/dtb-overlays/*/*.dts; do
+    [[ -e $dts ]] || continue
+    dtbo=/usr/lib/omarchy-mac-boot/dtb-overlays/$(basename "$(dirname "$dts")")/$(basename "${dts%.dts}").dtbo
+    tmp=$(mktemp)
+    dtc -q -@ -I dts -O dtb -o "$tmp" "$dts"
+    if ! cmp -s "$tmp" "$dtbo"; then
+      sudo install -D -m 0644 "$tmp" "$dtbo"
+      overlays_changed=true
+    fi
+    rm -f "$tmp"
+  done
+  if $overlays_changed; then
+    sudo sh -c '. /usr/share/asahi-scripts/functions.sh; mount_sys_esp /run/.system-efi
+      [ -e /run/.system-efi/m1n1/boot.bin.pre-pmp ] || cp -p /run/.system-efi/m1n1/boot.bin /run/.system-efi/m1n1/boot.bin.pre-pmp
+      umount /run/.system-efi'
+    sudo update-m1n1
+  fi
   kernel=$(uname -r)
   if [[ $(printf '%s\n' 7.3 "${kernel%%-*}" | sort -V | head -1) != 7.3 ]]; then
     echo "!! Kernel $kernel is older than 7.3: no apple-pmgr-misc, sleep on M1 Pro/Max drains the battery. Update the system." >&2
