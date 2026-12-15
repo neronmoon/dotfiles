@@ -39,6 +39,11 @@ hl.gesture({ fingers = 4, direction = "up", action = "special", workspace_name =
 local TRACKPAD = { name = "apple-spi-trackpad", sensitivity = 0.05 }
 hl.device(TRACKPAD)
 
+-- A three-finger tap is a middle click, which pastes the last selected text. With
+-- three-finger drag, lifting the fingers often counts as such a tap, so a dragged
+-- screenshot dropped the old selection instead. Ignored on the trackpad only.
+hl.bind("mouse:274", function() end, { device = { inclusive = true, list = { TRACKPAD.name } } })
+
 hl.device({ name = "qemu-virtio-pinch-touchpad", scroll_factor = 0.3 })
 hl.device({ name = "qemu-virtio-tablet", scroll_factor = 0.75 })
 

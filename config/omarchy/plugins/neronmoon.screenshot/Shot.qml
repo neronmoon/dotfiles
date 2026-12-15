@@ -10,7 +10,8 @@ import qs.Commons
 // (the portal path, so Flatpak apps like Telegram can read it); leave it and it slides
 // away after a few seconds, the file stays in /tmp/screenshots. Swipe it right (mouse or
 // two fingers) to throw the shot away: the file is deleted. Hover keeps it; a click
-// opens the shot in omasnap's editor.
+// pastes the shot into the active window (config/bin/screenshot-paste), a right
+// click opens it in omasnap's editor.
 Item {
   id: root
 
@@ -179,7 +180,8 @@ Item {
 
       // Press and move: a mostly rightward move is a swipe (the card follows and,
       // past a third of its width, flies off and the shot is deleted); any other
-      // move starts dragging the file into an app. A plain click opens the editor.
+      // move starts dragging the file into an app. A click pastes it into the active
+      // window, a right click opens the editor.
       MouseArea {
         id: dragArea
         anchors.fill: parent
@@ -229,10 +231,16 @@ Item {
           // Resting fingers send nothing: only the lift (ScrollEnd) decides.
           card.track(card.swipeOffset + d * 2.5)
         }
-        onClicked: {
+        // Click: paste the shot into the active window (config/bin/screenshot-paste).
+        // Right click: open it in omasnap's editor.
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: function(mouse) {
           if (gesture !== "") return
           root.dismiss()
-          Quickshell.execDetached(["omasnap", "--file", root.file])
+          if (mouse.button === Qt.RightButton)
+            Quickshell.execDetached(["omasnap", "--file", root.file])
+          else
+            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/screenshot-paste", root.file])
         }
       }
 

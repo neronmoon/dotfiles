@@ -1,0 +1,18 @@
+#!/bin/bash
+# screenshot-paste FILE: put the image on the clipboard and paste it into the active
+# window (a click on the neronmoon.screenshot thumbnail). Ghostty gets physical
+# Ctrl+V (SUPER+V here, which config/ghostty sends on as a raw ^V), so Claude Code
+# attaches the image from the clipboard; every other app gets its usual paste,
+# Cmd+V (CTRL+V here). Keys go by key code (55 = V) so the Russian layout works too.
+set -euo pipefail
+file=$1
+[[ -f $file ]] || exit 1
+wl-copy --type image/png <"$file"
+sleep 0.15
+class=$(hyprctl activewindow -j | jq -r '.class // empty')
+[[ -n $class ]] || exit 0
+case $class in
+  com.mitchellh.ghostty) mods=SUPER ;;
+  *) mods=CTRL ;;
+esac
+hyprctl dispatch "hl.dsp.send_shortcut({ mods = \"$mods\", key = \"code:55\", window = \"activewindow\" })" >/dev/null
