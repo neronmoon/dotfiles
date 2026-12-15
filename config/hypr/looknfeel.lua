@@ -62,12 +62,8 @@ hl.on("config.reloaded", soft_shadow)
 -- })
 
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#animations
--- No animations: windows appear, move and close at once (no zoom-in as an app opens).
-hl.config({
-  animations = {
-    enabled = false,
-  },
-})
+-- Animations stay on (Omarchy's defaults). To turn them off:
+-- hl.config({ animations = { enabled = false } })
 
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#layout
 -- hl.config({

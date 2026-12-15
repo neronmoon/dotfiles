@@ -44,11 +44,12 @@
 | `htop` открывает `btop` | `config/bash/mac.sh` |
 | Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
 | Option+T — Time (как Option+E для Telegram): `webapp-toggle Time` берёт адрес из `~/.config/omarchy-private/webapps` | `config/hypr/app-toggle.lua`, `config/bin/webapp-toggle` |
+| Трекпад как на маке: перетаскивание тремя пальцами (`drag_3fg`: тремя пальцами за заголовок двигаешь окно, выделяешь текст), естественная прокрутка, скорость прокрутки 0.25 вместо 0.4. Свайпы тремя пальцами вверх/вниз из-за этого убраны, консоль — свайп четырьмя пальцами вверх | `config/hypr/input.lua` |
 | Прокрутка трекпада в ВМ на четверть медленнее (мак её уже разогнал): `scroll_factor` у устройств `qemu-virtio-pinch-touchpad` и `qemu-virtio-tablet`; на родной установке этих устройств нет и строки ничего не делают | `config/hypr/input.lua` |
 | Cmd+T в Time ничего не делает (в веб-приложении Chrome он открывал бы новую вкладку в отдельном окне Chrome); в остальных окнах Cmd+T как обычно | `config/hypr/app-toggle.lua` (класс окна Time берётся из `~/.config/omarchy-private/webapps`) |
 | Док выезжает, если довести курсор до нижнего края в любом месте, а не только под иконками (полоса 12 px вдоль всего края). Копия стандартного дока Omarchy: обновления дока в неё сами не приходят | плагин `config/omarchy/plugins/neronmoon.dock` (`edgeStrip` в `DockWindow.qml`), `omarchy.dock` выключен в `config/omarchy/shell.json` |
 | Приложения открываются там, где их закрыли, и сразу нужного размера: место и размер окна запоминаются по приложению (при закрытии и раз в 3 с) и задаются правилом окна до первого кадра. Только первое окно приложения, второе и диалоги открываются как обычно. Запоминаются и окна, спрятанные через Option+буква или свёрнутые в док. Приложение, которое ещё ни разу не закрывали, открывается развёрнутым, как раньше | `config/hypr/window-memory.lua` (подключён в `config/hypr/hyprland.lua`), исключение в `config/hypr/rectangle.lua`, состояние в `~/.local/state/hypr-window-geometry` |
-| Анимации Hyprland выключены: окна появляются, двигаются и закрываются сразу | `config/hypr/looknfeel.lua` |
+| Анимации Hyprland включены (стандартные Omarchy) | `config/hypr/looknfeel.lua` |
 | «Не беспокоить» из спотлайта («dnd», «не беспокоить»); пока включено, на баре перед часами луна, клик по ней выключает. Колокольчик убран из индикаторов Omarchy | `config/omarchy/plugins/neronmoon.dnd`, `SYSTEM_COMMANDS` в `SpotlightModel.js` |
 | Перезагрузка и выключение из спотлайта («reboot», «перезагрузка», «shutdown», «выключить»): закрывает приложения и перезагружает или выключает ВМ через `omarchy-system` | `SYSTEM_COMMANDS` в `config/omarchy/plugins/neronmoon.spotlight/SpotlightModel.js` |
 | Alt (Option) сам по себе не открывает меню Vivaldi (`vivaldi.keyboard.shortcuts.alt_opens_menu = false`; на Linux по умолчанию открывает) | `setup.sh` |
@@ -124,6 +125,7 @@
 - **приложения**: поиск Omarchy по ярлыкам, Enter запускает;
 - **калькулятор**: `2+2*3`, `12,5/4`, Enter копирует результат;
 - **валюты**: `100 usd`, `100$ в руб`, `5 000 rub to vnd`, `€20`. Без второй валюты показывает RUB/USD/EUR/VND. Курсы с open.er-api.com, обновляются раз в час при открытии. Enter копирует сумму;
+- при открытии раскладка переключается на английскую, при закрытии возвращается прежняя;
 - окно можно таскать мышкой за любое пустое место; положение хранится в `~/.local/state/neronmoon-spotlight.json`.
 
 ### Vault (Option+P, или «vault» в поиске)

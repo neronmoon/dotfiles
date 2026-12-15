@@ -12,8 +12,24 @@ hl.config({
     kb_layout = "us,ru",
     kb_variant = ",mac",
     kb_options = (vm and "omarchy:shift_caps_compose" or "grp:caps_toggle") .. ",ctrl:swap_lwin_lctl,ctrl:swap_rwin_rctl",
+    touchpad = {
+      -- macOS-style three-finger drag: three fingers on the trackpad hold the
+      -- left button, so sliding them over a titlebar moves the window
+      -- (and selects text, moves files, etc. elsewhere).
+      drag_3fg = 1,
+      -- Natural (macOS-style) scrolling: content follows the fingers.
+      natural_scroll = true,
+      -- Slower scrolling (Omarchy's default is 0.4).
+      scroll_factor = 0.25,
+    },
   },
 })
+
+-- Three-finger drag takes over three-finger swipes, so Omarchy's three-finger
+-- up/down gestures are unset; the Quake console moves to a four-finger swipe up.
+hl.gesture({ fingers = 3, direction = "up", action = "unset" })
+hl.gesture({ fingers = 3, direction = "down", action = "unset" })
+hl.gesture({ fingers = 4, direction = "up", action = "special", workspace_name = "qconsole" })
 
 -- Scrolling from the Mac trackpad felt faster than on macOS itself. macOS already
 -- applies its own speed and momentum, so slow the guest down by a quarter:

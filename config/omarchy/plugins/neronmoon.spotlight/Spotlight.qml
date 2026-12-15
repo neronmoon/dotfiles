@@ -80,6 +80,7 @@ Item {
   }
 
   function show(mode) {
+    if (!root.opened) root.toEnglish()
     if (Date.now() - root.ratesAt > 3600 * 1000 && !ratesProcess.running) ratesProcess.running = true
     if (!bindingsProcess.running) bindingsProcess.running = true
     root.loadVpn()
@@ -100,6 +101,7 @@ Item {
   }
 
   function close() {
+    if (root.opened) root.restoreLayout()
     root.opened = false
     root.baseItem = null
     fPassword.text = ""
@@ -743,6 +745,28 @@ Item {
     name: "spotlight.vault"
     description: "Spotlight: search the Bitwarden vault"
     onPressed: root.toggleVault()
+  }
+
+  // Typing here starts in English: on open the layout goes to the first one (us),
+  // and on close it goes back to the one that was on before.
+  property int prevLayout: -1
+  function toEnglish() {
+    root.prevLayout = -1
+    if (!layoutProcess.running) layoutProcess.running = true
+  }
+  function restoreLayout() {
+    if (root.prevLayout > 0) Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", String(root.prevLayout)])
+    root.prevLayout = -1
+  }
+  Process {
+    id: layoutProcess
+    command: ["sh", "-c", "i=$(hyprctl devices -j | jq '[.keyboards[] | select(.main)][0].active_layout_index // 0'); echo \"$i\"; [ \"$i\" = 0 ] || hyprctl switchxkblayout all 0 >/dev/null"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var i = parseInt(text, 10)
+        if (root.opened && i > 0) root.prevLayout = i
+      }
+    }
   }
 
   // Omarchy's keybindings (the old Ctrl+K list), re-read on every open: 0.1 s.
