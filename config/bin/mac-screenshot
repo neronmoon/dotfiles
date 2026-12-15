@@ -12,15 +12,11 @@ quiet=$(mktemp -d)
 trap 'rm -rf "$marker" "$quiet"' EXIT
 printf '#!/bin/sh\nexit 0\n' >"$quiet/omarchy-notification-send"
 chmod +x "$quiet/omarchy-notification-send"
-# The selector maps under a cursor that hasn't moved, so it gets no pointer enter
-# and the first drag across it is lost. Nudge the cursor once it is up.
-nudge() {
-  local x y
-  read -r x y < <(hyprctl cursorpos -j | jq -r '"\(.x|floor) \(.y|floor)"')
-  hyprctl dispatch "hl.dsp.cursor.move({ x = $((x + 1)), y = $y })" >/dev/null
-  hyprctl dispatch "hl.dsp.cursor.move({ x = $x, y = $y })" >/dev/null
-}
-(for d in 0.15 0.35; do sleep "$d"; nudge; done) &
+# A touch that starts right after a key press is ignored by libinput for its whole
+# life (disable while typing), so a three-finger drag straight after Cmd+Shift+4
+# was lost. Turn that off while the selector is up (trackpad_dwt in hypr/input.lua).
+hyprctl repl 'trackpad_dwt(false)' >/dev/null 2>&1 || true
+trap 'hyprctl repl "trackpad_dwt(true)" >/dev/null 2>&1; rm -rf "$marker" "$quiet"' EXIT
 PATH=$quiet:$PATH OMASNAP_SCREENSHOT_DIR=$dir omasnap --save "${1:-smart}" || exit 0
 shot=$(find "$dir" -maxdepth 1 -type f -newer "$marker" -name '*.png' | sort | tail -1)
 [[ -n $shot ]] || exit 0

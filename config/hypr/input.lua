@@ -39,6 +39,14 @@ hl.gesture({ fingers = 4, direction = "up", action = "special", workspace_name =
 local TRACKPAD = { name = "apple-spi-trackpad", sensitivity = 0.05 }
 hl.device(TRACKPAD)
 
+-- libinput ignores a touch that starts right after a key (disable while typing) for
+-- as long as it lasts. config/bin/mac-screenshot turns that off while the area
+-- selector is up, so a three-finger drag straight after Cmd+Shift+4 isn't lost.
+-- hyprctl repl 'trackpad_dwt(false)' / 'trackpad_dwt(true)'
+function trackpad_dwt(on)
+  hl.device({ name = TRACKPAD.name, sensitivity = TRACKPAD.sensitivity, disable_while_typing = on })
+end
+
 -- No middle-click paste of the last selected text, as on a Mac. A three-finger tap
 -- is a middle click, and with three-finger drag lifting the fingers often counts as
 -- one, so selected text kept landing in whatever was under the cursor.
