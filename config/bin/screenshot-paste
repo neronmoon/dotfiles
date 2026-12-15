@@ -9,6 +9,20 @@ set -euo pipefail
 log=${XDG_RUNTIME_DIR:-/tmp}/screenshot-paste.log
 exec 2>>"$log"
 echo "$(date +%T.%N) start $*" >>"$log"
+# --at-cursor: paste into the window under the pointer (a drag that no app took),
+# focusing it first.
+if [[ ${1:-} == --at-cursor ]]; then
+  shift
+  read -r cx cy < <(hyprctl cursorpos -j | jq -r '"\(.x|floor) \(.y|floor)"')
+  ws=$(hyprctl monitors -j | jq '[.[] | select(.focused)][0].activeWorkspace.id')
+  addr=$(hyprctl clients -j | jq -r --argjson x "$cx" --argjson y "$cy" --argjson ws "$ws" '
+    [.[] | select(.mapped and (.hidden | not) and .workspace.id == $ws
+      and $x >= .at[0] and $x < .at[0] + .size[0] and $y >= .at[1] and $y < .at[1] + .size[1])]
+    | sort_by(.focusHistoryID) | .[0].address // empty')
+  [[ -n $addr ]] || exit 0
+  hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null
+  sleep 0.1
+fi
 file=$1
 [[ -f $file ]] || exit 1
 class=$(hyprctl activewindow -j | jq -r '.class // empty')

@@ -165,6 +165,10 @@ Item {
         Drag.onDragStarted: root.dragging = true
         Drag.onDragFinished: function(action) {
           root.dragging = false
+          // No app took the drop (Ghostty doesn't take one from here): paste the shot
+          // into the window under the pointer instead.
+          if (action === Qt.IgnoreAction)
+            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/screenshot-paste", "--at-cursor", root.file])
           dragItem.Drag.active = false
           // Dropped or not, it's done, as on macOS; the file stays in /tmp/screenshots.
           root.dismiss()
