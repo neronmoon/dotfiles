@@ -150,7 +150,13 @@ Item {
         Drag.dragType: Drag.Automatic
         Drag.supportedActions: Qt.CopyAction
         Drag.proposedAction: Qt.CopyAction
-        Drag.mimeData: { "text/uri-list": "file://" + encodeURI(root.dropPath) + "\r\n" }
+        // A file for apps that take files; the plain path for terminals, where an app
+        // like Claude Code turns a pasted image path into an attachment.
+        Drag.mimeData: {
+          "text/uri-list": "file://" + encodeURI(root.dropPath) + "\r\n",
+          "text/plain;charset=utf-8": root.file,
+          "text/plain": root.file
+        }
         Drag.imageSource: thumb.source
         // Hyprland drops the drag icon's hotspot after the first frame and pins the icon's
         // top-left corner to the cursor (CWLDataDeviceProtocol::renderDND).
