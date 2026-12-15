@@ -113,7 +113,7 @@ BarWidget {
       Slot { anchors.verticalCenter: parent.verticalCenter; text: root.cpu + "%"; widest: "100%" }
     }
 
-    // Memory: used (MemTotal - MemAvailable) / free (MemAvailable), in GB.
+    // Memory: used (MemTotal - MemAvailable) / total, in GB.
     Row {
       anchors.verticalCenter: parent.verticalCenter
       spacing: Style.space(4)
@@ -125,7 +125,7 @@ BarWidget {
         font.family: root.bar ? root.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.icon
       }
-      Slot { anchors.verticalCenter: parent.verticalCenter; text: root.gib(root.memUsed) + "/" + root.gib(root.memTotal - root.memUsed) + "G"; widest: "99.9/99.9G" }
+      Slot { anchors.verticalCenter: parent.verticalCenter; text: root.gib(root.memUsed) + "/" + Math.round(root.memTotal / 1048576) + "G"; widest: "99.9/99G" }
     }
 
     // Upload over download, two small lines, like iStat Menus.
