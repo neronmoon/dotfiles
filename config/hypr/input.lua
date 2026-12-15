@@ -1,14 +1,25 @@
 -- Keep only your personal input overrides here. Uncommented settings below
 -- replace Omarchy's defaults.
 
--- English + Russian. Cmd and Ctrl are swapped: Cmd acts as Ctrl everywhere, the physical Ctrl key is Super (window manager). Shift + Caps Lock is Compose.
+-- English + Russian. Cmd and Ctrl are swapped: Cmd acts as Ctrl everywhere, the physical Ctrl key is Super (window manager).
+-- Caps Lock switches the layout. In the VM the Mac sends it as F13 (hidutil), bound in app-toggle.lua,
+-- and Shift + Caps Lock stays Compose. On a native install Caps Lock itself switches (grp:caps_toggle),
+-- and Shift + Caps Lock is Caps Lock.
+local vm = io.open("/usr/share/try-omarchy/version", "r")
+if vm then vm:close() end
 hl.config({
   input = {
     kb_layout = "us,ru",
     kb_variant = ",mac",
-    kb_options = "omarchy:shift_caps_compose,ctrl:swap_lwin_lctl,ctrl:swap_rwin_rctl",
+    kb_options = (vm and "omarchy:shift_caps_compose" or "grp:caps_toggle") .. ",ctrl:swap_lwin_lctl,ctrl:swap_rwin_rctl",
   },
 })
+
+-- Scrolling from the Mac trackpad felt faster than on macOS itself. macOS already
+-- applies its own speed and momentum, so slow the guest down by a quarter:
+-- the pinch touchpad from Omarchy's touchpad default of 0.4, the tablet's wheel from 1.0.
+hl.device({ name = "qemu-virtio-pinch-touchpad", scroll_factor = 0.3 })
+hl.device({ name = "qemu-virtio-tablet", scroll_factor = 0.75 })
 
 -- Keyboard layout and options.
 -- See https://wiki.hypr.land/Configuring/Basics/Variables/#input

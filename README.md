@@ -43,6 +43,7 @@
 | `htop` открывает `btop` | `config/bash/mac.sh` |
 | Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
 | Option+T — Time (как Option+E для Telegram): `webapp-toggle Time` берёт адрес из `~/.config/omarchy-private/webapps` | `config/hypr/app-toggle.lua`, `config/bin/webapp-toggle` |
+| Прокрутка трекпада в ВМ на четверть медленнее (мак её уже разогнал): `scroll_factor` у устройств `qemu-virtio-pinch-touchpad` и `qemu-virtio-tablet`; на родной установке этих устройств нет и строки ничего не делают | `config/hypr/input.lua` |
 | Cmd+T в Time ничего не делает (в веб-приложении Chrome он открывал бы новую вкладку в отдельном окне Chrome); в остальных окнах Cmd+T как обычно | `config/hypr/app-toggle.lua` (класс окна Time берётся из `~/.config/omarchy-private/webapps`) |
 | Док выезжает, если довести курсор до нижнего края в любом месте, а не только под иконками (полоса 12 px вдоль всего края). Копия стандартного дока Omarchy: обновления дока в неё сами не приходят | плагин `config/omarchy/plugins/neronmoon.dock` (`edgeStrip` в `DockWindow.qml`), `omarchy.dock` выключен в `config/omarchy/shell.json` |
 | «Не беспокоить» из спотлайта («dnd», «не беспокоить»); пока включено, на баре перед часами луна, клик по ней выключает. Колокольчик убран из индикаторов Omarchy | `config/omarchy/plugins/neronmoon.dnd`, `SYSTEM_COMMANDS` в `SpotlightModel.js` |
@@ -75,7 +76,7 @@
 | Cmd+Shift+5 | меню скриншотов и записи экрана |
 | Cmd+←/→, Cmd+Backspace | начало/конец строки, стереть до начала строки (в терминале и в программах) |
 | Cmd+K | в терминале очистить экран, в программах обычный Cmd+K |
-| Caps Lock | раскладка us/ru (мак шлёт F13 через hidutil) |
+| Caps Lock | раскладка us/ru (в ВМ мак шлёт F13 через hidutil, на родной установке — сам Caps Lock, Shift+Caps — Caps Lock) |
 | Cmd+Space | смена раскладки |
 | Ctrl+Space | поиск приложений, как Spotlight |
 

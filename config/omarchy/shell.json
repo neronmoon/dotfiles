@@ -62,9 +62,9 @@
           "id": "neronmoon.dnd"
         },
         {
-          "id": "neronmoon.clock",
           "format": "dd.MM MMM ddd HH:mm | ss",
           "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "neronmoon.clock",
           "verticalFormat": "HH\n—\nmm",
           "weekStartDay": 1
         }
@@ -80,16 +80,17 @@
     },
     "position": "top"
   },
+  "cloneSourceRestores": [
+    "neronmoon.notifications",
+    "neronmoon.dock"
+  ],
+  "disabledPlugins": [
+    "omarchy.notifications",
+    "omarchy.dock"
+  ],
   "dock": {
     "pinned": [
-      "folio",
-      "omarchy-browser",
-      "omarchy-terminal",
-      "omarchy-agent",
-      "omacalc",
-      "omawrite",
-      "cliamp",
-      "Game Vibes"
+      "omarchy-agent"
     ],
     "position": "bottom",
     "visibility": "first-app"
@@ -115,13 +116,5 @@
       "id": "neronmoon.dock"
     }
   ],
-  "version": 1,
-  "disabledPlugins": [
-    "omarchy.notifications",
-    "omarchy.dock"
-  ],
-  "cloneSourceRestores": [
-    "neronmoon.notifications",
-    "neronmoon.dock"
-  ]
+  "version": 1
 }

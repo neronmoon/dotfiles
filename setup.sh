@@ -39,9 +39,18 @@ if [[ -d $private/ssh ]]; then
   done
 fi
 install -d -m 700 "$HOME/.config/omarchy-private"
-for f in bash.sh gitconfig gitconfig-work; do
+for f in bash.sh gitconfig gitconfig-work webapps; do
   if [[ -f $private/$f ]]; then install -m 600 "$private/$f" "$HOME/.config/omarchy-private/$f"; fi
 done
+# Bitwarden account (email) for the spotlight vault, and the VPN profiles: private too.
+if [[ -f $private/vault.json && ! -f $HOME/.config/neronmoon-spotlight/vault.json ]]; then
+  install -d -m 700 "$HOME/.config/neronmoon-spotlight"
+  install -m 600 "$private/vault.json" "$HOME/.config/neronmoon-spotlight/vault.json"
+fi
+if [[ -d $private/vpn && ! -e $HOME/.config/vpn ]]; then
+  cp -a "$private/vpn" "$HOME/.config/vpn"
+  chmod 700 "$HOME/.config/vpn"
+fi
 systemctl --user enable --now ssh-agent.socket || true
 sudo pacman -S --needed --noconfirm autossh
 
