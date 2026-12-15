@@ -112,11 +112,13 @@ o.rebind("CTRL + SHIFT + M", "Maximize", snap(0, 1))
 o.rebind("CTRL + SHIFT + bracketright", "Next display", o.workspaces.move_window_to_monitor("r"))
 o.rebind("CTRL + SHIFT + bracketleft", "Previous display", o.workspaces.move_window_to_monitor("l"))
 
--- Flatpak Vivaldi is a Chromium browser Omarchy doesn't list: tag it so it gets no extra
--- titlebar over its own tab strip (and the other browser rules), like Chrome.
-o.window("^([Vv]ivaldi.*)$", { tag = "+chromium-based-browser" })
+-- Vivaldi is a Chromium browser Omarchy doesn't list: tag it so it gets no extra
+-- titlebar over its own tab strip (and the other browser rules), like Chrome. Only the
+-- browser window: its web apps (vivaldi-<host>__-Default) have no tab strip and keep
+-- Omarchy's titlebar, like Chrome's.
+o.window("^(vivaldi-stable|Vivaldi-flatpak)$", { tag = "+chromium-based-browser" })
 if hl.plugin and hl.plugin.hyprbars then
-  hl.window_rule({ match = { class = "^([Vv]ivaldi.*)$" }, ["hyprbars:no_bar"] = "csd" })
+  hl.window_rule({ match = { class = "^(vivaldi-stable|Vivaldi-flatpak)$" }, ["hyprbars:no_bar"] = "csd" })
 end
 
 -- Rectangle-style: app windows open maximized; dialogs keep their own size.
