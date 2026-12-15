@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
+import QtQuick.Effects
 import qs.Commons
 
 // macOS-style screenshot thumbnail. config/bin/mac-screenshot saves the shot to
@@ -26,6 +27,10 @@ Item {
 
   readonly property int thumbWidth: Math.round(220 * Style.fontScale)
   readonly property int margin: Math.round(18 * Style.fontScale)
+  // Room around the card for its shadow; the card itself still sits `margin` from
+  // the screen corner.
+  readonly property int pad: 28
+  readonly property int radius: Math.round(10 * Style.fontScale)
 
   function present(text) {
     var lines = String(text || "").split("\n")
@@ -83,19 +88,19 @@ Item {
     visible: root.shown || slide.running || swallow.running
     color: "transparent"
     anchors { right: true; bottom: true }
-    margins { right: root.margin; bottom: root.margin }
+    margins { right: Math.max(0, root.margin - root.pad); bottom: Math.max(0, root.margin - root.pad) }
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "neronmoon-screenshot"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    implicitWidth: root.thumbWidth + 8
-    implicitHeight: thumb.height + 8
+    implicitWidth: root.thumbWidth + 2 * root.pad
+    implicitHeight: thumb.height + 2 * root.pad
 
     Item {
       id: card
       width: root.thumbWidth
       height: thumb.height
-      y: 4
+      y: root.pad
       property real swipeOffset: 0
       // Same feel as the notifications: follows 1:1, decides on release — past
       // half its width or flicked right it goes, otherwise it springs back.
@@ -113,7 +118,7 @@ Item {
         if (swipeOffset > root.thumbWidth / 2 || flick) root.discard()
         else swipeOffset = 0
       }
-      x: root.shown ? 4 + swipeOffset : win.implicitWidth
+      x: root.shown ? root.pad + swipeOffset : win.implicitWidth
       // While dragging, the copy under the cursor is the thumbnail; the corner stays empty.
       opacity: root.shown && !root.dragging ? 1 : 0
       Behavior on x {
@@ -122,13 +127,29 @@ Item {
       }
       Behavior on opacity { NumberAnimation { duration: Style.duration(240) } }
 
+      // Soft shadow under the card, like macOS's screenshot thumbnail.
       Rectangle {
         anchors.fill: parent
-        anchors.margins: -3
-        radius: 8
-        color: "#20ffffff"
-        border.color: "#60ffffff"
-        border.width: 1
+        radius: root.radius
+        color: "black"
+        layer.enabled: true
+        layer.effect: MultiEffect {
+          shadowEnabled: true
+          shadowColor: "#90000000"
+          shadowBlur: 1.0
+          shadowVerticalOffset: 6
+          blurMax: 24
+        }
+      }
+
+      // Rounded-corner mask for the picture.
+      Rectangle {
+        id: cornerMask
+        anchors.fill: parent
+        radius: root.radius
+        visible: false
+        layer.enabled: true
+        layer.smooth: true
       }
 
       Image {
@@ -141,6 +162,22 @@ Item {
         asynchronous: true
         cache: false
         smooth: true
+        layer.enabled: true
+        layer.effect: MultiEffect {
+          maskEnabled: true
+          maskSource: cornerMask
+          maskThresholdMin: 0.5
+          maskSpreadAtMin: 1.0
+        }
+      }
+
+      // Thin edge over the picture.
+      Rectangle {
+        anchors.fill: parent
+        radius: root.radius
+        color: "transparent"
+        border.color: "#40ffffff"
+        border.width: 1
       }
 
       // Drag source: what moves is a small copy of the thumbnail, not the full shot.
