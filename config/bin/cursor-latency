@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+# cursor-latency [seconds]: finger-to-screen cursor measurement on the Mac.
+# Records the trackpad's evdev events and the hardware cursor plane's position in
+# the committed DRM state (debugfs), then prints, per finger stroke: delay from
+# touch to the first cursor move, cursor moves per second on screen, longest pause.
+# Needs root (sudo cursor-latency 30); move the finger in short strokes with pauses.
+# Reading debugfs locks the display driver for a moment each ms, so the numbers
+# are a little pessimistic; compare runs with each other.
+# Measures finger -> on-screen cursor latency: trackpad evdev events vs the cursor
+# plane position in the committed DRM state (debugfs). Read-only.
+import os, sys, time, struct, select, re, json, glob
+dur = float(sys.argv[1]) if len(sys.argv) > 1 else 30
+plane = '128x128'  # crtc-pos of the cursor plane: AQ_DRM_OVERLAY_CURSOR=128
+out = sys.argv[2] if len(sys.argv) > 2 else None
+dev = None
+for blk in open('/proc/bus/input/devices').read().split('\n\n'):
+    if 'N: Name="Apple SPI Trackpad"\n' in blk:
+        m = re.search(r'H: Handlers=.*?(event\d+)', blk)
+        if m: dev = '/dev/input/' + m.group(1); break
+if not dev:
+    names = re.findall(r'N: Name="([^"]+)"', open('/proc/bus/input/devices').read())
+    sys.exit('no trackpad, devices: %s' % names)
+cands = glob.glob('/sys/kernel/debug/dri/*/state')
+state = None
+for p in cands:
+    s = open(p).read()
+    m = re.search(r'plane\[(\d+)\]:[^\n]*\n(?:\t[^\n]*\n)*?\tcrtc-pos=%s' % re.escape(plane), s)
+    if m: state = p; plane = m.group(1); break
+if not state:
+    sys.exit('no cursor plane; files %s\n%s' % (cands, '\n'.join(open(p).read()[:3000] for p in cands)))
+print('plane', plane, state, file=sys.stderr)
+fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
+EV = struct.Struct('llHHi')
+rx = re.compile(r'plane\[%s\].*?crtc-pos=(\S+)' % plane, re.S)
+inp, scr = [], []
+last = None; t0 = time.monotonic(); end = t0 + dur
+while time.monotonic() < end:
+    r, _, _ = select.select([fd], [], [], 0.001)
+    now = time.monotonic() - t0
+    if r:
+        data = os.read(fd, EV.size * 64)
+        for i in range(0, len(data), EV.size):
+            _, _, typ, code, val = EV.unpack_from(data, i)
+            if typ == 3 and code in (0x35, 0x36, 0, 1):  # ABS_MT_POSITION_X/Y, ABS_X/Y
+                if not inp or now - inp[-1] > 0.0005: inp.append(now)
+    m = rx.search(open(state).read())
+    pos = m.group(1) if m else None
+    if pos != last:
+        if last is not None: scr.append(now)
+        last = pos
+if out:
+    json.dump({'dev': dev, 'state': state, 'inp': inp, 'scr': scr}, open(out, 'w'))
+
+bursts, s = [], 0
+for i in range(1, len(inp) + 1):
+    if i == len(inp) or inp[i] - inp[i - 1] > 0.15:
+        if inp[i - 1] - inp[s] > 0.1: bursts.append((inp[s], inp[i - 1]))
+        s = i
+rows = []
+for k, (a, b) in enumerate(bursts):
+    nxt = bursts[k + 1][0] if k + 1 < len(bursts) else float('inf')
+    sc = [t for t in scr if a <= t < nxt]
+    during = [t for t in sc if t <= b]
+    if not sc or len(during) < 2: continue
+    gaps = [y - x for x, y in zip(during, during[1:])]
+    rows.append(((sc[0] - a) * 1000, len(during) / (b - a), max(gaps) * 1000))
+if not rows: sys.exit('no strokes recorded: move the finger on the trackpad while it runs')
+med = lambda v: sorted(v)[len(v) // 2]
+print('strokes %d | touch to first move %.0f ms | cursor moves %.0f/s | longest pause %.0f ms (medians)'
+      % (len(rows), med([r[0] for r in rows]), med([r[1] for r in rows]), med([r[2] for r in rows])))

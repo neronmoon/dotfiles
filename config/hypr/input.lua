@@ -140,5 +140,6 @@ hl.device({ name = "qemu-virtio-tablet", scroll_factor = 0.75 })
 pcall(require, "hypr.macos-trackpad")
 -- <<< macos-trackpad <<<
 
--- macos-trackpad scrolls 1:1 (scroll_factor 1.0), which felt too fast: scale it down.
-hl.device({ name = "apple-spi-trackpad", scroll_factor = 0.5 })
+-- macos-trackpad scrolls 1:1 (scroll_factor 1.0), which felt too fast: scale it down
+-- (0.5 still felt fast).
+hl.device({ name = "apple-spi-trackpad", scroll_factor = 0.35 })

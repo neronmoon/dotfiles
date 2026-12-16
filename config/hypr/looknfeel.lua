@@ -36,9 +36,10 @@ soft_shadow()
 hl.timer(soft_shadow, { timeout = 1, type = "oneshot" })
 hl.on("config.reloaded", soft_shadow)
 
--- No blur at all. The cursor is drawn into every frame (Asahi's DCP has no
--- hardware cursor plane), and blur pushed render time to ~8 ms at 3456x2234 /
--- 120 Hz, so frames missed vblank and the cursor lagged (~4.6 ms without it).
+-- No blur at all. Every cursor move still renders a frame (even with the hardware
+-- cursor, its position reaches the screen with that frame), and blur at 3456x2234
+-- made frames miss the 120 Hz vblank: measured finger to screen (cursor-latency),
+-- the cursor moved ~46 times a second with blur, ~75 without.
 -- The Glassy dock toggle (default/hypr/glass.lua) turns blur on after this file,
 -- so switch it off again right after, like the shadow above.
 local function no_blur()
@@ -47,6 +48,10 @@ end
 no_blur()
 hl.timer(no_blur, { timeout = 1, type = "oneshot" })
 hl.on("config.reloaded", no_blur)
+
+-- Commits go out from aquamarine's commit thread once the GPU is done, and the
+-- hardware cursor's position is taken right before that, not when rendering began.
+hl.config({ render = { async_commit = true } })
 
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#general
 -- hl.config({
