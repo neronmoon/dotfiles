@@ -54,10 +54,6 @@ async-backend = epoll
 
 # Compact Rex-style tabs
 gtk-custom-css = tabs.css
-# Omarchy's glass: asks Hyprland to blur behind the window (Glassy windows). GTK asks
-# for blur only under a backdrop-filter, and this config doesn't load the theme's
-# ghostty.conf where omarchy-theme-set-glass would put it.
-gtk-custom-css = /usr/share/omarchy/default/gtk/glass.css
 # The tab bar shows only with two or more tabs; a single tab sits under the window titlebar alone
 window-show-tab-bar = auto
 

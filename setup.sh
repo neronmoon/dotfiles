@@ -83,9 +83,14 @@ sudo udevadm trigger --subsystem-match=input --action=change
 sudo install -Dm0644 "$ROOT/system/local-overrides.quirks" /etc/libinput/local-overrides.quirks
 # Patched libinput (instant three-finger drag, no jump on the first move), pinned (config/bin/libinput-patched).
 "$HOME/.local/bin/libinput-patched"
-# Glassy windows (0.75, frosted). looknfeel.lua turns on blur xray, so the blur under
-# them is the cached blurred wallpaper and a window redrawing doesn't redo it.
-omarchy hyprland window transparency glassy
+# Windows opaque (Omarchy makes them 0.985 see-through): every redraw of a see-through
+# window redraws what is under it too. Blur is off (looknfeel.lua).
+omarchy hyprland window transparency opaque
+# A plain white still background for rose-pine instead of the theme's video loop:
+# nothing to decode and no wallpaper frames for Hyprland to redraw.
+if [[ -f "$HOME/.local/state/omarchy/current/theme.name" && $(cat "$HOME/.local/state/omarchy/current/theme.name") == rose-pine ]]; then
+  omarchy theme bg set "$SRC/omarchy/backgrounds/rose-pine/white.png"
+fi
 # rtkit grants Hyprland realtime with a 5 s RLIMIT_RTTIME (config/bin/hyprland-rt, run from autostart.lua).
 sudo install -Dm0644 "$ROOT/system/hyprland-rt/rtkit-daemon.conf" /etc/systemd/system/rtkit-daemon.service.d/hyprland-rt.conf
 sudo systemctl daemon-reload

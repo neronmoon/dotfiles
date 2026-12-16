@@ -36,19 +36,18 @@ soft_shadow()
 hl.timer(soft_shadow, { timeout = 1, type = "oneshot" })
 hl.on("config.reloaded", soft_shadow)
 
--- Blur stronger than Glassy's size 4 / 2 passes: through it the window behind was
--- still readable. Glassy windows (setup.sh) blur only the wallpaper behind them (xray): Hyprland
--- keeps the blurred wallpaper cached, so a window redrawing doesn't redo the blur
--- under it and the cursor doesn't wait for the GPU. Without xray the blur of the
--- windows behind was redone on every redraw (~70 frames a second instead of 120).
--- The Glassy toggle (default/hypr/glass.lua) sets xray off after this file, so set
--- it again right after, like the shadow above.
-local function blur_xray()
-  hl.config({ decoration = { blur = { xray = true, size = 8, passes = 3 } } })
+-- No blur at all. Every cursor move still renders a frame (even with the hardware
+-- cursor, its position reaches the screen with that frame), and blur at 3456x2234
+-- made frames miss the 120 Hz vblank: measured finger to screen (cursor-latency),
+-- the cursor moved ~46 times a second with blur, ~75 without.
+-- The Glassy dock toggle (default/hypr/glass.lua) turns blur on after this file,
+-- so switch it off again right after, like the shadow above.
+local function no_blur()
+  hl.config({ decoration = { blur = { enabled = false } } })
 end
-blur_xray()
-hl.timer(blur_xray, { timeout = 1, type = "oneshot" })
-hl.on("config.reloaded", blur_xray)
+no_blur()
+hl.timer(no_blur, { timeout = 1, type = "oneshot" })
+hl.on("config.reloaded", no_blur)
 
 -- Commits go out from aquamarine's commit thread once the GPU is done, and the
 -- hardware cursor's position is taken right before that, not when rendering began.
