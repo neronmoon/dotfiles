@@ -44,7 +44,37 @@
  	else
  		raw = tp_get_average_touches_delta(tp);
  
-@@ -1412,6 +1442,38 @@
+@@ -1167,7 +1197,10 @@
+ 		tp->gesture.state = GESTURE_STATE_3FG_DRAG_RELEASED;
+ 		break;
+ 	case GESTURE_EVENT_FINGER_SWITCH_TIMEOUT:
+-		if (tp->gesture.finger_count_pending < 2) {
++		/* Local patch: the drag goes on only with all its fingers, as on
++		 * macOS. Upstream keeps it going on two, so a finger lifted
++		 * mid-drag left a two-finger drag where a scroll was meant. */
++		if (tp->gesture.finger_count_pending != tp->drag_3fg.nfingers) {
+ 			evdev_pointer_notify_button(tp->device,
+ 						    tp->gesture.drag_3fg_release_time,
+ 						    evdev_usage_from(EVDEV_BTN_LEFT),
+@@ -1246,6 +1279,17 @@
+ 	case GESTURE_EVENT_SWIPE_START:
+ 	case GESTURE_EVENT_PINCH_START:
+ 		libinput_timer_cancel(&tp->gesture.drag_3fg_timer);
++		/* Local patch: only the drag's own finger count picks it up again
++		 * after a release. Upstream takes any two-finger pinch within
++		 * 700 ms, so scrolling right after a drag dragged instead. */
++		if (tp->gesture.finger_count != tp->drag_3fg.nfingers) {
++			evdev_pointer_notify_button(tp->device,
++						    tp->gesture.drag_3fg_release_time,
++						    evdev_usage_from(EVDEV_BTN_LEFT),
++						    LIBINPUT_BUTTON_STATE_RELEASED);
++			tp->gesture.state = GESTURE_STATE_NONE;
++			break;
++		}
+ 		tp->gesture.state = GESTURE_STATE_3FG_DRAG;
+ 		break;
+ 	case GESTURE_EVENT_3FG_DRAG_OR_SWIPE_START:
+@@ -1412,6 +1456,38 @@
  		return;
  	}
  
@@ -83,7 +113,7 @@
  	/* Need more margin for error when there are more fingers */
  	max_move += 2.0 * (tp->gesture.finger_count - 2);
  	min_move += 0.5 * (tp->gesture.finger_count - 2);
-@@ -1633,6 +1695,10 @@
+@@ -1633,6 +1709,10 @@
  	}
  
  	tp->gesture.initial_time = time;
