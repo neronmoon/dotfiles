@@ -39,7 +39,7 @@ if [[ -d $private/ssh ]]; then
   done
 fi
 install -d -m 700 "$HOME/.config/omarchy-private"
-for f in bash.sh gitconfig gitconfig-work webapps; do
+for f in bash.sh gitconfig gitconfig-work webapps openrouter-key; do
   if [[ -f $private/$f ]]; then install -m 600 "$private/$f" "$HOME/.config/omarchy-private/$f"; fi
 done
 # Bitwarden account (email) for the spotlight vault, and the VPN profiles: private too.
@@ -271,6 +271,27 @@ omarchy plugin enable neronmoon.dnd || true
 ln -sfn "$SRC/systemd/user/stay-awake-inhibit.service" "$HOME/.config/systemd/user/stay-awake-inhibit.service"
 systemctl --user daemon-reload
 systemctl --user enable --now bwlite.socket
+
+# OpenViking: memory for Claude Code (README, "OpenViking"). Embeddings run locally
+# (llama.cpp + Qwen3-Embedding-0.6B), the session parser on OpenRouter free models.
+# The OpenRouter key is private: private/openrouter-key -> ~/.config/omarchy-private.
+sudo pacman -S --needed --noconfirm uv mise-bin
+uv tool install -q openviking==0.5.9 || true
+mise install llama.cpp@13327
+model=$HOME/.local/share/llama-models/Qwen3-Embedding-0.6B-Q8_0.gguf
+[[ -s $model ]] || curl -fL --create-dirs -o "$model" \
+  https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/main/Qwen3-Embedding-0.6B-Q8_0.gguf
+"$HOME/.local/bin/openviking-config"
+if [[ -f $private/openviking-ovcli.conf && ! -f $HOME/.openviking/ovcli.conf ]]; then
+  install -m 600 "$private/openviking-ovcli.conf" "$HOME/.openviking/ovcli.conf"
+fi
+for u in llama-embed.service openviking.service; do ln -sfn "$SRC/systemd/user/$u" "$HOME/.config/systemd/user/$u"; done
+systemctl --user daemon-reload
+systemctl --user enable --now llama-embed.service openviking.service
+if command -v claude >/dev/null; then
+  claude plugin marketplace add https://docs.openviking.ai/dl/plugins/claude/marketplace.json >/dev/null 2>&1 || true
+  claude plugin install openviking-memory@openviking >/dev/null 2>&1 || true
+fi
 
 # Native Mac only: battery. The panel drops to 60 Hz on battery
 # (config/bin/battery-refresh), powertop is there to find what wakes the

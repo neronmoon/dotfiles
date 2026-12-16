@@ -1,0 +1,28 @@
+#!/bin/bash
+# Builds ~/.openviking/ov.conf for the OpenViking server from config/openviking/ov.conf
+# plus the OpenRouter key, which stays out of this public repo:
+# ~/.config/omarchy-private/openrouter-key (one line; setup.sh copies it from private/).
+set -euo pipefail
+src=$(dirname "$(readlink -f "$0")")/../openviking/ov.conf
+key_file=$HOME/.config/omarchy-private/openrouter-key
+out=$HOME/.openviking/ov.conf
+install -d -m 700 "$HOME/.openviking" "$HOME/.openviking/data"
+if [[ ! -s $key_file ]]; then
+  echo "openviking-config: no $key_file, the session parser (vlm) gets no API key" >&2
+fi
+tmp=$(mktemp "$out.XXXXXX")
+python3 - "$src" "$key_file" "$HOME" >"$tmp" <<'PY'
+import json, os, sys
+src, key_file, home = sys.argv[1:4]
+cfg = json.load(open(src))
+ws = cfg["storage"]["workspace"]
+if ws.startswith("~/"):
+    cfg["storage"]["workspace"] = os.path.join(home, ws[2:])
+if os.path.isfile(key_file):
+    key = open(key_file).read().strip()
+    if key:
+        cfg["vlm"]["api_key"] = key
+print(json.dumps(cfg, indent=2))
+PY
+chmod 600 "$tmp"
+mv "$tmp" "$out"

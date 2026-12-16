@@ -1,0 +1,14 @@
+[Unit]
+Description=OpenViking context database server
+After=network-online.target llama-embed.service
+Wants=llama-embed.service
+
+[Service]
+Type=simple
+# ~/.openviking/ov.conf is built by openviking-config (repo config + private key).
+ExecStart=%h/.local/bin/openviking-server --config %h/.openviking/ov.conf --host 127.0.0.1 --port 1933
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
