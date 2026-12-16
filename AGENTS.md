@@ -34,7 +34,7 @@
 2. **Прочитай `setup.sh` целиком** перед запуском. Он:
    - переносит существующие `~/.config/<x>` в `<x>.bak.<время>` и ставит ссылки на `config/<x>`;
    - ставит и удаляет пакеты через `sudo pacman`;
-   - ставит Flatpak-приложения;
+   - убирает Flatpak-приложения (их Mesa не умеет видеокарту Asahi), собирает пропатченный libinput;
    - включает user-службы.
 3. **Спроси у пользователя пароль sudo** или попроси его самого запустить `! bash ~/dotfiles/setup.sh`. Пароль не сохраняй в файлы и не пиши в ответах. Если пароль дали, передавай его через `sudo -S` из stdin, а не аргументом.
 4. **Запусти** `bash ~/dotfiles/setup.sh`. Скрипт можно запускать повторно; если он упал на середине, исправь причину и запусти заново.
@@ -51,7 +51,7 @@
 - `omarchy plugin list | grep neronmoon` — включены `app-switcher`, `spotlight`, `stay-awake` и `clock`.
 - `journalctl --user --since -5min | grep -i -E "neronmoon|\.qml"` — нет ошибок QML.
 - `systemctl --user is-active bwlite.socket` — `active`. `curl -s -H @$HOME/.local/state/bwlite/auth http://127.0.0.1:8087/status` отвечает JSON.
-- `flatpak list --user --app` — есть Telegram; `~/.local/share/vivaldi/VERSION` есть (Vivaldi родной, не Flatpak); `omarchy-cmd-default-browser` → `vivaldi-stable.desktop`.
+- `flatpak list --user --app` — пусто; `pacman -Q telegram-desktop` есть, `ldd /usr/bin/Telegram` с `LD_LIBRARY_PATH=~/.local/opt/telegram-compat/lib` без `not found`; `~/.local/share/vivaldi/VERSION` есть (Vivaldi родной, не Flatpak); `omarchy-cmd-default-browser` → `vivaldi-stable.desktop`.
 - `pactl info | grep "Server Name"` — PipeWire отвечает: если звука нет, значит, удаление Superwhisper унесло `pipewire-pulse`, а `setup.sh` должен был его вернуть.
 - `fc-list | grep -i "Fira Code"` — есть Retina; `ghostty +validate-config` проходит.
 - Клавиши руками проверяет пользователь: ты нажимать их не можешь. Попроси пройтись по таблице из README.
@@ -64,6 +64,8 @@
 - **bwlite** (`config/bin/bwlite`) — свой клиент Bitwarden на Python, около 20 МБ памяти; запускается сокетом и сам выходит, когда хранилище заблокировано и простаивает. Ключи только в памяти, `~/.local/state/bwlite/state.json` хранит зашифрованное хранилище. Пользователь хочет, чтобы всё ело минимум ресурсов, — не заменяй его официальным `bw serve` (около 115 МБ).
 - **Ghostty в ВМ рисует процессором** (VirGL даёт только OpenGL 4.1, а нужен 4.3) и поэтому подтормаживает; это известно и принято. На родной установке он работает на видеокарте, и `config/bin/ghostty-launch` сам выбирает нужный бинарник.
 - **Вне репозитория ничего не правь**, если пользователь не просил: системные файлы Omarchy (`/usr/share/omarchy`) обновляются вместе с системой. Нужна новая настройка — клади её в `config/`, а системный шаг добавляй в `setup.sh`, чтобы установка оставалась воспроизводимой.
+- **Flatpak не ставить**: Mesa во Flatpak не знает драйвер видеокарты (`aurora`), приложения рисуют процессором. Только пакеты из репозитория или свои сборки.
+- **libinput свой** (`system/libinput/PKGBUILD`, закреплён `IgnorePkg`): не заменяй его штатным.
 - **Каждое изменение** записывай в репозиторий — см. «Главное правило» выше.
 - **Секреты** в репозиторий не кладутся: он публичный. Никаких паролей, токенов, почты Bitwarden, приватных ключей.
 

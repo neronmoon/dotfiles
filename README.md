@@ -1,6 +1,6 @@
 # Omarchy (Try Omarchy VM на M1 Max)
 
-Всё, чтобы поднять эту настройку с нуля. На маке папка — `~/stuff/omarchy`, в ВМ она же — `~/omarchy` (`/mnt/mac`).
+Всё, чтобы поднять эту настройку с нуля. На маке папка — `~/stuff/omarchy`, в ВМ она же — `~/omarchy` (`/mnt/mac`); на родной установке — `~/stuff/dotfiles`.
 
 ## Восстановление
 
@@ -50,11 +50,13 @@
 | `htop` открывает `btop` | `config/bash/mac.sh` |
 | Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
 | Option+T — Time (как Option+E для Telegram): `webapp-toggle Time` берёт адрес из `~/.config/omarchy-private/webapps` | `config/hypr/app-toggle.lua`, `config/bin/webapp-toggle` |
-| Трекпад как на маке: перетаскивание тремя пальцами (`drag_3fg`: тремя пальцами за заголовок двигаешь окно, выделяешь текст), естественная прокрутка, скорость прокрутки 0.25 вместо 0.4. Жест остался один: четыре пальца вверх — все открытые окна живыми миниатюрами, как Mission Control (плагин `neronmoon.expose`; клик по окну — перейти к нему, Esc или клик мимо — закрыть). Остальные жесты Omarchy выключены | `config/hypr/input.lua` |
+| Трекпад как на маке: перетаскивание тремя пальцами (`drag_3fg`: тремя пальцами за заголовок двигаешь окно, выделяешь текст), естественная прокрутка. Жест остался один: четыре пальца вверх — все открытые окна живыми миниатюрами, как Mission Control (плагин `neronmoon.expose`; клик по окну — перейти к нему, Esc или клик мимо — закрыть). Остальные жесты Omarchy выключены | `config/hypr/input.lua` |
 | Средний клик не вставляет выделенный текст (`misc.middle_click_paste = false`), как на маке: тап тремя пальцами — это средний клик, и при перетаскивании тремя пальцами выделение вставлялось само | `config/hypr/input.lua` |
 | Курсор не прыгает в окно, когда оно получает фокус (клик в доке, Cmd+Tab, обзор окон): `cursor.no_warps = true` | `config/hypr/input.lua` |
 | Если второй палец слегка задел трекпад, курсор не останавливается: касание считается только с размера 260 (у libinput 150), задевание — около 200. Действует после перелогина | `system/local-overrides.quirks` → `/etc/libinput/`, `setup.sh` |
-| Курсор на трекпаде мака чуть быстрее стандартного (`sensitivity = 0.05` у `apple-spi-trackpad`); скорость прокрутки от этого не меняется | `config/hypr/input.lua` |
+| Курсор и прокрутка трекпада по кривым ускорения самого macOS (github.com/iam4x/omarchy-macbookpro-m1-trackpad): медленное движение не тормозится, как у libinput. Скорость — `tracking_speed` / `scroll_speed` в `~/.config/hypr/macos-trackpad-settings.lua` (на маковской шкале, 1 — по умолчанию); прокрутка у нас ещё вдвое медленнее (`scroll_factor = 0.5`) | модуль ставит `setup.sh` (в git его нет: у проекта нет лицензии), подключение и `scroll_factor` — `config/hypr/input.lua` |
+| Перетаскивание тремя пальцами срабатывает сразу: штатный libinput 80 мс гадает, свайп это или перетаскивание, а быстрый старт превращает в свайп (и ничего не происходит). Плюс первое движение после паузы не прыгает. libinput собран с патчами и закреплён в `IgnorePkg`: после обновления libinput в репозитории поднять версию в PKGBUILD и запустить `libinput-patched`. Действует после перелогина | `system/libinput/PKGBUILD`, `config/bin/libinput-patched` |
+| Размытия (blur) нет совсем, даже у «стеклянного» дока: курсор на этом железе рисуется в каждом кадре (у дисплея Apple нет аппаратного курсора), и с размытием кадр 3456×2234 отрисовывался ~8 мс — дольше, чем есть при 120 Гц, курсор лагал. Без него ~4.6 мс | `no_blur` в `config/hypr/looknfeel.lua` |
 | Прокрутка трекпада в ВМ на четверть медленнее (мак её уже разогнал): `scroll_factor` у устройств `qemu-virtio-pinch-touchpad` и `qemu-virtio-tablet`; на родной установке этих устройств нет и строки ничего не делают | `config/hypr/input.lua` |
 | Cmd+T в Time ничего не делает (в веб-приложении Chrome он открывал бы новую вкладку в отдельном окне Chrome); в остальных окнах Cmd+T как обычно | `config/hypr/app-toggle.lua` (класс окна Time берётся из `~/.config/omarchy-private/webapps`) |
 | Док выезжает, если довести курсор до нижнего края в любом месте, а не только под иконками (полоса 12 px вдоль всего края). Копия стандартного дока Omarchy: обновления дока в неё сами не приходят | плагин `config/omarchy/plugins/neronmoon.dock` (`edgeStrip` в `DockWindow.qml`), `omarchy.dock` выключен в `config/omarchy/shell.json` |
@@ -122,12 +124,12 @@
 ## Известное
 
 - Cmd+Tab ловит отпускание Cmd, читая клавиатуру напрямую (`/dev/input`): Hyprland не видит отпускание модификатора после Tab. Для этого `setup.sh` ставит udev-правило `system/71-keyboard-uaccess.rules` (доступ к клавиатурам для вошедшего пользователя).
-- Flatpak-приложения видны в лаунчере и переключателе через `config/uwsm/env.d/20-flatpak` (после перелогина).
+- Flatpak-приложений нет и не ставить: Mesa во Flatpak не знает драйвер видеокарты (`aurora`), и они рисуют процессором. `config/uwsm/env.d/20-flatpak` остался на случай, если что-то придётся поставить.
 
 - У Vivaldi нет лишнего заголовка Omarchy: в `config/hypr/rectangle.lua` он помечен как Chromium-браузер (Omarchy знает только Chrome/Chromium/Brave/Edge).
 - Vivaldi — официальная сборка под ARM64 (`.deb` с repo.vivaldi.com, распакован в `~/.local/share/vivaldi`, обновление — повторный `vivaldi-install`), браузер по умолчанию; профиль в `~/.config/vivaldi`. Не Flathub: Mesa во Flatpak не умеет видеокарту Asahi (у Omarchy свой `mesa-aurora`), и Vivaldi рисовал всё процессором — отсюда тормоза прокрутки. Запускается через обёртку `config/bin/vivaldi` и ярлык `config/applications/vivaldi-stable.desktop` (именно такое имя: веб-приложения Omarchy открывает только в браузере, чей ярлык узнаёт по имени, иначе в Chrome; `com.vivaldi.Vivaldi.desktop` прячет ярлык старого Flatpak): лаунчер Omarchy берёт только первое слово из `Exec=`. Ссылки идут через `omarchy-browser.desktop` Omarchy, а он открывает браузер из `~/.config/mimeapps.list`, то есть Vivaldi. Веб-приложения (Time и др.) тоже открываются в Vivaldi, их окна — `vivaldi-<адрес>__-Default`; `setup.sh` правит под это `StartupWMClass` в их ярлыках.
 - Superwhisper (голосовой ввод на Option+Space) удалён; при удалении pacman сносит `pipewire-pulse`, без которого нет звука, — `setup.sh` ставит его обратно.
-- Telegram из Flathub: пакет `telegram-desktop` в Arch ARM собран под старый `libjxl` и не запускается.
+- Telegram — пакет `telegram-desktop` из Arch ARM. Он собран под `libjxl` 0.12, а в системе новее, поэтому запускается через обёртку `config/bin/telegram-gpu` с `libjxl` 0.12, которую собирает `config/bin/telegram-libjxl-compat` в `~/.local/opt/telegram-compat`. Ярлык `config/applications/org.telegram.desktop.desktop` и D-Bus-сервис (его пишет `setup.sh`) ведут на обёртку. Когда пакет пересоберут, обёртку, ярлык, сервис и `telegram-compat` убрать. Из Flathub он рисовал процессором и тормозил.
 - `button-layout` в gsettings не трогать: Omarchy держит его пустым (`':'`), иначе Telegram и другие Qt/GTK-приложения рисуют поверх заголовка Omarchy второй ряд своих кнопок.
 - Обновлять систему только через `omarchy update`, прямой `pacman -Syu` Omarchy блокирует.
 

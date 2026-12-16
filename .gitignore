@@ -9,3 +9,6 @@ config/vpn/
 config/omarchy/plugins/*.notifications/
 # Local-only files for this machine: kept in the shared folder, never pushed (public repo)
 private/
+# Written by github.com/iam4x/omarchy-macbookpro-m1-trackpad's install.sh (no licence, see setup.sh)
+config/hypr/macos-trackpad.lua
+config/hypr/macos-trackpad-settings.lua

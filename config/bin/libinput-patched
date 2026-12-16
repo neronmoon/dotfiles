@@ -1,0 +1,25 @@
+#!/bin/bash
+# libinput with two patches (system/libinput/PKGBUILD), pinned with IgnorePkg:
+#  - three-finger drag starts at once: no 80 ms drag-or-swipe wait, and a fast
+#    start no longer turns into a (disabled) 3-finger swipe;
+#  - the custom acceleration profile restarts its speed estimate on each touch,
+#    so the first move after a pause doesn't jump (patch from
+#    github.com/iam4x/omarchy-macbookpro-m1-trackpad, fetched, not kept here).
+# Rebuilds only when the installed libinput isn't this build. When the repo
+# gets a newer libinput, bump pkgver/pkgrel in the PKGBUILD and run again.
+set -euo pipefail
+ROOT=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
+pkgbuild=$ROOT/system/libinput/PKGBUILD
+want=$(sed -n 's/^pkgver=//p' "$pkgbuild")-$(sed -n 's/^pkgrel=//p' "$pkgbuild")
+if [[ $(pacman -Q libinput | cut -d' ' -f2) != "$want" ]]; then
+  trackpad=$HOME/.local/src/omarchy-macbookpro-m1-trackpad
+  [[ -d $trackpad ]] || git clone -q https://github.com/iam4x/omarchy-macbookpro-m1-trackpad "$trackpad"
+  build=$(mktemp -d)
+  trap 'rm -rf "$build"' EXIT
+  cp "$pkgbuild" "$trackpad/libinput/libinput-custom-accel-restart.patch" "$build/"
+  sudo pacman -S --needed --noconfirm --asdeps meson git
+  (cd "$build" && makepkg -f --nocheck --skippgpcheck)
+  sudo pacman -U --noconfirm "$build"/libinput-"$want"-*.pkg.tar.*
+fi
+grep -qE '^IgnorePkg *=.*\blibinput\b' /etc/pacman.conf ||
+  sudo sed -i '/^\[options\]/a IgnorePkg = libinput' /etc/pacman.conf

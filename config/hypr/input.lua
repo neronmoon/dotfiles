@@ -130,3 +130,12 @@ hl.device({ name = "qemu-virtio-tablet", scroll_factor = 0.75 })
 -- hl.gesture({ fingers = 3, direction = "right", action = "unset" })
 -- hl.gesture({ fingers = 3, direction = "left", action = function() hl.dispatch(hl.dsp.focus({ direction = "l" })) end })
 -- hl.gesture({ fingers = 3, direction = "right", action = function() hl.dispatch(hl.dsp.focus({ direction = "r" })) end })
+
+-- >>> macos-trackpad >>>
+-- macOS trackpad feel: see macos-trackpad.lua and macos-trackpad-settings.lua.
+-- pcall: the module is written by setup.sh (gitignored), absent in the VM and before setup.
+pcall(require, "hypr.macos-trackpad")
+-- <<< macos-trackpad <<<
+
+-- macos-trackpad scrolls 1:1 (scroll_factor 1.0), which felt too fast: scale it down.
+hl.device({ name = "apple-spi-trackpad", scroll_factor = 0.5 })

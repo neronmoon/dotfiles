@@ -1,0 +1,118 @@
+# Maintainer: Jan Alexander Steffens (heftig) <heftig@archlinux.org>
+# Contributor: Andreas Radke <andyrtr@archlinux.org>
+
+pkgbase=libinput
+pkgname=(libinput)
+pkgver=1.32.0
+pkgrel=2.2
+pkgdesc="Input device management and event handling library (patched: instant 3fg drag, custom accel restart)"
+url="https://wayland.freedesktop.org/libinput/doc/latest/"
+arch=(aarch64)
+license=(MIT)
+depends=(
+  glibc
+  libevdev
+  libgcc
+  libwacom
+  lua
+  mtdev
+  systemd-libs
+)
+makedepends=(git meson glib2 gtk4 cairo libx11 wayland wayland-protocols)
+checkdepends=(
+  python-pytest
+  valgrind
+)
+source=(
+  "git+https://gitlab.freedesktop.org/libinput/libinput.git?signed#tag=$pkgver"
+  libinput-custom-accel-restart.patch
+)
+b2sums=('SKIP' 'SKIP')
+validpgpkeys=(
+  3C2C43D9447D5938EF4551EBE23B7E70B467F0BF # Peter Hutterer (Who-T) <office@who-t.net>
+)
+
+# Local patch: three-finger drag starts immediately. Upstream waits 80 ms after the
+# touch to tell a 3fg drag from a 3fg swipe and turns a fast start (>=5 mm) into a
+# swipe. 3-finger swipes are unused here (unset in ~/.config/hypr), so always drag.
+prepare() {
+  cd libinput
+  # From github.com/iam4x/omarchy-macbookpro-m1-trackpad: custom accel profile restarts
+  # its speed estimate on each new touch (no jump on the first move after idle).
+  patch -Np1 -i ../libinput-custom-accel-restart.patch
+  local f=src/evdev-mt-touchpad-gestures.c
+  sed -i 's/^#define DRAG_3FG_OR_SWIPE_TIMEOUT usec_from_millis(80)$/#define DRAG_3FG_OR_SWIPE_TIMEOUT usec_from_millis(0)/' "$f"
+  sed -i 's|if ((first_mm + second_mm) / 2.0 >= DRAG_3FG_OR_SWIPE_MOVE_THRESHOLD) {|if (false \&\& (first_mm + second_mm) / 2.0 >= DRAG_3FG_OR_SWIPE_MOVE_THRESHOLD) {|' "$f"
+  grep -q 'DRAG_3FG_OR_SWIPE_TIMEOUT usec_from_millis(0)' "$f"
+  grep -q 'if (false && (first_mm + second_mm)' "$f"
+}
+
+build() {
+  local meson_options=(
+    # upstream recommends not building docs
+    -D documentation=false
+    -D tests=false
+    -D debug-gui=false
+  )
+
+  arch-meson libinput build "${meson_options[@]}"
+  meson compile -C build
+}
+
+check() {
+  meson test -C build --print-errorlogs
+}
+
+_pick() {
+  local p="$1" f d; shift
+  for f; do
+    d="$srcdir/$p/${f#$pkgdir/}"
+    mkdir -p "$(dirname "$d")"
+    mv "$f" "$d"
+    rmdir -p --ignore-fail-on-non-empty "$(dirname "$f")"
+  done
+}
+
+package_libinput() {
+  optdepends=('libinput-tools: debug utilities')
+  provides=(libinput.so)
+
+  meson install -C build --destdir "$pkgdir"
+
+  (
+    cd "$pkgdir"
+
+    _pick tools usr/bin
+    _pick tools usr/lib/libinput
+    _pick tools usr/share/man
+    _pick tools usr/share/zsh
+  )
+
+  install -Dm644 libinput/COPYING -t "$pkgdir/usr/share/licenses/$pkgname"
+}
+
+package_libinput-tools() {
+  pkgdesc+=" (debug utilities)"
+  depends=(
+    cairo
+    glib2
+    glibc
+    gtk4
+    libevdev
+    libgcc
+    libinput
+    libx11
+    python
+    python-libevdev
+    python-pyudev
+    python-yaml
+    systemd-libs
+    wayland
+  )
+
+  mv tools/* "$pkgdir"
+
+  install -Dm644 libinput/COPYING -t "$pkgdir/usr/share/licenses/$pkgname"
+}
+
+# vim:set sw=2 sts=-1 et:

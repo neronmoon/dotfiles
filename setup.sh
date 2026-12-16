@@ -81,6 +81,16 @@ sudo udevadm trigger --subsystem-match=input --action=change
 # libinput quirk: a finger grazing the Mac trackpad doesn't stop the cursor
 # (system/local-overrides.quirks). Read when the session starts.
 sudo install -Dm0644 "$ROOT/system/local-overrides.quirks" /etc/libinput/local-overrides.quirks
+# Patched libinput (instant three-finger drag, no jump on the first move), pinned (config/bin/libinput-patched).
+"$HOME/.local/bin/libinput-patched"
+# macOS pointer and scroll curves for the trackpad (github.com/iam4x/omarchy-macbookpro-m1-trackpad):
+# its install.sh writes config/hypr/macos-trackpad{,-settings}.lua (gitignored: no licence)
+# and keeps the require hook already at the end of config/hypr/input.lua.
+if ! $IS_VM; then
+  trackpad=$HOME/.local/src/omarchy-macbookpro-m1-trackpad
+  [[ -d $trackpad ]] || git clone -q https://github.com/iam4x/omarchy-macbookpro-m1-trackpad "$trackpad"
+  "$trackpad/install.sh" || true
+fi
 
 # Ghostty uses Rex's font, Fira Code Retina. Arch's ttf-fira-code is a variable font
 # without a separate Retina face, so install the static files kept in system/fonts.
@@ -109,10 +119,29 @@ if pacman -Q obsidian &>/dev/null; then
   sudo pacman -Rns --noconfirm obsidian
 fi
 
-# Arch ARM's telegram-desktop is linked against an older libjxl than the repo ships, so use Flathub.
-sudo pacman -S --needed --noconfirm flatpak
-flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user -y --noninteractive flathub org.telegram.desktop
+# No Flatpak apps: Flathub's Mesa doesn't know the GPU driver (aurora), so they draw
+# on the CPU (Telegram scrolled at 110% CPU). Telegram is the Arch ARM package; it is
+# linked against an older libjxl than the repo ships, so config/bin/telegram-gpu runs
+# it with libjxl 0.12 built by config/bin/telegram-libjxl-compat.
+sudo pacman -S --needed --noconfirm telegram-desktop
+"$HOME/.local/bin/telegram-libjxl-compat"
+# D-Bus activation (launcher, tg:// links) must go through the wrapper too; the
+# entry itself is config/applications/org.telegram.desktop.desktop.
+mkdir -p "$HOME/.local/share/dbus-1/services"
+printf '[D-BUS Service]\nName=org.telegram.desktop\nExec=%s\n' "$HOME/.local/bin/telegram-gpu" >"$HOME/.local/share/dbus-1/services/org.telegram.desktop.service"
+# The old Flatpak Telegram's account and settings move over once (same version or
+# older Telegram may drop per-account settings it can't read).
+flatpak_tg=$HOME/.var/app/org.telegram.desktop/data/TelegramDesktop/tdata
+if [[ ! -e $HOME/.local/share/TelegramDesktop/tdata && -d $flatpak_tg ]] && ! pgrep -x Telegram >/dev/null; then
+  mkdir -p "$HOME/.local/share/TelegramDesktop"
+  cp -a "$flatpak_tg" "$HOME/.local/share/TelegramDesktop/"
+fi
+if command -v flatpak >/dev/null; then
+  for app in org.telegram.desktop com.vivaldi.Vivaldi; do
+    flatpak info --user "$app" &>/dev/null && flatpak uninstall --user -y --noninteractive "$app"
+  done
+  flatpak uninstall --user --unused -y --noninteractive || true
+fi
 
 # Vivaldi: the official build for this CPU, unpacked (config/bin/vivaldi-install). Not
 # Flathub: Flatpak's Mesa can't drive the Asahi GPU, so pages were drawn on the CPU.
