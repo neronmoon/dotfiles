@@ -30,6 +30,9 @@
         },
         {
           "id": "neronmoon.sysload"
+        },
+        {
+          "id": "neronmoon.yandex-music"
         }
       ],
       "right": [
@@ -38,9 +41,6 @@
         },
         {
           "id": "predmaxim.yandex-music"
-        },
-        {
-          "id": "neronmoon.yandex-music"
         },
         {
           "id": "neronmoon.vpn"
@@ -61,8 +61,8 @@
           "id": "omarchy.audio"
         },
         {
-          "id": "omarchy.power",
-          "showPercentage": true
+          "id": "neronmoon.power",
+          "showPercentage": false
         },
         {
           "id": "neronmoon.dnd"
