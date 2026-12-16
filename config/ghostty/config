@@ -16,9 +16,11 @@ window-theme = ghostty
 window-padding-x = 10
 window-padding-y = 4
 window-padding-balance = true
-# Inactive splits are not dimmed; the split under the mouse becomes active
+# Inactive splits get a light gray veil (mid-gray works for both Merino Dark and Light);
+# the split under the mouse becomes active
 # (focus-follows-mouse, as in Rex), keys (Cmd+] / Cmd+[) still switch it
-unfocused-split-opacity = 1
+unfocused-split-opacity = 0.9
+unfocused-split-fill = #808080
 focus-follows-mouse = true
 confirm-close-surface=false
 resize-overlay = never
