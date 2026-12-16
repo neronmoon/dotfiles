@@ -51,7 +51,7 @@
 | Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
 | Option+T — Time (как Option+E для Telegram): `webapp-toggle Time` берёт адрес из `~/.config/omarchy-private/webapps` | `config/hypr/app-toggle.lua`, `config/bin/webapp-toggle` |
 | Фокус как на маке: окно становится активным по клику, а не когда под ним курсор; прокрутка и наведение работают в окне под курсором без смены фокуса (`follow_mouse = 2`) | `config/hypr/input.lua` |
-| Прокрутка трекпадом — 0,25 от macOS 1:1 везде, в Vivaldi и других браузерах на Chromium тоже (их отдельное правило от macos-trackpad было вдвое быстрее) | `config/hypr/input.lua` |
+| Прокрутка трекпадом — 0,25 от macOS 1:1 везде, в Vivaldi, других браузерах на Chromium и в Telegram тоже (их отдельное правило от macos-trackpad было вдвое быстрее) | `config/hypr/input.lua` |
 | Трекпад как на маке: перетаскивание тремя пальцами (`drag_3fg`: тремя пальцами за заголовок двигаешь окно, выделяешь текст), естественная прокрутка. Жест остался один: четыре пальца вверх — все открытые окна живыми миниатюрами, как Mission Control (плагин `neronmoon.expose`; клик по окну — перейти к нему, Esc или клик мимо — закрыть). Остальные жесты Omarchy выключены | `config/hypr/input.lua` |
 | Средний клик не вставляет выделенный текст (`misc.middle_click_paste = false`), как на маке: тап тремя пальцами — это средний клик, и при перетаскивании тремя пальцами выделение вставлялось само | `config/hypr/input.lua` |
 | Курсор не прыгает в окно, когда оно получает фокус (клик в доке, Cmd+Tab, обзор окон): `cursor.no_warps = true` | `config/hypr/input.lua` |
