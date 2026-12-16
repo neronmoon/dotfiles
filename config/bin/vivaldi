@@ -3,4 +3,26 @@
 # launcher runs only the first word of Exec=, so give it a plain command.
 # FedCm off: no "Sign in to <site> with google.com" popups (Google One Tap through
 # the browser's own sign-in dialog).
-exec "$HOME/.local/share/vivaldi/vivaldi" --disable-features=FedCm "$@"
+bin="$HOME/.local/share/vivaldi/vivaldi"
+flags=(--disable-features=FedCm)
+
+# A link opened while Vivaldi runs: this process only hands the URL to the running
+# browser and exits. Then bring the browser forward the way app-toggle shows it
+# (back from special:hidden, focused, raised): Omarchy's launcher only focuses,
+# which leaves a hidden or covered window out of sight. Web apps (--app) keep
+# their own window, so they are left alone.
+running_window() {
+  hyprctl clients -j 2>/dev/null |
+    jq -r '[.[] | select(.class == "vivaldi-stable")] | sort_by(.focusHistoryID) | .[0].address // empty'
+}
+
+if [[ $# -gt 0 && " $* " != *" --app="* && -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+  window=$(running_window)
+  if [[ -n $window ]]; then
+    "$bin" "${flags[@]}" "$@"
+    "$HOME/.local/bin/app-focus" "$window"
+    exit 0
+  fi
+fi
+
+exec "$bin" "${flags[@]}" "$@"
