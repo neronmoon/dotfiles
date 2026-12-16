@@ -6,3 +6,7 @@
 # cursor (takes effect at the next login).
 export AQ_DRM_OVERLAY_CURSOR=128
 export HYPRLAND_CURSOR_PLANE_PADDING=32
+# A cursor move alone goes out as a commit of the cursor plane only, no frame
+# rendered (system/cursor-plane/aq-cursor-commit.patch): moving the cursor costs the
+# GPU nothing, so blur doesn't slow it down. Delete this line to go back.
+export AQ_DRM_CURSOR_COMMIT=1

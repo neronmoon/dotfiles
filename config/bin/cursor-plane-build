@@ -4,6 +4,8 @@
 # versions this machine runs) plus our two patches from system/cursor-plane:
 #  - aq-overlay-cursor.patch: AQ_DRM_OVERLAY_CURSOR=<size> makes an overlay plane the
 #    cursor plane, <size> square;
+#  - aq-cursor-commit.patch: AQ_DRM_CURSOR_COMMIT=1 sends a cursor move as a commit
+#    of the cursor plane alone, without rendering a frame (blur stays cheap to keep);
 #  - hypr-cursor-plane-padding.patch: HYPRLAND_CURSOR_PLANE_PADDING=<px> draws the
 #    cursor that far into the buffer, so >= 32x32 of the plane stays on screen.
 # Both only act with config/uwsm/env.d/30-cursor-plane. Installs only when the
@@ -12,10 +14,13 @@
 # just turns the hardware cursor off: the env vars do nothing there).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
-AQ_COMMIT=26e8ca9b AQ_REL=1.41 # Omarchy aquamarine 0.16.0-1.4
+AQ_COMMIT=26e8ca9b AQ_REL=1.42 # Omarchy aquamarine 0.16.0-1.4
 HY_COMMIT=91555291 HY_REL=12.11 # Omarchy hyprland 0.57.2-12
 want_aq=0.16.0-$AQ_REL want_hy=0.57.2-$HY_REL
-[[ $(pacman -Q aquamarine | cut -d' ' -f2) == "$want_aq" && $(pacman -Q hyprland | cut -d' ' -f2) == "$want_hy" ]] && exit 0
+need_aq=true need_hy=true
+[[ $(pacman -Q aquamarine | cut -d' ' -f2) == "$want_aq" ]] && need_aq=false
+[[ $(pacman -Q hyprland | cut -d' ' -f2) == "$want_hy" ]] && need_hy=false
+$need_aq || $need_hy || exit 0
 
 sudo pacman -S --needed --noconfirm --asdeps hyprwayland-scanner glaze hyprland-protocols cmake meson ninja xorgproto
 build=$(mktemp -d)
@@ -23,24 +28,32 @@ trap 'rm -rf "$build"' EXIT
 git clone -q --filter=blob:none --no-checkout https://github.com/omacom/omarchy-pkgs "$build/pkgs"
 git -C "$build/pkgs" archive "$AQ_COMMIT" pkgbuilds/aquamarine | tar -x -C "$build" --strip-components=1
 git -C "$build/pkgs" archive "$HY_COMMIT" pkgbuilds/hyprland | tar -x -C "$build" --strip-components=1
-cp "$ROOT/system/cursor-plane/aq-overlay-cursor.patch" "$build/aquamarine/"
+cp "$ROOT/system/cursor-plane/aq-overlay-cursor.patch" "$ROOT/system/cursor-plane/aq-cursor-commit.patch" "$build/aquamarine/"
 cp "$ROOT/system/cursor-plane/hypr-cursor-plane-padding.patch" "$build/hyprland/"
 python3 - "$build" "$AQ_REL" "$HY_REL" <<'EOF'
 import re, sys
 build, aq_rel, hy_rel = sys.argv[1:]
-def fix(path, rel, patch, after):
+def fix(path, rel, patches, after):
     s = open(path).read()
     s = re.sub(r'^pkgrel=.*$', 'pkgrel=' + rel, s, flags=re.M)
     s = re.sub(r'^arch=.*$', 'arch=(aarch64)', s, flags=re.M)
-    s = re.sub(r'^(source=\([^)]*)\)', lambda m: m.group(1) + '\n        ' + patch + ')', s, flags=re.M)
+    s = re.sub(r'^(source=\([^)]*)\)', lambda m: m.group(1) + ''.join('\n        ' + p for p in patches) + ')', s, flags=re.M)
     lines = s.split('\n')
     i = max(n for n, l in enumerate(lines) if 'patch -Np1' in l and after in l)
-    lines.insert(i + 1, lines[i].replace(after, patch))
+    for k, p in enumerate(patches):
+        lines.insert(i + 1 + k, lines[i].replace(after, p))
     open(path, 'w').write('\n'.join(lines))
-fix(build + '/aquamarine/PKGBUILD', aq_rel, 'aq-overlay-cursor.patch', 'aquamarine-0001-gbm-egl-fallback.patch')
-fix(build + '/hyprland/PKGBUILD', hy_rel, 'hypr-cursor-plane-padding.patch', 'modeless-monitor-blur-refresh.patch')
+fix(build + '/aquamarine/PKGBUILD', aq_rel, ['aq-overlay-cursor.patch', 'aq-cursor-commit.patch'], 'aquamarine-0001-gbm-egl-fallback.patch')
+fix(build + '/hyprland/PKGBUILD', hy_rel, ['hypr-cursor-plane-padding.patch'], 'modeless-monitor-blur-refresh.patch')
 EOF
-(cd "$build/aquamarine" && makepkg -f --skipchecksums)
-(cd "$build/hyprland" && makepkg -f --skipchecksums)
-sudo pacman -U --noconfirm "$build"/aquamarine/aquamarine-"$want_aq"-*.pkg.tar.* "$build"/hyprland/hyprland-"$want_hy"-*.pkg.tar.*
+pkgs=()
+if $need_aq; then
+  (cd "$build/aquamarine" && makepkg -f --skipchecksums)
+  pkgs+=("$build"/aquamarine/aquamarine-"$want_aq"-*.pkg.tar.*)
+fi
+if $need_hy; then
+  (cd "$build/hyprland" && makepkg -f --skipchecksums)
+  pkgs+=("$build"/hyprland/hyprland-"$want_hy"-*.pkg.tar.*)
+fi
+sudo pacman -U --noconfirm "${pkgs[@]}"
 echo "cursor-plane-build: log out and back in to use the hardware cursor"

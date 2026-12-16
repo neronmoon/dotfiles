@@ -1,0 +1,157 @@
+diff --git a/include/aquamarine/backend/DRM.hpp b/include/aquamarine/backend/DRM.hpp
+index 55a441f..7775aea 100644
+--- a/include/aquamarine/backend/DRM.hpp
++++ b/include/aquamarine/backend/DRM.hpp
+@@ -177,6 +177,7 @@ namespace Aquamarine {
+             bool                                           async       = false; // PAGE_FLIP_ASYNC
+             uint64_t                                       commitID    = 0;
+             bool                                           resultReady = true;
++            bool                                           cursorOnly  = false; // AQ_DRM_CURSOR_COMMIT: moved only the cursor plane
+ 
+             struct {
+                 bool         valid = false;
+@@ -285,10 +286,14 @@ namespace Aquamarine {
+         uint64_t                                                           asyncOwnerID = 0, pendingAsyncCommit = 0;
+         bool                                                               asyncCommitEventPending = false;
+         Hyprutils::Memory::CAtomicSharedPointer<CDRMCursorPositionMailbox> cursorMailbox;
++        // AQ_DRM_CURSOR_COMMIT: the cursor moved while a frame was in flight, so its
++        // position goes out in a cursor-only commit once that frame is presented.
++        bool                                                               cursorDirty = false;
+ 
+         friend struct SDRMConnector;
+         friend class CDRMLease;
+         friend class CDRMBackend;
++        friend class CDRMAtomicImpl;
+     };
+ 
+     struct SDRMConnectorCommitData {
+diff --git a/include/aquamarine/backend/drm/Atomic.hpp b/include/aquamarine/backend/drm/Atomic.hpp
+index 735f95d..792fb75 100644
+--- a/include/aquamarine/backend/drm/Atomic.hpp
++++ b/include/aquamarine/backend/drm/Atomic.hpp
+@@ -16,6 +16,11 @@ namespace Aquamarine {
+                                                                           uint32_t& flags);
+         void finalizeAsync(CDRMAtomicRequest& request, Hyprutils::Memory::CSharedPointer<SDRMConnector> connector, SDRMConnectorCommitData& data, bool success);
+ 
++        // AQ_DRM_CURSOR_COMMIT: put the cursor plane at the output's cursor position with a
++        // commit of its own, no new frame rendered. False if it can't go out now.
++        bool commitCursorOnly(Hyprutils::Memory::CSharedPointer<SDRMConnector> connector);
++        static bool cursorCommitsEnabled();
++
+       private:
+         bool                                         prepareConnector(Hyprutils::Memory::CSharedPointer<SDRMConnector> connector, SDRMConnectorCommitData& data);
+ 
+diff --git a/src/backend/drm/DRM.cpp b/src/backend/drm/DRM.cpp
+index c83ce9f..4f0524b 100644
+--- a/src/backend/drm/DRM.cpp
++++ b/src/backend/drm/DRM.cpp
+@@ -1434,6 +1434,7 @@ uintptr_t Aquamarine::SDRMCRTC::armPageFlip(CWeakPointer<SDRMConnector> connecto
+     pendingFlip.async       = async;
+     pendingFlip.commitID    = commitID;
+     pendingFlip.resultReady = resultReady;
++    pendingFlip.cursorOnly  = false;
+     pendingFlip.early.valid = false;
+ 
+     return pendingFlip.id.value();
+@@ -1445,6 +1446,7 @@ void Aquamarine::SDRMCRTC::disarmPageFlip() {
+     pendingFlip.async       = false;
+     pendingFlip.commitID    = 0;
+     pendingFlip.resultReady = true;
++    pendingFlip.cursorOnly  = false;
+     pendingFlip.early.valid = false;
+ }
+ 
+@@ -1477,7 +1479,8 @@ void Aquamarine::CDRMBackend::handlePageFlip(uintptr_t flipID, unsigned int seq,
+ 
+     const auto CONNECTOR = CRTC->pendingFlip.connector.lock();
+     const auto ASYNC     = CRTC->pendingFlip.async;
+-    const auto COMMIT_ID = CRTC->pendingFlip.commitID;
++    const auto COMMIT_ID   = CRTC->pendingFlip.commitID;
++    const auto CURSOR_ONLY = CRTC->pendingFlip.cursorOnly;
+     CRTC->disarmPageFlip();
+ 
+     if (commitThread && COMMIT_ID)
+@@ -1507,7 +1510,8 @@ void Aquamarine::CDRMBackend::handlePageFlip(uintptr_t flipID, unsigned int seq,
+ 
+     CFrameRunningGuard frameRunning(CONNECTOR->sched);
+ 
+-    if (!ASYNC || COMMIT_ID) {
++    // a cursor-only commit presents no frame: nothing for the compositor's presentation feedback
++    if (!CURSOR_ONLY && (!ASYNC || COMMIT_ID)) {
+         CONNECTOR->onPresent();
+ 
+         uint32_t flags = IOutput::AQ_OUTPUT_PRESENT_HW_CLOCK | IOutput::AQ_OUTPUT_PRESENT_HW_COMPLETION | IOutput::AQ_OUTPUT_PRESENT_ZEROCOPY;
+@@ -1531,6 +1535,16 @@ void Aquamarine::CDRMBackend::handlePageFlip(uintptr_t flipID, unsigned int seq,
+ 
+     if (sessionActive() && CONNECTOR->output->enabledState && !CONNECTOR->sched.frameScheduled())
+         CONNECTOR->sched.frameReady.emit();
++
++    // the cursor moved while this flip was in flight and no frame is coming to carry it
++    if (CONNECTOR->output && CONNECTOR->output->cursorDirty && sessionActive()) {
++        if (auto* atomicImpl = dynamic_cast<CDRMAtomicImpl*>(impl.get()); atomicImpl && atomicImpl->commitCursorOnly(CONNECTOR))
++            return;
++        // a frame is on its way (it carries the position) or the commit failed: let a frame do it
++        if (!CONNECTOR->output->needsFrame && !CONNECTOR->sched.frameInFlight() && !CONNECTOR->output->pendingAsyncCommit)
++            CONNECTOR->output->scheduleFrame(IOutput::AQ_SCHEDULE_CURSOR_MOVE);
++        CONNECTOR->output->cursorDirty = false;
++    }
+ }
+ 
+ bool Aquamarine::CDRMBackend::dispatchEvents() {
+diff --git a/src/backend/drm/impl/Atomic.cpp b/src/backend/drm/impl/Atomic.cpp
+index d7182f0..33e6419 100644
+--- a/src/backend/drm/impl/Atomic.cpp
++++ b/src/backend/drm/impl/Atomic.cpp
+@@ -741,10 +741,52 @@ bool Aquamarine::CDRMAtomicImpl::reset() {
+     return ok;
+ }
+ 
++bool Aquamarine::CDRMAtomicImpl::cursorCommitsEnabled() {
++    static const bool ENABLED = [] {
++        const auto ENV = getenv("AQ_DRM_CURSOR_COMMIT");
++        return ENV && strcmp(ENV, "0") != 0;
++    }();
++    return ENABLED;
++}
++
++bool Aquamarine::CDRMAtomicImpl::commitCursorOnly(SP<SDRMConnector> connector) {
++    const auto& OUTPUT = connector->output;
++    const auto& CRTC   = connector->crtc;
++    if (!OUTPUT || !CRTC || !CRTC->cursor || !CRTC->primary || !CRTC->primary->front || !CRTC->cursor->front || !OUTPUT->cursorVisible || !OUTPUT->enabledState ||
++        connector->sched.frameInFlight() || OUTPUT->pendingAsyncCommit || OUTPUT->needsFrame || connector->sched.frameScheduled())
++        return false;
++
++    CDRMAtomicRequest request(backend);
++    request.setConnector(connector);
++    request.planePropsPos(CRTC->cursor, OUTPUT->cursorPos - OUTPUT->cursorHotspot);
++    if (request.failed || !request.commit(DRM_MODE_ATOMIC_NONBLOCK | DRM_MODE_PAGE_FLIP_EVENT))
++        return false;
++
++    CRTC->pendingFlip.cursorOnly = true;
++    OUTPUT->cursorDirty          = false;
++    return true;
++}
++
+ bool Aquamarine::CDRMAtomicImpl::moveCursor(SP<SDRMConnector> connector, bool skipSchedule) {
+     if (!connector->output->cursorVisible || !connector->output->state->state().enabled || !connector->crtc || !connector->crtc->cursor)
+         return true;
+ 
++    // A cursor move alone needs no new frame: send the cursor plane's position in a
++    // commit of its own. A frame already scheduled carries the position; a frame in
++    // flight latches it (late cursor) or, if already submitted, a cursor-only commit
++    // follows once it's presented (CDRMBackend::handlePageFlip).
++    if (!skipSchedule && cursorCommitsEnabled() && !connector->sched.frameRunning()) {
++        const auto& OUTPUT = connector->output;
++        if (OUTPUT->needsFrame || connector->sched.frameScheduled())
++            return true;
++        if (connector->sched.frameInFlight() || OUTPUT->pendingAsyncCommit) {
++            OUTPUT->cursorDirty = true;
++            return true;
++        }
++        if (commitCursorOnly(connector))
++            return true;
++    }
++
+     if (!skipSchedule) {
+         TRACE(connector->backend->log(AQ_LOG_TRACE, "atomic moveCursor"));
+         connector->output->scheduleFrame(IOutput::AQ_SCHEDULE_CURSOR_MOVE);
