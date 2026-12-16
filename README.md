@@ -50,6 +50,7 @@
 | Часовой пояс — Нячанг, Вьетнам (`Asia/Ho_Chi_Minh`, UTC+7) | `setup.sh` |
 | `htop` открывает `btop` | `config/bash/mac.sh` |
 | Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
+| Time переключает тему вслед за системой: светлая — `stime`, тёмная — `stimedark` (фирменные темы Time). Расширение Vivaldi меняет тему в настройках аккаунта Mattermost, открытая вкладка перекрашивается сама. Тему, выбранную вручную (не stime/stimedark), не трогает. Действует после перезапуска Vivaldi | `config/browser-extensions/mattermost-follow-theme`, подключение — `--load-extension` в `config/bin/vivaldi` |
 | Option+T — Time (как Option+E для Telegram): `webapp-toggle Time` берёт адрес из `~/.config/omarchy-private/webapps` | `config/hypr/app-toggle.lua`, `config/bin/webapp-toggle` |
 | Фокус как на маке: окно становится активным по клику, а не когда под ним курсор; прокрутка и наведение работают в окне под курсором без смены фокуса (`follow_mouse = 2`) | `config/hypr/input.lua` |
 | Прокрутка трекпадом — 0,25 от macOS 1:1 везде, в Vivaldi, других браузерах на Chromium и в Telegram тоже (их отдельное правило от macos-trackpad было вдвое быстрее) | `config/hypr/input.lua` |

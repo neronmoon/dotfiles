@@ -4,7 +4,13 @@
 # FedCm off: no "Sign in to <site> with google.com" popups (Google One Tap through
 # the browser's own sign-in dialog).
 bin="$HOME/.local/share/vivaldi/vivaldi"
-flags=(--disable-features=FedCm)
+# Our unpacked extensions from config/browser-extensions (Time's theme follows the
+# system's light/dark). Chromium 137+ ignores --load-extension unless the
+# DisableLoadExtensionCommandLineSwitch feature is off.
+ext_dir="$(dirname "$(readlink -f "$0")")/../browser-extensions"
+extensions=$(find "$ext_dir" -mindepth 2 -maxdepth 2 -name manifest.json -printf '%h,' 2>/dev/null)
+flags=(--disable-features=FedCm,DisableLoadExtensionCommandLineSwitch)
+[[ -n $extensions ]] && flags+=(--load-extension="${extensions%,}")
 
 # A link opened while Vivaldi runs: this process only hands the URL to the running
 # browser and exits. Then bring the browser forward the way app-toggle shows it

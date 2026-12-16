@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Mattermost follows system theme",
+  "version": "1.0",
+  "description": "Switches the Mattermost theme between stime and stimedark with the system light/dark appearance.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
