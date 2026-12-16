@@ -1,6 +1,8 @@
 [Desktop Entry]
 # Hides the old Flathub Vivaldi's launcher entry, if it is still installed:
-# Vivaldi is native now (vivaldi-stable.desktop).
+# Vivaldi is native now (vivaldi-stable.desktop). Native Vivaldi still runs in a
+# systemd scope named after this id, and the shell's Top apps takes the name from
+# here, so it says Vivaldi, not Vivaldi (Flatpak).
 Type=Application
-Name=Vivaldi (Flatpak)
+Name=Vivaldi
 Hidden=true
