@@ -16,11 +16,9 @@ window-theme = ghostty
 window-padding-x = 10
 window-padding-y = 4
 window-padding-balance = true
-# Inactive splits are dimmed noticeably (stronger than Rex), so the active one stands out;
-# the split under the mouse becomes active
+# Inactive splits are not dimmed; the split under the mouse becomes active
 # (focus-follows-mouse, as in Rex), keys (Cmd+] / Cmd+[) still switch it
-unfocused-split-opacity = 0.75
-unfocused-split-fill = #0d1117
+unfocused-split-opacity = 1
 focus-follows-mouse = true
 confirm-close-surface=false
 resize-overlay = never
