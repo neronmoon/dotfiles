@@ -90,6 +90,8 @@ if ! $IS_VM; then
   trackpad=$HOME/.local/src/omarchy-macbookpro-m1-trackpad
   [[ -d $trackpad ]] || git clone -q https://github.com/iam4x/omarchy-macbookpro-m1-trackpad "$trackpad"
   "$trackpad/install.sh" || true
+  # Pointer a notch slower than the Mac default (0.875 on the macOS scale).
+  sed -i 's/^\(  tracking_speed = \).*/\10.6875,/' "$ROOT/config/hypr/macos-trackpad-settings.lua"
 fi
 
 # Ghostty uses Rex's font, Fira Code Retina. Arch's ttf-fira-code is a variable font
