@@ -1,0 +1,8 @@
+# Hardware cursor on the Mac's display (Apple DCP): it has no cursor plane, so the
+# patched aquamarine uses an overlay plane, 128x128, as the cursor plane, and the
+# patched Hyprland draws the cursor 32 px into it, so >= 32x32 of the plane stays on
+# screen at every edge (DCP rejects less). Builds: config/bin/cursor-plane-build.
+# Stock aquamarine/Hyprland ignore both. Delete this file to go back to the software
+# cursor (takes effect at the next login).
+export AQ_DRM_OVERLAY_CURSOR=128
+export HYPRLAND_CURSOR_PLANE_PADDING=32

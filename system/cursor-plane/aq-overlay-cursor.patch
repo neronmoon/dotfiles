@@ -1,0 +1,36 @@
+diff --git i/src/backend/drm/DRM.cpp w/src/backend/drm/DRM.cpp
+index 4f9ed02..c83ce9f 100644
+--- i/src/backend/drm/DRM.cpp
++++ w/src/backend/drm/DRM.cpp
+@@ -1694,6 +1694,19 @@ bool Aquamarine::SDRMPlane::init(drmModePlane* plane) {
+ 
+     backend->backend->log(AQ_LOG_DEBUG, std::format("drm: Plane {} has type {}", id, (int)type));
+ 
++    // AQ_DRM_OVERLAY_CURSOR=<size>: use an overlay plane as the cursor plane of a CRTC
++    // that has none. Apple's DCP (apple-drm) exposes no cursor plane on purpose but
++    // positions overlay planes freely; the compositor keeps >= 32x32 of it on screen.
++    if (type == DRM_PLANE_TYPE_OVERLAY && getenv("AQ_DRM_OVERLAY_CURSOR")) {
++        for (size_t i = 0; i < backend->crtcs.size(); ++i) {
++            if ((plane->possible_crtcs & (1 << i)) && !backend->crtcs.at(i)->cursor) {
++                backend->backend->log(AQ_LOG_DEBUG, std::format("drm: Plane {} (overlay) is the cursor plane", id));
++                type = DRM_PLANE_TYPE_CURSOR;
++                break;
++            }
++        }
++    }
++
+     backend->backend->log(AQ_LOG_DEBUG, std::format("drm: Plane {} has {} formats", id, plane->count_formats));
+ 
+     for (size_t i = 0; i < plane->count_formats; ++i) {
+@@ -3140,6 +3153,11 @@ void Aquamarine::CDRMOutput::scheduleFrame(const scheduleFrameReason reason) {
+ }
+ 
+ Vector2D Aquamarine::CDRMOutput::cursorPlaneSize() {
++    if (const auto ENV = getenv("AQ_DRM_OVERLAY_CURSOR"); ENV && connector->crtc && connector->crtc->cursor) {
++        const int SIZE = atoi(ENV);
++        if (SIZE >= 32)
++            return {(double)SIZE, (double)SIZE};
++    }
+     return backend->drmProps.cursorSize;
+ }
+ 

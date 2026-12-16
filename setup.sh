@@ -83,6 +83,11 @@ sudo udevadm trigger --subsystem-match=input --action=change
 sudo install -Dm0644 "$ROOT/system/local-overrides.quirks" /etc/libinput/local-overrides.quirks
 # Patched libinput (instant three-finger drag, no jump on the first move), pinned (config/bin/libinput-patched).
 "$HOME/.local/bin/libinput-patched"
+# Hardware cursor on the Mac's display: aquamarine and Hyprland with the cursor-plane
+# patches (config/bin/cursor-plane-build), switched on by config/uwsm/env.d/30-cursor-plane.
+if ! $IS_VM; then
+  "$HOME/.local/bin/cursor-plane-build"
+fi
 # macOS pointer and scroll curves for the trackpad (github.com/iam4x/omarchy-macbookpro-m1-trackpad):
 # its install.sh writes config/hypr/macos-trackpad{,-settings}.lua (gitignored: no licence)
 # and keeps the require hook already at the end of config/hypr/input.lua.

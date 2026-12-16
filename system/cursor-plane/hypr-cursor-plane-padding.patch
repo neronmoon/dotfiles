@@ -1,0 +1,61 @@
+diff --git i/src/pointer/PointerManager.cpp w/src/pointer/PointerManager.cpp
+index 54eb8cb..01222cf 100644
+--- i/src/pointer/PointerManager.cpp
++++ w/src/pointer/PointerManager.cpp
+@@ -540,13 +540,26 @@ bool CPointerManager::setHWCursorBuffer(SP<SMonitorPointerState> state, SP<Aquam
+     return true;
+ }
+ 
++// HYPRLAND_CURSOR_PLANE_PADDING=<px>: draw the cursor that far into the hw cursor buffer
++// (from the top and left) and move the hotspot with it. For overlay planes used as the
++// cursor plane (Apple's DCP), which must keep >= 32x32 on screen: with the padding the
++// plane always does, even with the pointer at the right or bottom edge.
++static int cursorPlanePadding(PHLMONITOR monitor) {
++    static const int PAD = [] {
++        const auto ENV = getenv("HYPRLAND_CURSOR_PLANE_PADDING");
++        return ENV ? std::max(0, atoi(ENV)) : 0;
++    }();
++    return monitor && monitor->m_transform == WL_OUTPUT_TRANSFORM_NORMAL ? PAD : 0;
++}
++
+ SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager::SMonitorPointerState> state, SP<Render::ITexture> texture) {
+     if (g_pHyprRenderer->context().active())
+         return nullptr;
+ 
+     auto        maxSize    = state->monitor->m_output->cursorPlaneSize();
+     auto const& image      = cursorImageForMonitor(state->monitor.lock());
+-    const auto  cursorSize = image.planeSize(state->monitor->m_scale, state->monitor->m_transform);
++    const int   PAD        = cursorPlanePadding(state->monitor.lock());
++    const auto  cursorSize = image.planeSize(state->monitor->m_scale, state->monitor->m_transform) + Vector2D{PAD, PAD};
+ 
+     static auto PCPUBUFFER = CConfigValue<Config::INTEGER>("cursor:use_cpu_buffer");
+ 
+@@ -674,7 +687,8 @@ SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager
+ 
+         const auto PATTERNPRE = cairo_pattern_create_for_surface(CAIRODATASURFACE);
+         cairo_pattern_set_filter(PATTERNPRE, CAIRO_FILTER_BILINEAR);
+-        const auto matrixPre = image.cairoMatrix(texture->m_size, state->monitor->m_scale, state->monitor->m_transform, DMABUF.size);
++        auto matrixPre = image.cairoMatrix(texture->m_size, state->monitor->m_scale, state->monitor->m_transform, DMABUF.size);
++        cairo_matrix_translate(&matrixPre, -PAD, -PAD);
+ 
+         cairo_pattern_set_matrix(PATTERNPRE, &matrixPre);
+         cairo_set_source(CAIRO, PATTERNPRE);
+@@ -721,7 +735,7 @@ SP<Aquamarine::IBuffer> CPointerManager::renderHWCursorBuffer(SP<CPointerManager
+     g_pHyprRenderer->startRenderPass(ctx);
+     g_pHyprRenderer->draw(ctx, CClearPassElement::SClearData{{0.F, 0.F, 0.F, 0.F}});
+ 
+-    CBox xbox = {{}, image.outputSize(state->monitor->m_scale)};
++    CBox xbox = {{PAD, PAD}, image.outputSize(state->monitor->m_scale)};
+     LOG(Log::TRACE, "[pointer] monitor: {}, size: {}, hw buf: {}, scale: {:.2f}, monscale: {:.2f}, xbox: {}", state->monitor->m_name, image.size, cursorSize, image.scale,
+         state->monitor->m_scale, xbox.size());
+ 
+@@ -796,7 +810,8 @@ Vector2D CPointerManager::transformedHotspot(PHLMONITOR pMonitor) {
+     if (!pMonitor->m_cursorSwapchain)
+         return {}; // doesn't matter, we have no hw cursor, and this is only for hw cursors
+ 
+-    return cursorImageForMonitor(pMonitor).planeHotspot(pMonitor->m_scale, pMonitor->m_transform, pMonitor->m_cursorSwapchain->currentOptions().size);
++    const int PAD = cursorPlanePadding(pMonitor);
++    return cursorImageForMonitor(pMonitor).planeHotspot(pMonitor->m_scale, pMonitor->m_transform, pMonitor->m_cursorSwapchain->currentOptions().size) + Vector2D{PAD, PAD};
+ }
+ 
+ CBox CPointerManager::getCursorBoxLogicalForMonitor(PHLMONITOR pMonitor) {
