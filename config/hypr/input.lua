@@ -148,5 +148,6 @@ hl.device({ name = "apple-spi-trackpad", scroll_factor = 0.25 })
 -- else. Same 0.25 of 1:1 there (Chromium multiplies touchpad scroll by 12).
 o.window("^(chromium|brave-browser|google-chrome.*|vivaldi.*|helium.*|thorium.*|chrome-.*|brave-.*)$", { scroll_touchpad = 0.25 / 12 })
 -- Telegram (Qt) scrolls by angle delta, which Qt makes 12x the touchpad pixels (as
--- Chromium does), so at the device's 0.25 it flew. Same 1/12 correction as the browser.
-o.window("^(org.telegram.desktop)$", { scroll_touchpad = 0.25 / 12 })
+-- Chromium does), so at the device's 0.25 it flew. The same 1/12 correction as the
+-- browser, at twice the browser's speed (by feel).
+o.window("^(org.telegram.desktop)$", { scroll_touchpad = 0.5 / 12 })
