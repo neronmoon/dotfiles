@@ -160,6 +160,11 @@ if command -v flatpak >/dev/null; then
     flatpak info --user "$app" &>/dev/null && flatpak uninstall --user -y --noninteractive "$app"
   done
   flatpak uninstall --user --unused -y --noninteractive || true
+  # With no user Flatpaks left, what remains in ~/.local/share/flatpak is a leftover
+  # repo (~100 MB).
+  if [[ -d $HOME/.local/share/flatpak && -z $(flatpak list --user --all --columns=application 2>/dev/null) ]]; then
+    rm -rf "$HOME/.local/share/flatpak"
+  fi
 fi
 
 # Vivaldi: the official build for this CPU, unpacked (config/bin/vivaldi-install). Not
