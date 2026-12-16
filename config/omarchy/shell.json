@@ -37,6 +37,12 @@
           "id": "omarchy.tray"
         },
         {
+          "id": "predmaxim.yandex-music"
+        },
+        {
+          "id": "neronmoon.yandex-music"
+        },
+        {
           "id": "neronmoon.vpn"
         },
         {
@@ -90,7 +96,9 @@
   ],
   "dock": {
     "pinned": [
-      "com.mitchellh.ghostty"
+      "folio",
+      "vivaldi-stable",
+      "Time"
     ],
     "position": "bottom",
     "visibility": "first-app"
@@ -107,9 +115,6 @@
       "id": "neronmoon.spotlight"
     },
     {
-      "id": "neronmoon.screenshot"
-    },
-    {
       "id": "neronmoon.notifications"
     },
     {
@@ -117,6 +122,9 @@
     },
     {
       "id": "neronmoon.expose"
+    },
+    {
+      "id": "neronmoon.screenshot"
     }
   ],
   "version": 1

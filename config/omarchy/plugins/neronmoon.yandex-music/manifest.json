@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "neronmoon.yandex-music",
+  "name": "Yandex Music Now Playing",
+  "version": "1.0.0",
+  "author": "neronmoon",
+  "description": "Note and the playing track from predmaxim.yandex-music (ymd); click opens the player",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Yandex Music",
+    "description": "Now playing from Yandex Music",
+    "category": "Media",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
