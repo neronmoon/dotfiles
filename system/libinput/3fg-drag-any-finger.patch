@@ -44,35 +44,46 @@
  	else
  		raw = tp_get_average_touches_delta(tp);
  
-@@ -1412,6 +1442,27 @@
+@@ -1412,6 +1442,38 @@
  		return;
  	}
  
 +	/* Local patch: three-finger swipes and pinches are unused here, so with 3fg
-+	 * drag any finger moving 1 mm starts it. Upstream only watches the top and
-+	 * bottom touch, takes a finger that stays put for a resting thumb (pinch or
-+	 * cancel) and starts at once only if the fingers lie within a 60x10 mm box. */
++	 * drag one finger moving 1 mm while the other two stay put starts it, as do
++	 * all three moving. Two moving past a third that stays put is a resting
++	 * thumb under a two-finger scroll: that goes on to upstream's handling.
++	 * Upstream alone only watches the top and bottom touch and starts at once
++	 * only if the fingers lie within a 60x10 mm box. */
 +	if (tp->drag_3fg.nfingers > 0 &&
 +	    tp->gesture.finger_count == tp->drag_3fg.nfingers) {
 +		struct tp_touch *active[4];
 +		unsigned int nactive = tp_gesture_get_active_touches(tp, active, 4);
++		unsigned int nmoved = 0, nstill = 0;
 +
 +		for (unsigned int i = 0; i < nactive; i++) {
 +			struct phys_coords moved = tp_gesture_mm_moved(tp, active[i]);
-+			if (hypot(moved.x, moved.y) >= 1.0) {
-+				tp_gesture_handle_event(tp,
-+							GESTURE_EVENT_3FG_DRAG_OR_SWIPE_START,
-+							time);
-+				return;
-+			}
++			double d = hypot(moved.x, moved.y);
++			if (d >= 1.0)
++				nmoved++;
++			else if (d < 0.4)
++				nstill++;
 +		}
-+		return;
++
++		if (nmoved > 0 &&
++		    (nmoved == nactive || (nmoved == 1 && nstill == nactive - 1))) {
++			tp_gesture_handle_event(tp,
++						GESTURE_EVENT_3FG_DRAG_OR_SWIPE_START,
++						time);
++			return;
++		}
++		if (!(nactive == 3 && nmoved == 2 && nstill == 1))
++			return;
 +	}
 +
  	/* Need more margin for error when there are more fingers */
  	max_move += 2.0 * (tp->gesture.finger_count - 2);
  	min_move += 0.5 * (tp->gesture.finger_count - 2);
-@@ -1633,6 +1684,10 @@
+@@ -1633,6 +1695,10 @@
  	}
  
  	tp->gesture.initial_time = time;

@@ -2,7 +2,7 @@
 # libinput with two patches (system/libinput/PKGBUILD), pinned with IgnorePkg:
 #  - three-finger drag starts at once: no 80 ms drag-or-swipe wait, and a fast
 #    start no longer turns into a (disabled) 3-finger swipe;
-#  - three-finger drag starts from any one finger moving, and the cursor follows
+#  - three-finger drag starts from one finger moving (or all three), and the cursor follows
 #    that finger at full speed (system/libinput/3fg-drag-any-finger.patch);
 #  - the custom acceleration profile restarts its speed estimate on each touch,
 #    so the first move after a pause doesn't jump (patch from

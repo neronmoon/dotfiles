@@ -4,7 +4,7 @@
 pkgbase=libinput
 pkgname=(libinput)
 pkgver=1.32.0
-pkgrel=2.3
+pkgrel=2.4
 pkgdesc="Input device management and event handling library (patched: instant 3fg drag, custom accel restart)"
 url="https://wayland.freedesktop.org/libinput/doc/latest/"
 arch=(aarch64)
