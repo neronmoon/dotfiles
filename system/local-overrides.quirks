@@ -11,3 +11,8 @@ MatchUdevType=touchpad
 MatchBus=spi
 MatchVendor=0x05AC
 AttrTouchSizeRange=230:100
+# Palm: libinput's Apple default counts a contact as a palm from size 1600. The
+# heel of the hand resting in the bottom-right corner measured 1120-1490 and was
+# taken for a finger (a third finger started a drag, a click under it clicked).
+# Fingers, pressing to click included, measured 350-950.
+AttrPalmSizeThreshold=1050
