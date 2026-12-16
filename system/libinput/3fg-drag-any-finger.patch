@@ -1,0 +1,85 @@
+--- a/src/evdev-mt-touchpad-gestures.c
++++ b/src/evdev-mt-touchpad-gestures.c
+@@ -164,6 +164,33 @@
+ 	tp->scroll.time_prev = usec_from_uint64_t(0);
+ }
+ 
++/* Local patch: the delta of the touch that moved most. In a 3fg drag the cursor
++ * follows the finger that moves, at full speed, instead of the average of all
++ * three (a third of the speed when only one of them moves). */
++static struct device_float_coords
++tp_get_largest_touch_delta(struct tp_dispatch *tp)
++{
++	struct device_float_coords delta = { 0.0, 0.0 };
++	double best = 0.0;
++
++	for (unsigned int i = 0; i < tp->num_slots; i++) {
++		struct tp_touch *t = &tp->touches[i];
++
++		if (!tp_touch_active_for_gesture(tp, t) || !t->dirty)
++			continue;
++
++		struct device_coords d = tp_get_delta(t);
++		double len = hypot(d.x, d.y);
++		if (len > best) {
++			best = len;
++			delta.x = d.x;
++			delta.y = d.y;
++		}
++	}
++
++	return delta;
++}
++
+ static inline struct device_float_coords
+ tp_get_combined_touches_delta(struct tp_dispatch *tp)
+ {
+@@ -184,6 +211,9 @@
+ 	/* When a clickpad is clicked, combine motion of all active touches */
+ 	if (tp->buttons.is_clickpad && tp->buttons.state)
+ 		raw = tp_get_combined_touches_delta(tp);
++	else if (tp->gesture.state == GESTURE_STATE_3FG_DRAG ||
++		 tp->gesture.state == GESTURE_STATE_3FG_DRAG_START)
++		raw = tp_get_largest_touch_delta(tp);
+ 	else
+ 		raw = tp_get_average_touches_delta(tp);
+ 
+@@ -1412,6 +1442,27 @@
+ 		return;
+ 	}
+ 
++	/* Local patch: three-finger swipes and pinches are unused here, so with 3fg
++	 * drag any finger moving 1 mm starts it. Upstream only watches the top and
++	 * bottom touch, takes a finger that stays put for a resting thumb (pinch or
++	 * cancel) and starts at once only if the fingers lie within a 60x10 mm box. */
++	if (tp->drag_3fg.nfingers > 0 &&
++	    tp->gesture.finger_count == tp->drag_3fg.nfingers) {
++		struct tp_touch *active[4];
++		unsigned int nactive = tp_gesture_get_active_touches(tp, active, 4);
++
++		for (unsigned int i = 0; i < nactive; i++) {
++			struct phys_coords moved = tp_gesture_mm_moved(tp, active[i]);
++			if (hypot(moved.x, moved.y) >= 1.0) {
++				tp_gesture_handle_event(tp,
++							GESTURE_EVENT_3FG_DRAG_OR_SWIPE_START,
++							time);
++				return;
++			}
++		}
++		return;
++	}
++
+ 	/* Need more margin for error when there are more fingers */
+ 	max_move += 2.0 * (tp->gesture.finger_count - 2);
+ 	min_move += 0.5 * (tp->gesture.finger_count - 2);
+@@ -1633,6 +1684,10 @@
+ 	}
+ 
+ 	tp->gesture.initial_time = time;
++	/* Local patch: every touch's start, not just the two tracked ones, so a 3fg
++	 * drag can start from whichever finger moves. */
++	for (i = 0; i < ntouches; i++)
++		touches[i]->gesture.initial = touches[i]->point;
+ 	first->gesture.initial = first->point;
+ 	second->gesture.initial = second->point;
+ 	tp->gesture.touches[0] = first;

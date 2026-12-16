@@ -4,7 +4,7 @@
 pkgbase=libinput
 pkgname=(libinput)
 pkgver=1.32.0
-pkgrel=2.2
+pkgrel=2.3
 pkgdesc="Input device management and event handling library (patched: instant 3fg drag, custom accel restart)"
 url="https://wayland.freedesktop.org/libinput/doc/latest/"
 arch=(aarch64)
@@ -26,8 +26,9 @@ checkdepends=(
 source=(
   "git+https://gitlab.freedesktop.org/libinput/libinput.git?signed#tag=$pkgver"
   libinput-custom-accel-restart.patch
+  3fg-drag-any-finger.patch
 )
-b2sums=('SKIP' 'SKIP')
+b2sums=('SKIP' 'SKIP' 'SKIP')
 validpgpkeys=(
   3C2C43D9447D5938EF4551EBE23B7E70B467F0BF # Peter Hutterer (Who-T) <office@who-t.net>
 )
@@ -45,6 +46,9 @@ prepare() {
   sed -i 's|if ((first_mm + second_mm) / 2.0 >= DRAG_3FG_OR_SWIPE_MOVE_THRESHOLD) {|if (false \&\& (first_mm + second_mm) / 2.0 >= DRAG_3FG_OR_SWIPE_MOVE_THRESHOLD) {|' "$f"
   grep -q 'DRAG_3FG_OR_SWIPE_TIMEOUT usec_from_millis(0)' "$f"
   grep -q 'if (false && (first_mm + second_mm)' "$f"
+  # 3fg drag from any one finger moving (a still finger isn't a thumb, no 10 mm
+  # line rule), and the cursor follows the finger that moves at full speed.
+  patch -Np1 -i ../3fg-drag-any-finger.patch
 }
 
 build() {

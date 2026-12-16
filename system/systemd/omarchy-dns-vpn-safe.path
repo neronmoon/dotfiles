@@ -1,8 +1,0 @@
-[Unit]
-Description=Drop omarchy dns's NetworkManager global DNS (it overrides the VPN's DNS)
-
-[Path]
-PathExists=/etc/NetworkManager/conf.d/20-omarchy-dns.conf
-
-[Install]
-WantedBy=multi-user.target
