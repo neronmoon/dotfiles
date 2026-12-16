@@ -26,6 +26,9 @@ Item {
   property int serial: 0
 
   readonly property int thumbWidth: Math.round(220 * Style.fontScale)
+  // Fixed card height: a tall, narrow shot fits inside the card instead of
+  // stretching it up the screen.
+  readonly property int thumbHeight: Math.round(thumbWidth * 0.62)
   readonly property int margin: Math.round(18 * Style.fontScale)
   // Room around the card for its shadow; the card itself still sits `margin` from
   // the screen corner.
@@ -142,6 +145,13 @@ Item {
         }
       }
 
+      // Backdrop for a shot whose shape doesn't fill the card.
+      Rectangle {
+        anchors.fill: parent
+        radius: root.radius
+        color: "#e6202020"
+      }
+
       // Rounded-corner mask for the picture.
       Rectangle {
         id: cornerMask
@@ -155,9 +165,10 @@ Item {
       Image {
         id: thumb
         width: root.thumbWidth
-        height: implicitHeight > 0 ? Math.round(width * implicitHeight / Math.max(1, implicitWidth)) : Math.round(width * 0.62)
+        height: root.thumbHeight
         source: root.file ? "file://" + root.file + "?" + root.serial : ""
         sourceSize.width: root.thumbWidth * 2
+        sourceSize.height: root.thumbHeight * 2
         fillMode: Image.PreserveAspectFit
         asynchronous: true
         cache: false
