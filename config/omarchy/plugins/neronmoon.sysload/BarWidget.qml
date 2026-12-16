@@ -41,6 +41,9 @@ BarWidget {
 
   visible: !vertical
   implicitWidth: visible ? row.implicitWidth + Style.space(16) : 0
+  // Open-popup mark under the whole widget (CPU, memory and network), not the bar's
+  // default 55% of the slot, which sat under the memory reading only.
+  readonly property real openPanelIndicatorWidth: row.implicitWidth
   implicitHeight: barSize
 
   // VPN tunnels carry the same bytes as the real interface: count real ones only.
