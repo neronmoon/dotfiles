@@ -11,7 +11,7 @@ SRC=$ROOT/config
 IS_VM=false
 [[ -d /usr/lib/try-omarchy ]] && IS_VM=true
 
-for item in alacritty btop fcitx5 foot ghostty git hypr kitty lazygit nvim omarchy tmux starship.toml bash uwsm; do
+for item in alacritty btop fcitx5 foot ghostty git hypr kitty lazygit nvim omarchy owe tmux starship.toml bash uwsm; do
   [[ -e $SRC/$item ]] || continue
   target=$HOME/.config/$item
   if [[ -e $target && ! -L $target ]]; then

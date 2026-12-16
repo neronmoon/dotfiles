@@ -1,0 +1,7 @@
+# owe, Omarchy's wallpaper engine: the video wallpaper pauses while the workspace
+# has windows. Playing behind windows, every wallpaper frame made Hyprland render a
+# frame and redo the blur of the whole screen, so the cursor waited for the GPU
+# (~70 frames a second with blur instead of 120). On an empty workspace it plays.
+[pause]
+fullscreen = true
+occupied_workspace = true
