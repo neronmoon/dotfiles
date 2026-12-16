@@ -1,13 +1,16 @@
 import QtQuick
+import QtQuick.Window
 import Quickshell
 import qs.Commons
 import qs.Ui
-import "file:///home/neronmoon/.config/omarchy/plugins/predmaxim.yandex-music" as YM
+import "ym" as YM
 
 // Yandex Music on the bar, always visible while ymd runs: a note, plus
 // "Artist — Title" while a track is loaded (pause glyph when paused).
 // Left click opens predmaxim.yandex-music's window, right click play/pause,
-// middle click next. State comes from ymd's socket through the upstream Link.qml.
+// middle click next. Glued to the left edge of the MacBook notch: the button is
+// parented to the bar window at a fixed x (right edge notchHalf + gap left of
+// the middle), so CPU/network widgets changing width can't nudge it. State comes from ymd's socket through the upstream Link.qml.
 BarWidget {
   id: root
   moduleName: "neronmoon.yandex-music"
@@ -24,13 +27,24 @@ BarWidget {
   readonly property string trackText: hasTrack
     ? plain(music.track.artists) + " — " + plain(music.track.title) : ""
 
-  visible: music.running
-  implicitWidth: visible ? button.implicitWidth : 0
+  // Half the notch width plus a small gap, logical px; tune if it sits off.
+  readonly property real notchHalf: 100
+  readonly property real gap: 8
+  readonly property real targetRight: root.Window.width / 2 - notchHalf - gap
+
+  readonly property bool shown: music.running
+  implicitWidth: 0
   implicitHeight: button.implicitHeight
 
   WidgetButton {
     id: button
-    anchors.fill: parent
+    objectName: "neronmoon.yandex-music.button"   // predmaxim Panel.qml hangs its card from this
+    parent: root.Window.contentItem
+    visible: root.shown
+    width: implicitWidth
+    height: implicitHeight
+    x: root.targetRight - width
+    y: (parent ? parent.height - height : 0) / 2
     bar: root.bar
     text: !root.hasTrack ? "\u{F075A}"
       : (root.music.playing ? "\u{F075A}" : "\u{F03E4}") + " " + root.cut(root.trackText)
