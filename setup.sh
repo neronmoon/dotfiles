@@ -234,6 +234,12 @@ for u in bwlite.socket bwlite.service; do ln -sfn "$SRC/systemd/user/$u" "$HOME/
 # imports the ones NetworkManager doesn't know yet.
 sudo pacman -S --needed --noconfirm networkmanager-openvpn
 sudo systemctl reload NetworkManager || true
+# DNS: Cloudflare per Wi-Fi/Ethernet profile, not NetworkManager's global DNS (omarchy dns
+# Cloudflare), which overrides the VPN's DNS too (system/nm-dispatcher/90-cloudflare-dns).
+sudo rm -f /etc/NetworkManager/conf.d/20-omarchy-dns.conf
+sudo install -Dm0755 "$ROOT/system/nm-dispatcher/90-cloudflare-dns" /etc/NetworkManager/dispatcher.d/90-cloudflare-dns
+sudo nmcli general reload conf || true
+sudo /etc/NetworkManager/dispatcher.d/90-cloudflare-dns --all
 "$HOME/.local/bin/vpn" import || true
 omarchy plugin enable neronmoon.vpn >/dev/null 2>&1 || true
 # Moon on the bar while Do Not Disturb is on (toggle: spotlight "Не беспокоить").

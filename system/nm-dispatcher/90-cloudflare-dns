@@ -1,0 +1,31 @@
+#!/bin/bash
+# Cloudflare DNS on Wi-Fi and Ethernet, set per connection. Not omarchy dns Cloudflare:
+# that writes NetworkManager's global DNS, which also overrides the VPN's DNS, so the
+# VPN's own domains (skyeng.link etc.) stop resolving. Per connection, the VPN keeps
+# its DNS server for its domains and everything else goes to Cloudflare.
+# NetworkManager runs this on every "up" (installed into /etc/NetworkManager/dispatcher.d
+# by setup.sh); "--all" sets every saved Wi-Fi/Ethernet profile. A profile that already
+# has its own DNS (ignore-auto-dns yes) is left alone.
+
+set_dns() {
+  local uuid=$1 type
+  type=$(nmcli -g connection.type connection show "$uuid" 2>/dev/null) || return 1
+  case $type in 802-11-wireless | 802-3-ethernet) ;; *) return 1 ;; esac
+  [[ $(nmcli -g ipv4.ignore-auto-dns connection show "$uuid") == yes ]] && return 1
+  nmcli connection modify "$uuid" \
+    ipv4.ignore-auto-dns yes ipv4.dns "1.1.1.1 1.0.0.1" \
+    ipv6.ignore-auto-dns yes ipv6.dns "2606:4700:4700::1111 2606:4700:4700::1001"
+}
+
+if [[ $1 == --all ]]; then
+  while IFS= read -r uuid; do set_dns "$uuid"; done < <(nmcli -g UUID connection show)
+  # Apply to the links that are up now.
+  while IFS=: read -r dev type state; do
+    [[ $state == connected && ( $type == wifi || $type == ethernet ) ]] && nmcli device reapply "$dev" >/dev/null 2>&1
+  done < <(nmcli -t -f DEVICE,TYPE,STATE device status)
+  exit 0
+fi
+
+[[ $2 == up && -n $CONNECTION_UUID ]] || exit 0
+set_dns "$CONNECTION_UUID" && nmcli device reapply "$1" >/dev/null 2>&1
+exit 0
