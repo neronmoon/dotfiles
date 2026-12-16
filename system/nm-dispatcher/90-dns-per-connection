@@ -1,0 +1,24 @@
+#!/bin/bash
+# DNS from the network panel (omarchy dns), but per connection, so the VPN keeps its own.
+# omarchy dns Cloudflare/Google/Custom writes three things: servers into every saved
+# Wi-Fi/Ethernet profile, DNS= into /etc/systemd/resolved.conf, and NetworkManager's global
+# DNS. The global DNS overrides the VPN's DNS too (its domains, skyeng.link etc., stop
+# resolving), so omarchy-dns-vpn-safe.path deletes it at once. What's left: a network that
+# is new since the choice gets the servers from resolved.conf on its first "up" (here).
+# DHCP (no DNS= in resolved.conf) leaves new networks alone. A profile with its own DNS
+# (ignore-auto-dns yes) is never touched.
+[[ $2 == up && -n $CONNECTION_UUID ]] || exit 0
+servers=$(awk -F= '/^[[:space:]]*DNS[[:space:]]*=/ { sub(/^[^=]*=/, ""); print; exit }' /etc/systemd/resolved.conf 2>/dev/null)
+[[ -n ${servers// /} ]] || exit 0
+type=$(nmcli -g connection.type connection show "$CONNECTION_UUID") || exit 0
+case $type in 802-11-wireless | 802-3-ethernet) ;; *) exit 0 ;; esac
+[[ $(nmcli -g ipv4.ignore-auto-dns connection show "$CONNECTION_UUID") == yes ]] && exit 0
+v4="" v6=""
+for s in $servers; do
+  s=${s%%#*}
+  if [[ $s == *:* ]]; then v6+="${v6:+ }$s"; else v4+="${v4:+ }$s"; fi
+done
+nmcli connection modify "$CONNECTION_UUID" \
+  ipv4.ignore-auto-dns yes ipv4.dns "$v4" ipv6.ignore-auto-dns yes ipv6.dns "$v6"
+nmcli device reapply "$1" >/dev/null 2>&1
+exit 0
