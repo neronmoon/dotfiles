@@ -1,0 +1,14 @@
+#!/bin/bash
+# Realtime priority (SCHED_RR 10) for this session's Hyprland main thread, through
+# rtkit. Hyprland 0.57 no longer asks for it, and as an ordinary process it missed
+# vblanks: measured finger to screen, the hardware cursor moved ~75 times a second
+# on the 120 Hz panel, ~90 with this. rtkit wants RLIMIT_RTTIME set first, at most
+# its --rttime-usec-max (5 s here, system/hyprland-rt/rtkit-daemon.conf). Soft equals
+# hard, so there's no SIGXCPU (its default action kills too). Run from autostart.lua.
+set -euo pipefail
+pid=$(pgrep -x -u "$UID" Hyprland | head -1)
+[[ -n $pid ]] || { echo "hyprland-rt: no Hyprland" >&2; exit 1; }
+prlimit --pid "$pid" --rttime=5000000:5000000
+busctl call --system org.freedesktop.RealtimeKit1 /org/freedesktop/RealtimeKit1 \
+  org.freedesktop.RealtimeKit1 MakeThreadRealtimeWithPID ttu "$pid" "$pid" 10
+chrt -p "$pid"

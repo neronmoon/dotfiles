@@ -83,6 +83,10 @@ sudo udevadm trigger --subsystem-match=input --action=change
 sudo install -Dm0644 "$ROOT/system/local-overrides.quirks" /etc/libinput/local-overrides.quirks
 # Patched libinput (instant three-finger drag, no jump on the first move), pinned (config/bin/libinput-patched).
 "$HOME/.local/bin/libinput-patched"
+# rtkit grants Hyprland realtime with a 5 s RLIMIT_RTTIME (config/bin/hyprland-rt, run from autostart.lua).
+sudo install -Dm0644 "$ROOT/system/hyprland-rt/rtkit-daemon.conf" /etc/systemd/system/rtkit-daemon.service.d/hyprland-rt.conf
+sudo systemctl daemon-reload
+sudo systemctl restart rtkit-daemon
 # Hardware cursor on the Mac's display: aquamarine and Hyprland with the cursor-plane
 # patches (config/bin/cursor-plane-build), switched on by config/uwsm/env.d/30-cursor-plane.
 if ! $IS_VM; then
