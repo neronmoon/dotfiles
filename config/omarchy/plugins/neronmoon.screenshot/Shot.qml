@@ -202,11 +202,8 @@ Item {
         Drag.onDragStarted: root.dragging = true
         Drag.onDragFinished: function(action) {
           root.dragging = false
-          // No app took the drop (Ghostty doesn't take one from here): paste the shot
-          // into the Ghostty window under the pointer instead. Only there: other apps
-          // may take the drop and still come back as ignored, and got it twice.
-          if (action === Qt.IgnoreAction)
-            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/screenshot-paste", "--at-cursor", root.file])
+          // No paste on top when the drop comes back as ignored: Ghostty, Telegram and
+          // Chromium apps take the drop and still report it ignored, so they got the shot twice.
           dragItem.Drag.active = false
           // Dropped or not, it's done, as on macOS; the file stays in /tmp/screenshots.
           root.dismiss()

@@ -20,9 +20,6 @@ trap 'hyprctl repl "trackpad_dwt(true)" >/dev/null 2>&1; rm -rf "$marker" "$quie
 PATH=$quiet:$PATH OMASNAP_SCREENSHOT_DIR=$dir omasnap --save "${1:-smart}" || exit 0
 shot=$(find "$dir" -maxdepth 1 -type f -newer "$marker" -name '*.png' | sort | tail -1)
 [[ -n $shot ]] || exit 0
-# Flatpak apps (Telegram, Vivaldi) can't read /tmp: hand them the file through the
-# document portal, which they all see under $XDG_RUNTIME_DIR/doc.
-apps=()
-while read -r app; do apps+=("--app=$app"); done < <(flatpak list --app --columns=application 2>/dev/null)
-doc=$(flatpak document-export "${apps[@]}" "$shot" 2>/dev/null || true)
-printf '%s\n%s\n' "$shot" "$doc" >"$XDG_RUNTIME_DIR/neronmoon-screenshot"
+# No document portal copy: there are no Flatpak apps left that can't read /tmp, and the
+# portal path was a second name for the same shot.
+printf '%s\n\n' "$shot" >"$XDG_RUNTIME_DIR/neronmoon-screenshot"

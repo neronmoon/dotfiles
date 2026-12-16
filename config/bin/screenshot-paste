@@ -6,27 +6,6 @@
 # gets the path as text and the same Cmd+V (Ghostty's bracketed paste). Keys go by
 # key code (55 = V) so the Russian layout works too.
 set -euo pipefail
-# --at-cursor: paste into the Ghostty window under the pointer (a drag that no app
-# took), focusing it first; anywhere else it does nothing.
-if [[ ${1:-} == --at-cursor ]]; then
-  shift
-  read -r cx cy < <(hyprctl cursorpos -j | jq -r '"\(.x|floor) \(.y|floor)"')
-  ws=$(hyprctl monitors -j | jq '[.[] | select(.focused)][0].activeWorkspace.id')
-  addr=$(hyprctl clients -j | jq -r --argjson x "$cx" --argjson y "$cy" --argjson ws "$ws" '
-    [.[] | select(.mapped and (.hidden | not) and .workspace.id == $ws
-      and $x >= .at[0] and $x < .at[0] + .size[0] and $y >= .at[1] and $y < .at[1] + .size[1])]
-    | sort_by(.focusHistoryID) | .[0] | select(.class == "com.mitchellh.ghostty") | .address // empty')
-  # Only Ghostty refuses the drop. Other apps (Telegram, the browser) take it, but
-  # the drag can still report it as ignored, and a paste on top inserted the shot twice.
-  [[ -n $addr ]] || exit 0
-  hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null
-  # Ghostty splits: its focus follows the mouse, so a 1 px nudge focuses the split
-  # under the pointer (the drop itself didn't move focus there).
-  hyprctl dispatch "hl.dsp.cursor.move({ x = $((cx + 1)), y = $cy })" >/dev/null
-  sleep 0.05
-  hyprctl dispatch "hl.dsp.cursor.move({ x = $cx, y = $cy })" >/dev/null
-  sleep 0.1
-fi
 file=$1
 [[ -f $file ]] || exit 1
 class=$(hyprctl activewindow -j | jq -r '.class // empty')
