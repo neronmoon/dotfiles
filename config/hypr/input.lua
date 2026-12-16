@@ -143,3 +143,7 @@ pcall(require, "hypr.macos-trackpad")
 -- macos-trackpad scrolls 1:1 (scroll_factor 1.0), which felt too fast: scale it down
 -- (0.5 still felt fast).
 hl.device({ name = "apple-spi-trackpad", scroll_factor = 0.35 })
+-- Chromium-based windows (Vivaldi) ignore scroll_factor: macos-trackpad gives them their
+-- own scroll_touchpad rule, 0.75 of 1:1, so they scrolled twice as fast as everything
+-- else. Same 0.35 of 1:1 there (Chromium multiplies touchpad scroll by 12).
+o.window("^(chromium|brave-browser|google-chrome.*|vivaldi.*|helium.*|thorium.*|chrome-.*|brave-.*)$", { scroll_touchpad = 0.35 / 12 })
