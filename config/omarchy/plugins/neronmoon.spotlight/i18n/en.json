@@ -60,6 +60,8 @@
   "system.stayAwakeSub": "Turn on or off; !!! on the bar while it is on",
   "system.reboot": "Restart",
   "system.rebootSub": "Close apps and restart the computer",
+  "system.logout": "Log Out",
+  "system.logoutSub": "Close apps and end the session",
   "system.shutdown": "Shut Down",
   "system.shutdownSub": "Close apps and turn the computer off"
 }

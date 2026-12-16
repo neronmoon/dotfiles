@@ -65,7 +65,7 @@
 | WoW Forever (`wow-arm64.exe`) открывается на весь экран, поверх верхней панели, и считается игрой (не гаснет экран, тачпад работает во время нажатий клавиш) | `config/hypr/games.lua` (подключён в `config/hypr/hyprland.lua`) |
 | Анимации Hyprland включены, в 4 раза быстрее стандартных Omarchy (те же кривые, все `speed` делятся на 4) | `config/hypr/looknfeel.lua` |
 | «Не беспокоить» из спотлайта («dnd», «не беспокоить»); пока включено, на баре перед часами луна, клик по ней выключает. Колокольчик убран из индикаторов Omarchy | `config/omarchy/plugins/neronmoon.dnd`, `SYSTEM_COMMANDS` в `SpotlightModel.js` |
-| Перезагрузка и выключение из спотлайта («reboot», «перезагрузка», «shutdown», «выключить»): закрывает приложения и перезагружает или выключает ВМ через `omarchy-system` | `SYSTEM_COMMANDS` в `config/omarchy/plugins/neronmoon.spotlight/SpotlightModel.js` |
+| Выход из сеанса, перезагрузка и выключение из спотлайта («logout», «выйти», «reboot», «перезагрузка», «shutdown», «выключить»): закрывает приложения и выходит из сеанса, перезагружает или выключает машину через `omarchy-system` | `SYSTEM_COMMANDS` в `config/omarchy/plugins/neronmoon.spotlight/SpotlightModel.js` |
 | Alt (Option) сам по себе не открывает меню Vivaldi (`vivaldi.keyboard.shortcuts.alt_opens_menu = false`; на Linux по умолчанию открывает) | `setup.sh` |
 | Vivaldi не показывает всплывающее «Sign in to … with google.com»: FedCM выключен флагом `--disable-features=FedCm` (действует после перезапуска Vivaldi) | `config/bin/vivaldi` |
 | Cursor: официальный AppImage под эту архитектуру, распакованный в `~/.local/share/cursor`, команда `cursor`, Option+X. Повторный запуск `cursor-install` обновляет | `config/bin/cursor-install` |

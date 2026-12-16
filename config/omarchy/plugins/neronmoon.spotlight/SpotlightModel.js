@@ -296,6 +296,15 @@ var SYSTEM_COMMANDS = [
                "не", "засыпать", "спать", "сон", "бодрствовать", "кофе", "блокировка", "экран"]
   },
   {
+    id: "logout",
+    title: "system.logout",
+    subtitle: "system.logoutSub",
+    glyph: "\u{F0343}",
+    command: ["omarchy-system", "logout"],
+    keywords: ["logout", "log", "out", "sign", "signout", "session", "system",
+               "выйти", "выход", "логаут", "разлогиниться", "сеанс", "сессия"]
+  },
+  {
     id: "reboot",
     title: "system.reboot",
     subtitle: "system.rebootSub",
