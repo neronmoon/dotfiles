@@ -234,16 +234,18 @@ for u in bwlite.socket bwlite.service; do ln -sfn "$SRC/systemd/user/$u" "$HOME/
 # imports the ones NetworkManager doesn't know yet.
 sudo pacman -S --needed --noconfirm networkmanager-openvpn
 sudo systemctl reload NetworkManager || true
-# DNS: Cloudflare, chosen like in the network panel (omarchy dns), but without its
-# NetworkManager global DNS, which overrides the VPN's DNS too: a path unit deletes it
-# as soon as it appears, a dispatcher hook gives new networks the chosen servers
+# DNS: Cloudflare in every Wi-Fi/Ethernet profile and in resolved.conf, but not as
+# NetworkManager's global DNS (which the network panel's DNS buttons, omarchy dns, also set):
+# that overrides the VPN's DNS too. New networks get it on their first connect
 # (system/nm-dispatcher/90-dns-per-connection).
-sudo rm -f /etc/NetworkManager/dispatcher.d/90-cloudflare-dns
+sudo systemctl disable --now omarchy-dns-vpn-safe.path 2>/dev/null || true
+sudo rm -f /etc/systemd/system/omarchy-dns-vpn-safe.{path,service} /etc/NetworkManager/dispatcher.d/90-cloudflare-dns
+sudo rm -f /etc/NetworkManager/conf.d/20-omarchy-dns.conf
+sudo install -Dm0644 "$ROOT/system/resolved.conf" /etc/systemd/resolved.conf
 sudo install -Dm0755 "$ROOT/system/nm-dispatcher/90-dns-per-connection" /etc/NetworkManager/dispatcher.d/90-dns-per-connection
-sudo install -Dm0644 -t /etc/systemd/system "$ROOT/system/systemd/omarchy-dns-vpn-safe.path" "$ROOT/system/systemd/omarchy-dns-vpn-safe.service"
-sudo systemctl daemon-reload
-sudo systemctl enable --now omarchy-dns-vpn-safe.path
-[[ $(omarchy dns) == Cloudflare ]] || sudo omarchy-dns Cloudflare
+sudo nmcli general reload conf || true
+sudo systemctl reload systemd-resolved || true
+sudo /etc/NetworkManager/dispatcher.d/90-dns-per-connection --all
 "$HOME/.local/bin/vpn" import || true
 omarchy plugin enable neronmoon.vpn >/dev/null 2>&1 || true
 # Moon on the bar while Do Not Disturb is on (toggle: spotlight "Не беспокоить").
