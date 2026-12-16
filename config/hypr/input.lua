@@ -12,6 +12,9 @@ hl.config({
     kb_layout = "us,ru",
     kb_variant = ",mac",
     kb_options = (vm and "omarchy:shift_caps_compose" or "grp:caps_toggle") .. ",ctrl:swap_lwin_lctl,ctrl:swap_rwin_rctl",
+    -- Focus as on macOS: moving the cursor doesn't change the focused window, a click does.
+    -- Scrolling and hover still go to the window under the cursor (2, not 0).
+    follow_mouse = 2,
     touchpad = {
       -- macOS-style three-finger drag: three fingers on the trackpad hold the
       -- left button, so sliding them over a titlebar moves the window
