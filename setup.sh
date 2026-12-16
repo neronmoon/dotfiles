@@ -83,6 +83,9 @@ sudo udevadm trigger --subsystem-match=input --action=change
 sudo install -Dm0644 "$ROOT/system/local-overrides.quirks" /etc/libinput/local-overrides.quirks
 # Patched libinput (instant three-finger drag, no jump on the first move), pinned (config/bin/libinput-patched).
 "$HOME/.local/bin/libinput-patched"
+# Windows opaque (Omarchy makes them 0.985 see-through): with blur, every redraw of a
+# see-through window redid the blur under it, and the cursor waited for the GPU.
+omarchy hyprland window transparency opaque
 # rtkit grants Hyprland realtime with a 5 s RLIMIT_RTTIME (config/bin/hyprland-rt, run from autostart.lua).
 sudo install -Dm0644 "$ROOT/system/hyprland-rt/rtkit-daemon.conf" /etc/systemd/system/rtkit-daemon.service.d/hyprland-rt.conf
 sudo systemctl daemon-reload
