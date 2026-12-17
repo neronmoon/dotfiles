@@ -1143,7 +1143,7 @@ Panel {
                         : "transparent"
                       // Shortened days: a red outline, no fill, so they read as
                       // "partly off" between plain days and filled holidays.
-                      border.width: info.kind === "short" || (modelData.today && info.kind === "holiday") ? Math.max(1, root.sp(2)) : 0
+                      border.width: info.kind === "short" ? 1 : (modelData.today && info.kind === "holiday") ? Math.max(1, root.sp(2)) : 0
                       border.color: Qt.rgba(red.r, red.g, red.b, info.kind === "short" ? 0.75 * fade : 1)
 
                       Text {
