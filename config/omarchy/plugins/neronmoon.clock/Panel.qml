@@ -105,6 +105,7 @@ Panel {
   readonly property int cellSpacing: root.sp(3)
   readonly property int weekColumnWidth: root.sp(24)
   readonly property int gutterWidth: root.sp(8)
+  readonly property int gridWidth: weekColumnWidth + gutterWidth + 7 * cellWidth + 8 * cellSpacing
 
   function open() {
     refresh()
@@ -395,7 +396,8 @@ Panel {
     // popup follows wherever the widget is placed.
     centerOnBar: false
     focusTarget: panel.loadedContent
-    contentWidth: panel.fittedContentWidth(root.sp(350))
+    padding: root.sp(14)
+    contentWidth: panel.fittedContentWidth(root.gridWidth + panel.padding * 2 + 2 * Math.max(1, Style.space(2)) + 2)
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
 
     content: PanelKeyCatcher {
@@ -443,7 +445,7 @@ Panel {
           // ---- Time zones: one row each, × on hover removes it, + adds.
           Item {
             width: parent.width
-            height: zonesColumn.height + root.sp(10)
+            height: zonesColumn.height + root.sp(4)
 
             Column {
               id: zonesColumn
