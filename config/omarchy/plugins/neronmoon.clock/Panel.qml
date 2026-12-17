@@ -100,8 +100,8 @@ Panel {
     return Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, alpha)
   }
 
-  readonly property int cellWidth: root.sp(34)
-  readonly property int cellHeight: root.sp(28)
+  readonly property int cellWidth: root.sp(30)
+  readonly property int cellHeight: root.sp(22)
   readonly property int cellSpacing: root.sp(3)
   readonly property int weekColumnWidth: root.sp(24)
   readonly property int gutterWidth: root.sp(8)
@@ -617,51 +617,43 @@ Panel {
             width: parent.width
             height: monthNav.height
 
-            Item {
+            // Compact: chevrons hug a narrow fixed-width label in the middle.
+            Row {
               id: monthNav
               anchors.horizontalCenter: parent.horizontalCenter
-              width: gridColumn.width
-              height: monthLabel.implicitHeight + root.sp(10)
+              spacing: 0
+
+              PanelActionButton {
+                anchors.verticalCenter: parent.verticalCenter
+                iconText: Commons.I18n.rightToLeft ? "󰅂" : "󰅁"
+                tooltipText: Commons.I18n.t("clock.previousMonth")
+                foreground: root.contentForeground
+                fontFamily: root.contentFontFamily
+                fontSize: Style.font.bodySmall
+                onClicked: root.moveMonth(-1)
+              }
 
               Text {
                 id: monthLabel
                 textFormat: Text.PlainText
-                anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
-                // Fixed width so the chevrons hold still between a
-                // "MAY 2026" and a "SEPTEMBER 2026".
-                width: root.sp(130)
+                width: root.sp(110)
                 horizontalAlignment: Text.AlignHCenter
                 text: root.monthYearLabel.toUpperCase()
                 color: root.contentForeground
                 font.family: root.contentFontFamily
-                font.pixelSize: Style.font.body
+                font.pixelSize: Style.font.bodySmall
                 font.bold: true
                 font.letterSpacing: 1
               }
 
               PanelActionButton {
-                // Pulled out by the button's own padding so the glyph, not
-                // its hit box, lines up with the "2026" on the year rail.
-                anchors.left: parent.left
-                anchors.leftMargin: -root.sp(8)
-                anchors.verticalCenter: parent.verticalCenter
-                // Previous points back along the reading direction.
-                iconText: Commons.I18n.rightToLeft ? "󰅂" : "󰅁"
-                tooltipText: Commons.I18n.t("clock.previousMonth")
-                foreground: root.contentForeground
-                fontFamily: root.contentFontFamily
-                onClicked: root.moveMonth(-1)
-              }
-
-              PanelActionButton {
-                anchors.right: parent.right
-                anchors.rightMargin: -root.sp(8)
                 anchors.verticalCenter: parent.verticalCenter
                 iconText: Commons.I18n.rightToLeft ? "󰅁" : "󰅂"
                 tooltipText: Commons.I18n.t("clock.nextMonth")
                 foreground: root.contentForeground
                 fontFamily: root.contentFontFamily
+                fontSize: Style.font.bodySmall
                 onClicked: root.moveMonth(1)
               }
             }
@@ -946,9 +938,9 @@ Panel {
               id: gridColumn
               // The meter above is a solid rule; the grid needs room to
               // read as its own block rather than hanging off it.
-              y: root.sp(18)
+              y: root.sp(4)
               anchors.horizontalCenter: parent.horizontalCenter
-              spacing: root.sp(5)
+              spacing: root.sp(3)
 
               Row {
                 id: headerRow
@@ -1063,7 +1055,7 @@ Panel {
                         color: modelData.today ? Commons.Color.popups.background
                           : root.tint(modelData.inMonth ? (modelData.weekend ? 0.4 : 1) : (modelData.weekend ? 0.15 : 0.25))
                         font.family: root.contentFontFamily
-                        font.pixelSize: Style.font.body
+                        font.pixelSize: Style.font.bodySmall
                         font.bold: modelData.today
                       }
                     }
