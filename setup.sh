@@ -25,6 +25,14 @@ for f in "$SRC"/bin/*; do
   ln -sfn "$f" "$HOME/.local/bin/$(basename "$f")"
 done
 
+# Instructions for every coding agent: Omarchy links ~/.agents/AGENTS.md into
+# each harness (~/.claude/CLAUDE.md and the rest), so it points here.
+mkdir -p "$HOME/.agents"
+if [[ -e $HOME/.agents/AGENTS.md && ! -L $HOME/.agents/AGENTS.md ]]; then
+  mv "$HOME/.agents/AGENTS.md" "$HOME/.agents/AGENTS.md.bak.$(date +%s)"
+fi
+ln -sfn "$SRC/agents/AGENTS.md" "$HOME/.agents/AGENTS.md"
+
 grep -q 'config/bash/mac.sh' "$HOME/.bashrc" ||
   printf '\n%s\n' '[[ -r ~/.config/bash/mac.sh ]] && source ~/.config/bash/mac.sh' >>"$HOME/.bashrc"
 
