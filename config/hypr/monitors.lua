@@ -35,3 +35,8 @@
 
 -- Variable refresh rate (Omarchy defaults to 2 = fullscreen only; 0 = off, 1 = always, 3 = fullscreen games/video).
 -- hl.config({ misc = { vrr = 0 } })
+
+-- ProMotion on the MacBook panel: variable refresh always (the panel reports
+-- vrrCapable with the aurora-silicon kernel; Omarchy's default here is 0). The
+-- panel takes adaptive sync with a mode set, which Hyprland does when it starts.
+hl.config({ misc = { vrr = 1 } })
