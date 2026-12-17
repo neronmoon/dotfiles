@@ -159,6 +159,7 @@ BarWidget {
     function hide(): void { root.close() }
     function toggle(): void { root.togglePanel() }
     function addZone(id: string): void { if (panelLoader.item) panelLoader.item.addZone(id) }
+    function stepMonth(delta: int): void { if (panelLoader.item) panelLoader.item.moveMonth(delta) }
     function removeZone(id: string): void { if (panelLoader.item) panelLoader.item.removeZone(id) }
   }
 

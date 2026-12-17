@@ -1141,20 +1141,10 @@ Panel {
                         : info.kind === "holiday" ? Qt.rgba(red.r, red.g, red.b, 0.28 * fade)
                         : info.kind === "transfer" ? Qt.rgba(red.r, red.g, red.b, 0.14 * fade)
                         : "transparent"
-                      border.width: modelData.today && info.kind === "holiday" ? Math.max(1, root.sp(2)) : 0
-                      border.color: red
-
-                      Rectangle {
-                        visible: dayCell.info.kind === "short"
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: root.sp(2)
-                        width: root.sp(4)
-                        height: width
-                        radius: width / 2
-                        color: modelData.today ? Commons.Color.popups.background : dayCell.red
-                        opacity: dayCell.fade
-                      }
+                      // Shortened days: a red outline, no fill, so they read as
+                      // "partly off" between plain days and filled holidays.
+                      border.width: info.kind === "short" || (modelData.today && info.kind === "holiday") ? Math.max(1, root.sp(2)) : 0
+                      border.color: Qt.rgba(red.r, red.g, red.b, info.kind === "short" ? 0.75 * fade : 1)
 
                       Text {
                         textFormat: Text.PlainText
@@ -1165,7 +1155,7 @@ Panel {
                           : root.tint(modelData.inMonth ? 1 : 0.25)
                         font.family: root.contentFontFamily
                         font.pixelSize: Style.font.bodySmall
-                        font.bold: modelData.today || dayCell.info.kind === "holiday"
+                        font.bold: modelData.today || dayCell.info.kind === "holiday" || dayCell.info.kind === "short"
                       }
 
                       MouseArea {
