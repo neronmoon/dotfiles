@@ -54,10 +54,10 @@ local function wrap_buttons(bars)
       bar_text_align = "left",
       bar_app_icon = true,
       bar_title_enabled = true,
-      -- Same as the app name in the top bar (neronmoon.active-app): bold monospace.
-      bar_text_font = "JetBrainsMono Nerd Font",
+      -- As macOS window titles: SF Pro semibold (fonts: system/fontconfig/49-zz-apple.conf).
+      bar_text_font = "SF Pro",
       bar_text_size = 12,
-      bar_text_weight = "bold",
+      bar_text_weight = "semibold",
     } } })
   end
   bars._mac_wrapped = true
