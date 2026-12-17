@@ -318,13 +318,14 @@ if command -v claude >/dev/null; then
   claude plugin install openviking-memory@openviking >/dev/null 2>&1 || true
 fi
 
-# Native Mac only: battery. The panel drops to 60 Hz on battery
-# (config/bin/battery-refresh), powertop is there to find what wakes the
-# machine, and the kernel needs 7.3+ for apple-pmgr-misc (sleep on Pro/Max).
+# Native Mac only: battery. powertop is there to find what wakes the machine,
+# and the kernel needs 7.3+ for apple-pmgr-misc (sleep on Pro/Max). The panel
+# stays at 120 Hz on battery: an idle 60 Hz mode drew ~0.9 W more than 120 Hz
+# (measured 2026-12-17) and the switch blinked the screen, so battery-refresh
+# is gone; a machine that still has it gets it switched off here.
 if ! $IS_VM; then
-  ln -sfn "$SRC/systemd/user/battery-refresh.service" "$HOME/.config/systemd/user/battery-refresh.service"
-  systemctl --user daemon-reload
-  systemctl --user enable --now battery-refresh.service || true
+  systemctl --user disable --now battery-refresh.service 2>/dev/null || true
+  rm -f "$HOME/.config/systemd/user/battery-refresh.service"
   sudo pacman -S --needed --noconfirm powertop
   # On AC Omarchy picks "performance", which pins every core at full clock even idle
   # (~28 W, SoC near 70°C). balanced scales the clock with the load.
