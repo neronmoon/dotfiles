@@ -29,7 +29,8 @@ BarWidget {
 
   // Half the notch width plus a small gap, logical px; tune if it sits off.
   readonly property real notchHalf: 100
-  readonly property real gap: 8
+  // Negative: the button's own side padding already keeps the glyph off the notch.
+  readonly property real gap: -6
   readonly property real targetLeft: root.Window.width / 2 + notchHalf + gap
 
   readonly property bool shown: music.running
