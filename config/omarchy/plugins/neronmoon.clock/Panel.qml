@@ -363,6 +363,64 @@ Panel {
     }
   }
 
+  // ---- Production calendar (RU): off days, holidays and transfers from
+  //      isdayoff.ru, one string per year with a digit per day (0 work,
+  //      1 off, 2 shortened). Cached in ~/.cache/neronmoon-clock, refetched
+  //      weekly; offline the cache stands, and with none at all the grid
+  //      falls back to plain Saturdays and Sundays.
+  readonly property string holidayCountry: String(setting("holidayCalendar", "ru"))
+  property var prodCalendar: ({})
+  property var prodRequested: ({})
+
+  function loadProdYears() {
+    if (root.holidayCountry === "") return
+    var want = []
+    for (var y = root.viewYear - 1; y <= root.viewYear + 1; y++)
+      if (!root.prodRequested[y]) want.push(String(y))
+    if (want.length === 0 || prodProc.running) return
+    var req = Object.assign({}, root.prodRequested)
+    want.forEach(function(y) { req[y] = true })
+    root.prodRequested = req
+    prodProc.command = ["sh", "-c",
+      'cc="$1"; shift; d="$HOME/.cache/neronmoon-clock"; mkdir -p "$d"\n' +
+      'for y; do f="$d/$cc-$y.txt"\n' +
+      '  if [ ! -s "$f" ] || [ -n "$(find "$f" -mtime +7)" ]; then\n' +
+      '    t=$(curl -fsS -m 10 "https://isdayoff.ru/api/getdata?year=$y&cc=$cc&pre=1" 2>/dev/null)\n' +
+      '    case "$t" in *[!0-9]*|"") ;; *) [ ${#t} -ge 365 ] && printf "%s" "$t" > "$f" ;; esac\n' +
+      '  fi\n' +
+      '  [ -s "$f" ] && printf "%s:%s\\n" "$y" "$(cat "$f")"\n' +
+      'done', "sh", root.holidayCountry].concat(want)
+    prodProc.running = true
+  }
+
+  function dayCode(cell) {
+    var data = root.prodCalendar[cell.year]
+    if (!data) return cell.weekend ? "1" : "0"
+    var idx = Math.round((Date.UTC(cell.year, cell.month, cell.day) - Date.UTC(cell.year, 0, 1)) / 86400000)
+    var ch = data.charAt(idx)
+    return ch === "" ? (cell.weekend ? "1" : "0") : ch
+  }
+
+  onViewYearChanged: loadProdYears()
+  onHolidayCountryChanged: { root.prodRequested = ({}); root.prodCalendar = ({}); loadProdYears() }
+  Component.onCompleted: loadProdYears()
+
+  Process {
+    id: prodProc
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var next = Object.assign({}, root.prodCalendar)
+        String(text || "").split("\n").forEach(function(line) {
+          var m = line.match(/^(\d{4}):([0-9]+)$/)
+          if (m) next[Number(m[1])] = m[2]
+        })
+        root.prodCalendar = next
+      }
+    }
+    onExited: Qt.callLater(root.loadProdYears)
+  }
+
   WallClock {
     id: zoneClock
     step: 60000
@@ -1042,6 +1100,9 @@ Panel {
 
                     Rectangle {
                       required property var modelData
+                      // Production calendar: off days red, shortened ones dotted.
+                      readonly property string code: root.dayCode(modelData)
+                      readonly property bool off: code === "1"
 
                       width: root.cellWidth
                       height: root.cellHeight
@@ -1049,13 +1110,26 @@ Panel {
                       color: modelData.today ? Commons.Color.accent : "transparent"
                       border.width: 0
 
+                      Rectangle {
+                        visible: parent.code === "2"
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: root.sp(2)
+                        width: root.sp(3)
+                        height: width
+                        radius: width / 2
+                        color: modelData.today ? Commons.Color.popups.background : Commons.Color.urgent
+                        opacity: modelData.inMonth ? 0.9 : 0.35
+                      }
+
                       Text {
                         textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: Commons.I18n.formatNumber(modelData.day)
-                        // Weekends fade like days outside the month, a step less.
                         color: modelData.today ? Commons.Color.popups.background
-                          : root.tint(modelData.inMonth ? (modelData.weekend ? 0.4 : 1) : (modelData.weekend ? 0.15 : 0.25))
+                          : parent.off
+                            ? Qt.rgba(Commons.Color.urgent.r, Commons.Color.urgent.g, Commons.Color.urgent.b, modelData.inMonth ? 1 : 0.35)
+                            : root.tint(modelData.inMonth ? 1 : 0.25)
                         font.family: root.contentFontFamily
                         font.pixelSize: Style.font.bodySmall
                         font.bold: modelData.today
