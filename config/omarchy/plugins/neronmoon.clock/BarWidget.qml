@@ -158,6 +158,8 @@ BarWidget {
     function show(): void { root.open() }
     function hide(): void { root.close() }
     function toggle(): void { root.togglePanel() }
+    function addZone(id: string): void { if (panelLoader.item) panelLoader.item.addZone(id) }
+    function removeZone(id: string): void { if (panelLoader.item) panelLoader.item.removeZone(id) }
   }
 
   WidgetButton {

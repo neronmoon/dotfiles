@@ -68,11 +68,15 @@
           "id": "neronmoon.dnd"
         },
         {
+          "id": "neronmoon.clock",
           "format": "dd.MM MMM ddd HH:mm | ss",
           "formatAlt": "d MMMM 'W'ww yyyy",
-          "id": "neronmoon.clock",
           "verticalFormat": "HH\n—\nmm",
-          "weekStartDay": 1
+          "weekStartDay": 1,
+          "timeZones": [
+            "Europe/Kaliningrad",
+            "Europe/Moscow"
+          ]
         }
       ],
       "tray": [

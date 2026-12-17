@@ -2,6 +2,7 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import Quickshell.Io
 import "Model.js" as Model
 
 // The clock's calendar popup: a month grid with ISO week numbers, built to
@@ -252,29 +253,136 @@ Panel {
     }
   }
 
-  // ---- Extra time zones under the grid.
-  readonly property var extraZones: [
-    { name: "КАЛИНИНГРАД", offset: 2 },
-    { name: "МОСКВА", offset: 3 }
-  ]
+  // ---- Extra time zones above the calendar. IANA ids live in shell.json
+  //      (timeZones); their UTC offsets come from `date`, so daylight saving
+  //      is the system tz database's business, not ours. Re-read on open,
+  //      on every change of the list and each minute while the popup is up.
+  readonly property var timeZones: {
+    var list = setting("timeZones", null)
+    return Array.isArray(list) ? list : ["Europe/Kaliningrad", "Europe/Moscow"]
+  }
+  property var zoneInfo: ({})
+  property var allZones: []
+  property bool addingZone: false
+  property string zoneQuery: ""
+  property int zoneSuggestionIndex: 0
+  readonly property var zoneSuggestions: {
+    var q = zoneQuery.trim().toLowerCase().replace(/ /g, "_")
+    if (q === "") return []
+    var out = []
+    for (var i = 0; i < allZones.length && out.length < 6; i++) {
+      var z = allZones[i]
+      if (z.toLowerCase().indexOf(q) >= 0 && timeZones.indexOf(z) < 0) out.push(z)
+    }
+    return out
+  }
 
-  function zoneTime(offsetHours, now) {
-    var shifted = new Date(now.getTime() + offsetHours * 3600000)
+  onTimeZonesChanged: refreshZones()
+  onOpenedChanged: if (opened) refreshZones()
+
+  function refreshZones() {
+    if (root.timeZones.length === 0) { root.zoneInfo = ({}); return }
+    zoneProc.command = ["sh", "-c", 'for z; do printf "%s\\t" "$z"; TZ="$z" date "+%z %Z"; done', "sh"].concat(root.timeZones)
+    zoneProc.running = false
+    zoneProc.running = true
+  }
+
+  function parseZones(text) {
+    var info = {}
+    var lines = String(text || "").split("\n")
+    for (var i = 0; i < lines.length; i++) {
+      var m = lines[i].match(/^(\S+)\t([+-])(\d\d)(\d\d) (\S+)/)
+      if (!m) continue
+      var minutes = (Number(m[3]) * 60 + Number(m[4])) * (m[2] === "-" ? -1 : 1)
+      info[m[1]] = { offset: minutes, abbr: /^[+-]\d/.test(m[5]) ? "" : m[5] }
+    }
+    root.zoneInfo = info
+  }
+
+  function zoneTime(id, now) {
+    var info = root.zoneInfo[id]
+    if (!info) return { time: "--:--", hint: "", abbr: "" }
+    var shifted = new Date(now.getTime() + info.offset * 60000)
     function pad(n) { return n < 10 ? "0" + n : String(n) }
-    var localOffset = -now.getTimezoneOffset() / 60
-    var diff = offsetHours - localOffset
-    var hint = diff === 0 ? "" : (diff > 0 ? "+" : "−") + Math.abs(diff) + " ч"
+    var diff = info.offset + now.getTimezoneOffset()
+    var hint = ""
+    if (diff !== 0) {
+      var a = Math.abs(diff)
+      hint = (diff > 0 ? "+" : "−") + Math.floor(a / 60) + (a % 60 ? ":" + pad(a % 60) : "") + " ч"
+    }
     var localDay = new Date(now.getFullYear(), now.getMonth(), now.getDate())
     var zoneDay = new Date(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate())
     var dayDiff = Math.round((zoneDay - localDay) / 86400000)
-    if (dayDiff < 0) hint += (hint ? ", " : "") + "вчера"
-    else if (dayDiff > 0) hint += (hint ? ", " : "") + "завтра"
-    return { time: pad(shifted.getUTCHours()) + ":" + pad(shifted.getUTCMinutes()), hint: hint }
+    if (dayDiff < 0) hint += ", вчера"
+    else if (dayDiff > 0) hint += ", завтра"
+    return { time: pad(shifted.getUTCHours()) + ":" + pad(shifted.getUTCMinutes()), hint: hint, abbr: info.abbr }
+  }
+
+  function startAddingZone() {
+    if (root.allZones.length === 0) zoneListProc.running = true
+    root.zoneQuery = ""
+    root.zoneSuggestionIndex = 0
+    root.addingZone = true
+    Qt.callLater(function() {
+      var content = panel.loadedContent
+      if (!content) return
+      content.zoneField.text = ""
+      content.zoneField.forceActiveFocus()
+    })
+  }
+
+  function stopAddingZone() {
+    root.addingZone = false
+    Qt.callLater(function() { if (panel.loadedContent) panel.loadedContent.forceActiveFocus() })
+  }
+
+  function addZone(id) {
+    if (!id || root.timeZones.indexOf(id) >= 0) return
+    persistSettings({ timeZones: root.timeZones.concat([id]) })
+    stopAddingZone()
+  }
+
+  function removeZone(id) {
+    persistSettings({ timeZones: root.timeZones.filter(function(z) { return z !== id }) })
+  }
+
+  function handleZoneKey(event) {
+    var n = root.zoneSuggestions.length
+    if (event.key === Qt.Key_Escape) {
+      root.stopAddingZone(); event.accepted = true
+    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+      if (n > 0) root.addZone(root.zoneSuggestions[Math.min(root.zoneSuggestionIndex, n - 1)])
+      event.accepted = true
+    } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab) {
+      if (n > 0) root.zoneSuggestionIndex = (root.zoneSuggestionIndex + 1) % n
+      event.accepted = true
+    } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) {
+      if (n > 0) root.zoneSuggestionIndex = (root.zoneSuggestionIndex + n - 1) % n
+      event.accepted = true
+    }
   }
 
   WallClock {
     id: zoneClock
     step: 60000
+    onDateChanged: if (root.opened) root.refreshZones()
+  }
+
+  Process {
+    id: zoneProc
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.parseZones(text)
+    }
+  }
+
+  Process {
+    id: zoneListProc
+    command: ["timedatectl", "list-timezones"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.allZones = String(text || "").split("\n").filter(function(z) { return z !== "" })
+    }
   }
 
   KeyboardPanel {
@@ -294,9 +402,10 @@ Panel {
       id: keyCatcher
       property alias bornField: bornField
       property alias expectancyField: expectancyField
+      property alias zoneField: zoneField
       implicitHeight: calendarColumn.implicitHeight
       anchors.fill: parent
-      blocked: root.editingLife
+      blocked: root.editingLife || root.addingZone
       onMoveRequested: function(dx, dy) {
         if (dx !== 0) root.moveMonth(dx)
         if (dy !== 0) root.moveYear(dy)
@@ -311,6 +420,7 @@ Panel {
         else if (t === "}") root.moveYear(1)
         else if (t === "t" || t === "T") root.goToToday()
         else if (t === "w" || t === "W") root.toggleWeekStart()
+        else if (t === "z" || t === "Z") root.startAddingZone()
       }
 
       Flickable {
@@ -329,6 +439,173 @@ Panel {
           // lose its last days off the edge instead of scrolling.
           width: Math.max(calendarScroll.width, gridColumn.width)
           spacing: root.sp(8)
+
+          // ---- Time zones: one row each, × on hover removes it, + adds.
+          Item {
+            width: parent.width
+            height: zonesColumn.height + root.sp(10)
+
+            Column {
+              id: zonesColumn
+              anchors.horizontalCenter: parent.horizontalCenter
+              width: gridColumn.width
+              spacing: root.sp(4)
+
+              Item {
+                width: parent.width
+                height: addZoneButton.height
+
+                Text {
+                  anchors.left: parent.left
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: "ЧАСОВЫЕ ПОЯСА"
+                  color: root.tint(0.4)
+                  font.family: root.contentFontFamily
+                  font.pixelSize: Style.font.caption
+                  font.letterSpacing: 1
+                  font.bold: true
+                }
+
+                PanelActionButton {
+                  id: addZoneButton
+                  anchors.right: parent.right
+                  anchors.rightMargin: -root.sp(6)
+                  anchors.verticalCenter: parent.verticalCenter
+                  iconText: root.addingZone ? "󰅖" : "󰐕"
+                  tooltipText: root.addingZone ? "Отмена (Esc)" : "Добавить часовой пояс (Z)"
+                  foreground: root.contentForeground
+                  fontFamily: root.contentFontFamily
+                  onClicked: root.addingZone ? root.stopAddingZone() : root.startAddingZone()
+                }
+              }
+
+              Column {
+                visible: root.addingZone
+                width: parent.width
+                spacing: root.sp(2)
+
+                TextField {
+                  id: zoneField
+                  width: parent.width
+                  placeholderText: "Europe/Berlin, tokyo, utc…"
+                  foreground: root.contentForeground
+                  font.family: root.contentFontFamily
+                  onTextChanged: { root.zoneQuery = text; root.zoneSuggestionIndex = 0 }
+                  Keys.onPressed: function(event) { root.handleZoneKey(event) }
+                }
+
+                Repeater {
+                  model: root.zoneSuggestions
+
+                  Rectangle {
+                    required property var modelData
+                    required property int index
+                    width: parent.width
+                    height: suggestionText.implicitHeight + root.sp(6)
+                    radius: Style.cornerRadius
+                    color: index === root.zoneSuggestionIndex || suggestionMouse.containsMouse
+                      ? Style.hoverFillFor(root.contentForeground, Commons.Color.accent)
+                      : "transparent"
+
+                    Text {
+                      id: suggestionText
+                      anchors.left: parent.left
+                      anchors.leftMargin: root.sp(6)
+                      anchors.verticalCenter: parent.verticalCenter
+                      textFormat: Text.PlainText
+                      text: modelData
+                      color: root.contentForeground
+                      font.family: root.contentFontFamily
+                      font.pixelSize: Style.font.bodySmall
+                    }
+
+                    MouseArea {
+                      id: suggestionMouse
+                      anchors.fill: parent
+                      hoverEnabled: true
+                      cursorShape: Qt.PointingHandCursor
+                      onClicked: root.addZone(modelData)
+                    }
+                  }
+                }
+              }
+
+              Repeater {
+                model: root.timeZones
+
+                Item {
+                  id: zoneRow
+                  required property var modelData
+                  readonly property var zone: root.zoneTime(modelData, zoneClock.date)
+                  width: zonesColumn.width
+                  height: Math.max(zoneTimeText.implicitHeight, removeZoneButton.height)
+
+                  HoverHandler { id: zoneHover }
+
+                  Text {
+                    id: zoneName
+                    anchors.left: parent.left
+                    anchors.baseline: zoneTimeText.baseline
+                    textFormat: Text.PlainText
+                    text: modelData
+                    color: root.contentForeground
+                    font.family: root.contentFontFamily
+                    font.pixelSize: Style.font.bodySmall
+                  }
+
+                  Text {
+                    anchors.left: zoneName.right
+                    anchors.leftMargin: root.sp(6)
+                    anchors.baseline: zoneTimeText.baseline
+                    textFormat: Text.PlainText
+                    text: zone.abbr
+                    color: root.tint(0.4)
+                    font.family: root.contentFontFamily
+                    font.pixelSize: Style.font.caption
+                  }
+
+                  Text {
+                    id: zoneTimeText
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    textFormat: Text.PlainText
+                    text: zone.time
+                    color: root.contentForeground
+                    font.family: root.contentFontFamily
+                    font.pixelSize: Style.font.body
+                    font.bold: true
+                  }
+
+                  Text {
+                    visible: !zoneHover.hovered
+                    anchors.right: zoneTimeText.left
+                    anchors.rightMargin: root.sp(8)
+                    anchors.baseline: zoneTimeText.baseline
+                    textFormat: Text.PlainText
+                    text: zone.hint
+                    color: root.tint(0.4)
+                    font.family: root.contentFontFamily
+                    font.pixelSize: Style.font.caption
+                  }
+
+                  PanelActionButton {
+                    id: removeZoneButton
+                    visible: zoneHover.hovered
+                    anchors.right: zoneTimeText.left
+                    anchors.rightMargin: root.sp(4)
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconText: "󰅖"
+                    tooltipText: "Убрать"
+                    foreground: root.contentForeground
+                    hoverColor: Commons.Color.urgent !== undefined ? Commons.Color.urgent : root.contentForeground
+                    fontFamily: root.contentFontFamily
+                    onClicked: root.removeZone(modelData)
+                  }
+                }
+              }
+            }
+          }
 
           // ---- Month stepping, spanning the grid it drives. The chevrons
           //      sit on the grid's outer bounds, the same edges the year
@@ -811,68 +1088,6 @@ Panel {
             }
           }
 
-
-          // ---- Other zones: fixed UTC offsets (neither observes DST since
-          //      2014), so no tz database is needed. A minute clock of its
-          //      own keeps them current while the panel stays open.
-          Item {
-            width: parent.width
-            height: zonesColumn.y + zonesColumn.height
-
-            Column {
-              id: zonesColumn
-              y: root.sp(6)
-              anchors.horizontalCenter: parent.horizontalCenter
-              width: gridColumn.width
-              spacing: root.sp(4)
-
-              Repeater {
-                model: root.extraZones
-
-                Item {
-                  required property var modelData
-                  readonly property var zone: root.zoneTime(modelData.offset, zoneClock.date)
-                  width: zonesColumn.width
-                  height: Math.max(zoneName.implicitHeight, zoneTimeText.implicitHeight)
-
-                  Text {
-                    id: zoneName
-                    anchors.left: parent.left
-                    anchors.baseline: zoneTimeText.baseline
-                    textFormat: Text.PlainText
-                    text: modelData.name
-                    color: Qt.darker(root.contentForeground, 1.5)
-                    font.family: root.contentFontFamily
-                    font.pixelSize: Style.font.bodySmall
-                    font.letterSpacing: 1
-                  }
-
-                  Text {
-                    id: zoneTimeText
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    textFormat: Text.PlainText
-                    text: zone.time
-                    color: root.contentForeground
-                    font.family: root.contentFontFamily
-                    font.pixelSize: Style.font.body
-                    font.bold: true
-                  }
-
-                  Text {
-                    anchors.right: zoneTimeText.left
-                    anchors.rightMargin: root.sp(8)
-                    anchors.baseline: zoneTimeText.baseline
-                    textFormat: Text.PlainText
-                    text: zone.hint
-                    color: root.tint(0.4)
-                    font.family: root.contentFontFamily
-                    font.pixelSize: Style.font.caption
-                  }
-                }
-              }
-            }
-          }
 
         }
       }
