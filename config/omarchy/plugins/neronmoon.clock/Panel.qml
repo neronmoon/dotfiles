@@ -401,6 +401,32 @@ Panel {
     return ch === "" ? (cell.weekend ? "1" : "0") : ch
   }
 
+  // Public holidays (Labour Code art. 112) by MM-DD, for the background
+  // mark and the hover name; isdayoff only says off/on.
+  readonly property var holidayNames: ({
+    "01-01": "Новый год", "01-02": "Новогодние каникулы", "01-03": "Новогодние каникулы",
+    "01-04": "Новогодние каникулы", "01-05": "Новогодние каникулы", "01-06": "Новогодние каникулы",
+    "01-07": "Рождество Христово", "01-08": "Новогодние каникулы",
+    "02-23": "День защитника Отечества", "03-08": "Международный женский день",
+    "05-01": "Праздник Весны и Труда", "05-09": "День Победы",
+    "06-12": "День России", "11-04": "День народного единства"
+  })
+
+  function pad2(n) { return n < 10 ? "0" + n : String(n) }
+
+  // kind: "holiday" | "transfer" (weekday off by decree) | "workday" (weekend
+  // worked by decree) | "short" | "weekend" | "" ; name for the tooltip.
+  function dayInfo(cell) {
+    var code = dayCode(cell)
+    var name = root.holidayCountry === "ru" ? root.holidayNames[pad2(cell.month + 1) + "-" + pad2(cell.day)] : undefined
+    if (code === "1" && name) return { kind: "holiday", name: name }
+    if (code === "1" && !cell.weekend) return { kind: "transfer", name: "Выходной (перенос)" }
+    if (code === "1") return { kind: "weekend", name: "" }
+    if (code === "2") return { kind: "short", name: "Сокращённый день" }
+    if (cell.weekend && root.prodCalendar[cell.year]) return { kind: "workday", name: "Рабочий день (перенос)" }
+    return { kind: "", name: "" }
+  }
+
   onViewYearChanged: loadProdYears()
   onHolidayCountryChanged: { root.prodRequested = ({}); root.prodCalendar = ({}); loadProdYears() }
   Component.onCompleted: loadProdYears()
@@ -1099,27 +1125,35 @@ Panel {
                     model: modelData.days
 
                     Rectangle {
+                      id: dayCell
                       required property var modelData
-                      // Production calendar: off days red, shortened ones dotted.
-                      readonly property string code: root.dayCode(modelData)
-                      readonly property bool off: code === "1"
+                      // Production calendar: holidays on a red fill, other off
+                      // days red, shortened days dotted; hover names the day.
+                      readonly property var info: root.dayInfo(modelData)
+                      readonly property bool off: info.kind === "holiday" || info.kind === "transfer" || info.kind === "weekend"
+                      readonly property color red: Commons.Color.urgent
+                      readonly property real fade: modelData.inMonth ? 1 : 0.4
 
                       width: root.cellWidth
                       height: root.cellHeight
                       radius: Style.cornerRadius
-                      color: modelData.today ? Commons.Color.accent : "transparent"
-                      border.width: 0
+                      color: modelData.today ? Commons.Color.accent
+                        : info.kind === "holiday" ? Qt.rgba(red.r, red.g, red.b, 0.28 * fade)
+                        : info.kind === "transfer" ? Qt.rgba(red.r, red.g, red.b, 0.14 * fade)
+                        : "transparent"
+                      border.width: modelData.today && info.kind === "holiday" ? Math.max(1, root.sp(2)) : 0
+                      border.color: red
 
                       Rectangle {
-                        visible: parent.code === "2"
+                        visible: dayCell.info.kind === "short"
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: root.sp(2)
-                        width: root.sp(3)
+                        width: root.sp(4)
                         height: width
                         radius: width / 2
-                        color: modelData.today ? Commons.Color.popups.background : Commons.Color.urgent
-                        opacity: modelData.inMonth ? 0.9 : 0.35
+                        color: modelData.today ? Commons.Color.popups.background : dayCell.red
+                        opacity: dayCell.fade
                       }
 
                       Text {
@@ -1127,12 +1161,25 @@ Panel {
                         anchors.centerIn: parent
                         text: Commons.I18n.formatNumber(modelData.day)
                         color: modelData.today ? Commons.Color.popups.background
-                          : parent.off
-                            ? Qt.rgba(Commons.Color.urgent.r, Commons.Color.urgent.g, Commons.Color.urgent.b, modelData.inMonth ? 1 : 0.35)
-                            : root.tint(modelData.inMonth ? 1 : 0.25)
+                          : dayCell.off ? Qt.rgba(dayCell.red.r, dayCell.red.g, dayCell.red.b, modelData.inMonth ? 1 : 0.35)
+                          : root.tint(modelData.inMonth ? 1 : 0.25)
                         font.family: root.contentFontFamily
                         font.pixelSize: Style.font.bodySmall
-                        font.bold: modelData.today
+                        font.bold: modelData.today || dayCell.info.kind === "holiday"
+                      }
+
+                      MouseArea {
+                        id: dayMouse
+                        anchors.fill: parent
+                        enabled: dayCell.info.name !== ""
+                        hoverEnabled: enabled
+                        acceptedButtons: Qt.NoButton
+                      }
+
+                      PanelToolTip {
+                        visible: dayMouse.containsMouse
+                        text: dayCell.info.name
+                        fontFamily: root.contentFontFamily
                       }
                     }
                   }
