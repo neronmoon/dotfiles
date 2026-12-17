@@ -1,0 +1,11 @@
+[Unit]
+Description=Arm Apple Silicon deep sleep (SEP, untested_commit, mem_sleep=deep)
+ConditionKernelCommandLine=apple_sleep.deep=1
+Before=sleep.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/apple-deep-sleep
+
+[Install]
+WantedBy=multi-user.target sleep.target

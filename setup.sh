@@ -357,6 +357,16 @@ if ! $IS_VM; then
   if [[ $(printf '%s\n' 7.3 "${kernel%%-*}" | sort -V | head -1) != 7.3 ]]; then
     echo "!! Kernel $kernel is older than 7.3: no apple-pmgr-misc, sleep on M1 Pro/Max drains the battery. Update the system." >&2
   fi
+  # Deep sleep (suspend-to-RAM) instead of s2idle, for a kernel booted with
+  # apple_sleep.deep=1 that has the T6001 sleep driver (aurora-silicon/linux PRs
+  # 6147 and 6634). system/deep-sleep/apple-deep-sleep loads the SEP driver
+  # (strictest xART guard), opts in to the "untested" commit and sets mem_sleep=deep,
+  # at boot and before every suspend; on any other kernel it does nothing.
+  sudo install -Dm0755 "$ROOT/system/deep-sleep/apple-deep-sleep" /usr/local/bin/apple-deep-sleep
+  sudo install -Dm0644 "$ROOT/system/deep-sleep/apple-sep.conf" /etc/modprobe.d/apple-sep.conf
+  sudo install -Dm0644 "$ROOT/system/deep-sleep/apple-deep-sleep.service" /etc/systemd/system/apple-deep-sleep.service
+  sudo systemctl daemon-reload
+  sudo systemctl enable apple-deep-sleep.service
 fi
 # No GTK/libadwaita animations: new Ghostty tabs appear at once instead of sliding in.
 gsettings set org.gnome.desktop.interface enable-animations false

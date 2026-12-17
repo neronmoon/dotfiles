@@ -1,0 +1,12 @@
+#!/bin/sh
+# Apple Silicon deep sleep (suspend-to-RAM) on a kernel booted with apple_sleep.deep=1:
+# the SEP driver must be bound (the sleep asks the enclave first), commits are opt-in
+# on "untested" SoCs such as T6001 (M1 Max), and mem_sleep defaults to s2idle.
+# Run at boot and before every suspend. Does nothing on other kernels.
+grep -qw 'apple_sleep.deep=1' /proc/cmdline || exit 0
+P=/sys/module/apple_sleep/parameters
+[ -e $P/untested_commit ] || exit 0
+lsmod | grep -q '^apple_sep ' || modprobe apple-sep
+echo 1 > $P/untested_commit
+grep -qw deep /sys/power/mem_sleep && echo deep > /sys/power/mem_sleep
+exit 0
