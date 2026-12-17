@@ -252,6 +252,31 @@ Panel {
     }
   }
 
+  // ---- Extra time zones under the grid.
+  readonly property var extraZones: [
+    { name: "КАЛИНИНГРАД", offset: 2 },
+    { name: "МОСКВА", offset: 3 }
+  ]
+
+  function zoneTime(offsetHours, now) {
+    var shifted = new Date(now.getTime() + offsetHours * 3600000)
+    function pad(n) { return n < 10 ? "0" + n : String(n) }
+    var localOffset = -now.getTimezoneOffset() / 60
+    var diff = offsetHours - localOffset
+    var hint = diff === 0 ? "" : (diff > 0 ? "+" : "−") + Math.abs(diff) + " ч"
+    var localDay = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    var zoneDay = new Date(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate())
+    var dayDiff = Math.round((zoneDay - localDay) / 86400000)
+    if (dayDiff < 0) hint += (hint ? ", " : "") + "вчера"
+    else if (dayDiff > 0) hint += (hint ? ", " : "") + "завтра"
+    return { time: pad(shifted.getUTCHours()) + ":" + pad(shifted.getUTCMinutes()), hint: hint }
+  }
+
+  WallClock {
+    id: zoneClock
+    step: 60000
+  }
+
   KeyboardPanel {
     id: panel
     anchorItem: root.anchorItem
@@ -783,6 +808,69 @@ Panel {
               height: gridColumn.height - headerRow.height - gridColumn.spacing
               color: root.contentForeground
               opacity: 0.1
+            }
+          }
+
+
+          // ---- Other zones: fixed UTC offsets (neither observes DST since
+          //      2014), so no tz database is needed. A minute clock of its
+          //      own keeps them current while the panel stays open.
+          Item {
+            width: parent.width
+            height: zonesColumn.y + zonesColumn.height
+
+            Column {
+              id: zonesColumn
+              y: root.sp(6)
+              anchors.horizontalCenter: parent.horizontalCenter
+              width: gridColumn.width
+              spacing: root.sp(4)
+
+              Repeater {
+                model: root.extraZones
+
+                Item {
+                  required property var modelData
+                  readonly property var zone: root.zoneTime(modelData.offset, zoneClock.date)
+                  width: zonesColumn.width
+                  height: Math.max(zoneName.implicitHeight, zoneTimeText.implicitHeight)
+
+                  Text {
+                    id: zoneName
+                    anchors.left: parent.left
+                    anchors.baseline: zoneTimeText.baseline
+                    textFormat: Text.PlainText
+                    text: modelData.name
+                    color: Qt.darker(root.contentForeground, 1.5)
+                    font.family: root.contentFontFamily
+                    font.pixelSize: Style.font.bodySmall
+                    font.letterSpacing: 1
+                  }
+
+                  Text {
+                    id: zoneTimeText
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    textFormat: Text.PlainText
+                    text: zone.time
+                    color: root.contentForeground
+                    font.family: root.contentFontFamily
+                    font.pixelSize: Style.font.body
+                    font.bold: true
+                  }
+
+                  Text {
+                    anchors.right: zoneTimeText.left
+                    anchors.rightMargin: root.sp(8)
+                    anchors.baseline: zoneTimeText.baseline
+                    textFormat: Text.PlainText
+                    text: zone.hint
+                    color: root.tint(0.4)
+                    font.family: root.contentFontFamily
+                    font.pixelSize: Style.font.caption
+                  }
+                }
+              }
             }
           }
 
