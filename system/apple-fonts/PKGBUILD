@@ -1,0 +1,50 @@
+# apple-fonts from AUR (github: aur.archlinux.org/packages/apple-fonts), fixed:
+# - Apple repacked the installers on 2026-12-11; 7z misreads the new xar TOC
+#   (every entry comes out as the whole 220 MB heap), bsdtar reads it fine.
+# - sha256sums updated for the repacked SF Pro and SF Compact.
+# Built by setup.sh with makepkg -si.
+
+pkgname=apple-fonts
+pkgver=7.0.6
+pkgrel=2
+pkgdesc='Fonts for Apple platforms, including San Francisco and New York typefaces'
+arch=(any)
+url='https://developer.apple.com/fonts/'
+license=('custom')
+provides=('ttf-font')
+depends=()
+makedepends=(7zip libarchive)
+_baseurl='https://devimages-cdn.apple.com/design/resources/download/'
+source=("SF-Pro-${pkgver}.dmg::${_baseurl}SF-Pro.dmg"
+        "SF-Compact-${pkgver}.dmg::${_baseurl}SF-Compact.dmg"
+        "SF-Mono-${pkgver}.dmg::${_baseurl}SF-Mono.dmg"
+        "NY-${pkgver}.dmg::${_baseurl}NY.dmg")
+sha256sums=('5b916588257c288c3b3c84a913de8d5268a96e9a6a098a1f8d916042874605c6'
+            '476004f042694480ca4656abe4936b27598e3d58426158a20961927a2211bad2'
+            '6d4a0b78e3aacd06f913f642cead1c7db4af34ed48856d7171a2e0b55d9a7945'
+            '1c2eedb4526cc0f326f8b7ea978f5a433756476a2c8c56072537608edb88f8f4')
+noextract=("${source[@]##*/}")
+
+prepare() {
+    cd "$srcdir"
+    rm -rf fonts licenses tmp
+    mkdir -p fonts licenses
+    for archive in *.dmg; do
+        mkdir tmp
+        7z e "$archive" -y -otmp/ >/dev/null
+        cd tmp/
+        bsdtar -xf *.pkg
+        _fontname=$(grep -o -e "THE APPLE .* FONT" Resources/English.lproj/License.rtf | head -n 1)
+        mv Resources/English.lproj/License.rtf "$srcdir/licenses/LICENSE.${_fontname// /-}"
+        bsdtar -xf "$(find . -name Payload -print -quit)"
+        mv Library/Fonts/* "$srcdir/fonts/"
+        cd "$srcdir"
+        rm -rf tmp
+        echo "Extracted $archive"
+    done
+}
+
+package() {
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$srcdir/licenses"/*
+    install -Dm644 -t "$pkgdir/usr/share/fonts/$pkgname" "$srcdir/fonts"/*
+}

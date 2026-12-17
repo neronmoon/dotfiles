@@ -117,6 +117,21 @@ mkdir -p "$HOME/.local/share/fonts"
 cp "$ROOT"/system/fonts/*.ttf "$HOME/.local/share/fonts/"
 fc-cache -f "$HOME/.local/share/fonts" >/dev/null
 
+# Fonts as on macOS: SF Pro for the interface and the shell, SF Mono for monospace,
+# New York for ui-serif. Apple's own files, built from system/apple-fonts (AUR
+# apple-fonts fixed for Apple's repacked 2026-12-11 installers: bsdtar instead of
+# 7z for the xar, new sha256sums; if Apple repacks again, update them there).
+if ! pacman -Q apple-fonts &>/dev/null; then
+  sudo pacman -S --needed --noconfirm 7zip
+  (cd "$ROOT/system/apple-fonts" && makepkg -si --noconfirm)
+fi
+# Before Omarchy's 50-omarchy.conf, so the generics map to Apple's fonts (see the file).
+sudo ln -sfn "$ROOT/system/fontconfig/49-zz-apple.conf" /etc/fonts/conf.d/49-zz-apple.conf
+fc-cache -f >/dev/null
+gsettings set org.gnome.desktop.interface font-name 'SF Pro 11'
+gsettings set org.gnome.desktop.interface document-font-name 'SF Pro 11'
+gsettings set org.gnome.desktop.interface monospace-font-name 'SF Mono 10'
+
 if $IS_VM; then
   sudo systemctl enable --now sshd
   sudo ufw allow 22/tcp

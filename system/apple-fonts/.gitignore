@@ -1,0 +1,5 @@
+# makepkg output and Apple's installers (licence: not redistributable)
+*.dmg
+src/
+pkg/
+*.pkg.tar.*
