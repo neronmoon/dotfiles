@@ -49,6 +49,15 @@ no_blur()
 hl.timer(no_blur, { timeout = 1, type = "oneshot" })
 hl.on("config.reloaded", no_blur)
 
+-- Slightly rounded window corners: 2 px. The theme (and omarchy hyprland corners)
+-- set rounding after this file, so ours goes on again right after, like the shadow.
+local function corners()
+  hl.config({ decoration = { rounding = 2 } })
+end
+corners()
+hl.timer(corners, { timeout = 1, type = "oneshot" })
+hl.on("config.reloaded", corners)
+
 -- Commits go out from aquamarine's commit thread once the GPU is done, and the
 -- hardware cursor's position is taken right before that, not when rendering began.
 hl.config({ render = { async_commit = true } })
