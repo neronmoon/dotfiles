@@ -35,3 +35,9 @@
 
 -- Variable refresh rate (Omarchy defaults to 2 = fullscreen only; 0 = off, 1 = always, 3 = fullscreen games/video).
 -- hl.config({ misc = { vrr = 0 } })
+
+-- ProMotion idle floor. On the aurora-silicon kernel (PR 3361, DCP firmware 13.5)
+-- the panel's 120 Hz mode is always adaptive, like ProMotion on macOS: frames are
+-- shown at the app's rate. VRR here only sets the lowest refresh when nothing is
+-- drawn: 24 Hz with vrr = 1, 120 Hz with vrr = 0 (Omarchy's default).
+hl.config({ misc = { vrr = 1 } })
