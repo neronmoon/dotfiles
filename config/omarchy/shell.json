@@ -69,7 +69,7 @@
         },
         {
           "id": "neronmoon.clock",
-          "format": "dd.MM MMM ddd HH:mm | ss",
+          "format": "dd.MM MMM ddd HH:mm",
           "formatAlt": "d MMMM 'W'ww yyyy",
           "verticalFormat": "HH\n—\nmm",
           "weekStartDay": 1,
