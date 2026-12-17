@@ -127,6 +127,8 @@ if ! pacman -Q apple-fonts &>/dev/null; then
 fi
 # Before Omarchy's 50-omarchy.conf, so the generics map to Apple's fonts (see the file).
 sudo ln -sfn "$ROOT/system/fontconfig/49-zz-apple.conf" /etc/fonts/conf.d/49-zz-apple.conf
+# SF Pro Shell: SF Pro Text a weight lighter for the Omarchy shell, which asks for bold everywhere.
+python3 -I "$ROOT/system/fontconfig/make-sf-pro-shell.py" >/dev/null
 fc-cache -f >/dev/null
 gsettings set org.gnome.desktop.interface font-name 'SF Pro 11'
 gsettings set org.gnome.desktop.interface document-font-name 'SF Pro 11'
