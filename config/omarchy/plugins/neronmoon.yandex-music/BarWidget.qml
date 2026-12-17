@@ -8,8 +8,8 @@ import "ym" as YM
 // Yandex Music on the bar, always visible while ymd runs: a note, plus
 // "Artist — Title" while a track is loaded (pause glyph when paused).
 // Left click opens predmaxim.yandex-music's window, right click play/pause,
-// middle click next. Glued to the left edge of the MacBook notch: the button is
-// parented to the bar window at a fixed x (right edge notchHalf + gap left of
+// middle click next. Glued to the right edge of the MacBook notch: the button is
+// parented to the bar window at a fixed x (left edge notchHalf + gap right of
 // the middle), so CPU/network widgets changing width can't nudge it. State comes from ymd's socket through the upstream Link.qml.
 BarWidget {
   id: root
@@ -30,7 +30,7 @@ BarWidget {
   // Half the notch width plus a small gap, logical px; tune if it sits off.
   readonly property real notchHalf: 100
   readonly property real gap: 8
-  readonly property real targetRight: root.Window.width / 2 - notchHalf - gap
+  readonly property real targetLeft: root.Window.width / 2 + notchHalf + gap
 
   readonly property bool shown: music.running
   implicitWidth: 0
@@ -43,7 +43,7 @@ BarWidget {
     visible: root.shown
     width: implicitWidth
     height: implicitHeight
-    x: root.targetRight - width
+    x: root.targetLeft
     y: (parent ? parent.height - height : 0) / 2
     bar: root.bar
     text: !root.hasTrack ? "\u{F075A}"
