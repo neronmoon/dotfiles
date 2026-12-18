@@ -89,7 +89,7 @@ PanelWindow {
   }
   function magnifyShift(k) {
     if (magnifyLevel <= 0) return 0
-    var n = appRepeater.count + 1, s = 0
+    var n = appRepeater.count, s = 0
     for (var j = 0; j < n; j++) {
       if (j === k) continue
       var extra = (magnifyScale(j) - 1) * iconSize
@@ -243,7 +243,7 @@ PanelWindow {
   // which comes after the apps button.
   function slotIndexAt(point) {
     var along = window.vertical ? point.y : point.x
-    var first = window.slotSize
+    var first = 0
     var count = window.dock ? window.dock.itemModel.count : 0
     return Math.max(0, Math.min(count, Math.round((along - first) / window.slotSize)))
   }
@@ -602,7 +602,8 @@ PanelWindow {
       anchors.centerIn: parent
       columns: window.vertical ? 1 : appRepeater.count + 1
 
-      AppsSlot {}
+      // The apps button is hidden: the dock holds only apps.
+      AppsSlot { visible: false }
 
       Repeater {
         id: appRepeater
@@ -773,7 +774,7 @@ PanelWindow {
     readonly property var modelData: window.dock ? window.dock.itemFor(key) : null
     readonly property bool launching: !!window.dock && window.dock.isLaunching(key)
     readonly property bool lifted: window.dragIndex === index
-    slotIndex: index + 1
+    slotIndex: index
     tip: {
       var entry = window.dock && modelData ? window.dock.entryFor(modelData) : null
       return entry && entry.name ? entry.name : key

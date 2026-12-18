@@ -101,9 +101,9 @@
   "dock": {
     "pinned": [
       "vivaldi-stable",
-      "com.mitchellh.ghostty",
+      "org.telegram",
       "Time",
-      "org.telegram"
+      "com.mitchellh.ghostty"
     ],
     "position": "bottom",
     "visibility": "first-app"
