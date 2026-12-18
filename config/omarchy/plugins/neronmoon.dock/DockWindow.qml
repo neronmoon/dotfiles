@@ -1069,18 +1069,20 @@ PanelWindow {
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
 
-    width: tipLabel.implicitWidth + Style.spacing.sm * 2
-    height: tipLabel.implicitHeight + Style.spacing.xs * 2
-    radius: Math.round(height / 2)
-    color: Commons.Color.popups.background
-    border.color: Commons.Color.popups.border
-    border.width: Style.normalBorderWidth
+    // Like macOS's: a dark, slightly see-through label with light text,
+    // whatever the theme.
+    width: tipLabel.implicitWidth + Style.space(20)
+    height: tipLabel.implicitHeight + Style.space(8)
+    radius: Style.space(6)
+    color: Qt.rgba(0.12, 0.12, 0.13, 0.86)
+    border.color: Qt.rgba(1, 1, 1, 0.12)
+    border.width: 1
 
     x: window.position === "left" ? iconAt.x + window.iconSize + extra + window.gap
       : window.position === "right" ? iconAt.x - extra - window.gap - width
       : Math.round(iconAt.x + shift + (window.iconSize - width) / 2)
     y: window.position === "top" ? iconAt.y + window.iconSize + extra + window.gap
-      : window.position === "bottom" ? iconAt.y - extra - window.gap - height
+      : window.position === "bottom" ? iconAt.y - extra - Style.space(8) - height
       : Math.round(iconAt.y + shift + (window.iconSize - height) / 2)
 
     Text {
@@ -1088,9 +1090,10 @@ PanelWindow {
       anchors.centerIn: parent
       textFormat: Text.PlainText
       text: tip.label
-      color: Commons.Color.popups.text
+      color: Qt.rgba(1, 1, 1, 0.92)
       font.family: Style.font.family
       font.pixelSize: Style.font.body
+      font.weight: Font.Medium
     }
   }
 
