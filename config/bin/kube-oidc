@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""kube-oidc: OIDC login for Kubernetes as an exec credential plugin.
+
+Kubeconfigs from dex-k8s-authenticator (sel3-common-k8s-auth.skyeng.link and the like)
+use the legacy `auth-provider: oidc`, which client-go programs such as k8sman don't
+understand. This turns them into an exec plugin:
+
+  kube-oidc convert      every user in ~/.kube/config with auth-provider oidc becomes
+                         `exec: kube-oidc token <user>`; client secret, refresh token and
+                         id token move to ~/.local/state/kube-oidc/<user>.json (mode 600),
+                         so ~/.kube/config holds no secrets.
+  kube-oidc token USER   prints an ExecCredential: the cached id token, or a fresh one
+                         from the issuer's token endpoint by refresh token (Dex rotates
+                         refresh tokens, so the new one is saved under a lock).
+  kube-oidc status       users and when their id tokens expire.
+
+After a failed refresh (refresh token expired or revoked) log in again on the
+authenticator page, run its kubectl commands, then `kube-oidc convert`.
+"""
+import base64, fcntl, json, os, subprocess, sys, time, urllib.parse, urllib.request
+from datetime import datetime, timezone
+
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "kube-oidc")
+KUBECONFIG = os.environ.get("KUBECONFIG", os.path.expanduser("~/.kube/config")).split(":")[0]
+# Absolute path: k8sman started from the app menu may not have ~/.local/bin in PATH.
+SELF = os.path.expanduser("~/.local/bin/kube-oidc") if os.path.exists(os.path.expanduser("~/.local/bin/kube-oidc")) else os.path.realpath(__file__)
+
+
+def die(msg):
+    print(f"kube-oidc: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def jwt_exp(token):
+    try:
+        payload = token.split(".")[1]
+        payload += "=" * (-len(payload) % 4)
+        return int(json.loads(base64.urlsafe_b64decode(payload)).get("exp", 0))
+    except Exception:
+        return 0
+
+
+def state_path(user):
+    safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in user)
+    return os.path.join(STATE, safe + ".json")
+
+
+def save(path, data):
+    os.makedirs(STATE, mode=0o700, exist_ok=True)
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(data, f, indent=2)
+    os.replace(tmp, path)
+
+
+def token_endpoint(issuer):
+    url = issuer.rstrip("/") + "/.well-known/openid-configuration"
+    with urllib.request.urlopen(url, timeout=15) as r:
+        return json.load(r)["token_endpoint"]
+
+
+def refresh(st):
+    body = urllib.parse.urlencode({
+        "grant_type": "refresh_token",
+        "refresh_token": st["refresh-token"],
+        "client_id": st["client-id"],
+        "client_secret": st.get("client-secret", ""),
+    }).encode()
+    req = urllib.request.Request(st.get("token-endpoint") or token_endpoint(st["idp-issuer-url"]), data=body,
+                                 headers={"Content-Type": "application/x-www-form-urlencoded"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            resp = json.load(r)
+    except urllib.error.HTTPError as e:
+        die(f"refresh failed ({e.code} {e.read().decode(errors='replace')[:200]}); log in again on the "
+            f"authenticator page, run its kubectl commands, then kube-oidc convert")
+    st["id-token"] = resp["id_token"]
+    if resp.get("refresh_token"):
+        st["refresh-token"] = resp["refresh_token"]
+    return st
+
+
+def cmd_token(user):
+    path = state_path(user)
+    if not os.path.exists(path):
+        die(f"no state for {user}; run kube-oidc convert")
+    os.makedirs(STATE, mode=0o700, exist_ok=True)
+    with open(path + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with open(path) as f:
+            st = json.load(f)
+        exp = jwt_exp(st.get("id-token", ""))
+        if exp - 60 < time.time():
+            st = refresh(st)
+            save(path, st)
+            exp = jwt_exp(st["id-token"])
+    print(json.dumps({
+        "apiVersion": "client.authentication.k8s.io/v1",
+        "kind": "ExecCredential",
+        "status": {
+            "token": st["id-token"],
+            "expirationTimestamp": datetime.fromtimestamp(exp, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        },
+    }))
+
+
+def kubectl_json():
+    try:
+        out = subprocess.run(["kubectl", "config", "view", "--raw", "-o", "json", "--kubeconfig", KUBECONFIG],
+                             check=True, capture_output=True, text=True).stdout
+    except FileNotFoundError:
+        die("kubectl is required for convert")
+    return json.loads(out)
+
+
+def cmd_convert():
+    cfg = kubectl_json()
+    done = 0
+    for u in cfg.get("users") or []:
+        name, user = u["name"], u.get("user") or {}
+        ap = user.get("auth-provider") or {}
+        if ap.get("name") != "oidc":
+            continue
+        st = dict(ap.get("config") or {})
+        for k in ("idp-issuer-url", "client-id", "refresh-token"):
+            if not st.get(k):
+                die(f"user {name}: auth-provider oidc has no {k}")
+        try:
+            st["token-endpoint"] = token_endpoint(st["idp-issuer-url"])
+        except Exception as e:
+            die(f"user {name}: cannot read {st['idp-issuer-url']}/.well-known/openid-configuration: {e}")
+        save(state_path(name), st)
+        subprocess.run(["kubectl", "config", "unset", f"users.{name}", "--kubeconfig", KUBECONFIG],
+                       check=True, capture_output=True)
+        subprocess.run(["kubectl", "config", "set-credentials", name, "--kubeconfig", KUBECONFIG,
+                        "--exec-api-version=client.authentication.k8s.io/v1", f"--exec-command={SELF}",
+                        "--exec-arg=token", f"--exec-arg={name}", "--exec-interactive-mode=Never"],
+                       check=True, capture_output=True)
+        print(f"{name}: converted to exec plugin")
+        done += 1
+    if not done:
+        print("no users with auth-provider oidc in " + KUBECONFIG)
+    os.chmod(KUBECONFIG, 0o600)
+
+
+def cmd_status():
+    if not os.path.isdir(STATE):
+        print("no users")
+        return
+    for f in sorted(os.listdir(STATE)):
+        if not f.endswith(".json"):
+            continue
+        with open(os.path.join(STATE, f)) as fh:
+            st = json.load(fh)
+        exp = jwt_exp(st.get("id-token", ""))
+        left = int(exp - time.time())
+        print(f"{f[:-5]}: {st.get('idp-issuer-url')}, id token " + (f"valid {left // 60} min" if left > 0 else "expired (refreshes on use)"))
+
+
+def main():
+    a = sys.argv[1:]
+    if a[:1] == ["token"] and len(a) == 2:
+        cmd_token(a[1])
+    elif a == ["convert"]:
+        cmd_convert()
+    elif a == ["status"]:
+        cmd_status()
+    else:
+        print(__doc__.strip())
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
