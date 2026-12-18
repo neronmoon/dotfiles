@@ -36,7 +36,6 @@
     "editor.acceptSuggestionOnEnter": "on",
     "references.preferredLocation": "peek",
     "editor.gotoLocation.multipleReferences": "peek",
-    "workbench.activityBar.orientation": "horizontal",
     "editor.tokenColorCustomizations": {
         "textMateRules": [
             {
@@ -185,7 +184,7 @@
     "debug.allowBreakpointsEverywhere": true,
     "debug.inlineValues": "on",
     "explorer.decorations.badges": false,
-    "editor.fontSize": 13,
+    "editor.fontSize": 11,
     "editor.unicodeHighlight.ambiguousCharacters": false,
     "cSpell.unknownWords": "report-simple",
     "cSpell.ignorePaths": [
@@ -205,7 +204,5 @@
     "window.customTitleBarVisibility": "never",
     "window.commandCenter": false,
     "workbench.layoutControl.enabled": false,
-    "workbench.navigationControl.enabled": false,
-    "window.menuBarVisibility": "toggle",
-    "window.zoomLevel": -1
+    "workbench.navigationControl.enabled": false
 }

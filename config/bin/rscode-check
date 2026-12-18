@@ -1,0 +1,58 @@
+#!/bin/bash
+# rscode-check: does RSCode know everything config/rscode asks of it? Starts a separate,
+# throwaway RSCode (its own data dir, your extensions plus a probe extension; a window
+# flashes up for about a minute), activates every extension and reports: commands in
+# keybindings.json and macros it doesn't have, settings it doesn't know, missing themes,
+# and extensions that fail to start. Run after updating RSCode or changing config/rscode.
+set -uo pipefail
+own=$(cd "$(dirname "$(readlink -f "$0")")/../rscode" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/ud/User" "$tmp/exts/local.rscode-check-0.0.1"
+ln -s "$own/settings.json" "$tmp/ud/User/settings.json"
+ln -s "$own/keybindings.json" "$tmp/ud/User/keybindings.json"
+probe=$tmp/exts/local.rscode-check-0.0.1
+echo '{"name":"rscode-check","publisher":"local","version":"0.0.1","engines":{"vscode":"^1.80.0"},"main":"./ext.js","activationEvents":["*"]}' >"$probe/package.json"
+cat >"$probe/ext.js" <<'EOF'
+const vscode = require('vscode'); const fs = require('fs');
+exports.activate = async () => {
+  await new Promise(r => setTimeout(r, 6000));
+  const out = {};
+  for (const x of vscode.extensions.all) if (!x.isActive && !x.packageJSON.isBuiltin)
+    try { await Promise.race([x.activate(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+  const kb = JSON.parse(fs.readFileSync(process.env.RS_KB, 'utf8'));
+  const st = JSON.parse(fs.readFileSync(process.env.RS_SETTINGS, 'utf8'));
+  const all = new Set(await vscode.commands.getCommands(false));
+  const used = new Set(kb.filter(k => !k.command.startsWith('-')).map(k => k.command));
+  for (const m of Object.values(st.macros || {})) for (const c of m) if (typeof c === 'string') used.add(c);
+  out.missingCommands = [...used].filter(c => !all.has(c));
+  const cfg = vscode.workspace.getConfiguration();
+  out.unknownSettings = Object.keys(st).filter(k => !k.startsWith('[') && cfg.inspect(k)?.defaultValue === undefined);
+  const themes = [], icons = [];
+  for (const x of vscode.extensions.all) { const c = x.packageJSON.contributes || {}; (c.themes || []).forEach(t => themes.push(t.label || t.id)); (c.iconThemes || []).forEach(t => icons.push(t.id)); }
+  out.missingThemes = ['workbench.colorTheme', 'workbench.preferredLightColorTheme', 'workbench.preferredDarkColorTheme', 'autoDarkMode.lightTheme', 'autoDarkMode.darkTheme'].map(k => st[k]).filter(t => t && !themes.includes(t));
+  if (st['workbench.iconTheme'] && !icons.includes(st['workbench.iconTheme'])) out.missingThemes.push(st['workbench.iconTheme']);
+  fs.writeFileSync(process.env.RS_OUT, JSON.stringify(out));
+};
+EOF
+python3 -I - "$HOME/.rscode/extensions" "$tmp/exts" <<'EOF'
+import json, os, sys
+src, dst = sys.argv[1:3]
+lst = json.load(open(os.path.join(src, "extensions.json")))
+for e in lst:
+    os.symlink(e["location"]["path"], os.path.join(dst, e["relativeLocation"]))
+p = os.path.join(dst, "local.rscode-check-0.0.1")
+lst.append({"identifier": {"id": "local.rscode-check"}, "version": "0.0.1",
+            "location": {"$mid": 1, "path": p, "scheme": "file"}, "relativeLocation": "local.rscode-check-0.0.1"})
+json.dump(lst, open(os.path.join(dst, "extensions.json"), "w"))
+EOF
+echo "Starting a throwaway RSCode for about a minute..."
+RS_KB=$own/keybindings.json RS_SETTINGS=$own/settings.json RS_OUT=$tmp/out.json \
+  timeout 90 rscode --user-data-dir "$tmp/ud" --extensions-dir "$tmp/exts" --new-window >"$tmp/log" 2>&1
+[[ -f $tmp/out.json ]] || { echo "FAIL: the probe didn't report; log:"; tail -20 "$tmp/log"; exit 1; }
+jq -r '"Missing commands: \(.missingCommands | if length == 0 then "none" else join(", ") end)",
+       "Unknown settings: \(.unknownSettings | if length == 0 then "none" else join(", ") end)",
+       "Missing themes:   \(.missingThemes | if length == 0 then "none" else join(", ") end)"' "$tmp/out.json"
+echo "Extensions failing to start:"
+grep -oE "activating [^ ]+ failed: .*" "$tmp/log" | grep -v local.rscode-check | sort -u | sed 's/^/  /' || echo "  none"
+jq -e '(.missingCommands | length) == 0 and (.missingThemes | length) == 0' "$tmp/out.json" >/dev/null
