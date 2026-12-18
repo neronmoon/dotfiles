@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.Commons
@@ -74,6 +75,8 @@ PanelWindow {
   // so it can still be called up.
   readonly property bool autohide: !!dock && (dock.visibility === "hidden" || fullscreenMode === 1 || (dock.visibility === "first-app" && occupied))
   property bool revealed: false
+  // Opaque box of each icon file, measured once (see AppIcon).
+  property var iconBoxes: ({})
   readonly property bool menuOpen: menuItem !== null || settingsMenu
   readonly property bool tucked: autohide && !(revealed || menuOpen || dragging || movingDock || holdOpen || insertIndex >= 0)
   readonly property bool contentShown: shown && !tucked
@@ -843,8 +846,9 @@ PanelWindow {
   // one fades in over it like the bar's palette.
   //
   // Every icon is cut to a rounded square, like Time's, and scaled so its
-  // opaque part fills the tile: icons with wide transparent margins come out
-  // the same size as the rest.
+  // opaque part fills the tile: icons drawn with wide transparent margins come
+  // out the same size as the rest. ImageMagick measures the opaque part once
+  // per icon.
   component AppIcon: Item {
     id: appIcon
 
@@ -854,10 +858,27 @@ PanelWindow {
     property real boxY: 0
     property real boxSize: 1
     readonly property real tileRadius: Math.round(width * 0.225)
-    readonly property real imageSize: width / boxSize
+    readonly property real artSize: width / boxSize
 
     function reveal() {
       if (current.status !== Image.Loading && previous.source.toString() !== "") fadeIn.restart()
+    }
+
+    function applyBox(box) {
+      appIcon.boxX = box.x
+      appIcon.boxY = box.y
+      appIcon.boxSize = box.size
+    }
+
+    function measure() {
+      var url = String(appIcon.source)
+      var key = url.indexOf("file://") === 0 ? decodeURIComponent(url.slice(7).split("?")[0])
+              : url.indexOf("image://icon/") === 0 ? decodeURIComponent(url.slice(13).split("?")[0])
+              : ""
+      if (key === "") { applyBox({ x: 0, y: 0, size: 1 }); return }
+      if (window.iconBoxes[key]) { applyBox(window.iconBoxes[key]); return }
+      measurer.key = key
+      measurer.running = true
     }
 
     onSourceChanged: {
@@ -868,62 +889,35 @@ PanelWindow {
       current.opacity = previous.source.toString() !== "" ? 0 : 1
       current.source = appIcon.source
       appIcon.reveal()
-      probe.check()
+      appIcon.measure()
     }
     Component.onCompleted: {
       current.source = appIcon.source
-      probe.check()
+      appIcon.measure()
     }
 
-    // Reads the icon's pixels once to find its opaque part.
-    Canvas {
-      id: probe
-      readonly property int n: 128
-      width: n
-      height: n
-      opacity: 0
-      property url src: appIcon.source
-
-      function check() {
-        if (src.toString() === "") return
-        if (isImageLoaded(src)) requestPaint()
-        else loadImage(src)
-      }
-
-      onImageLoaded: requestPaint()
-      onPaint: {
-        var ctx = getContext("2d")
-        if (!isImageLoaded(src)) return
-        // The canvas may scale what it draws by the screen's pixel ratio, so
-        // a solid square drawn first tells how big the icon comes out.
-        var m = 32
-        ctx.clearRect(0, 0, n, n)
-        ctx.fillStyle = "black"
-        ctx.fillRect(0, 0, m, m)
-        var ref = ctx.getImageData(0, 0, n, 1).data
-        var e = 0
-        while (e < n && ref[e * 4 + 3] > 128) e++
-        if (e === 0) return
-        ctx.clearRect(0, 0, n, n)
-        ctx.drawImage(src, 0, 0, m, m)
-        var d = ctx.getImageData(0, 0, n, n).data
-        function a(x, y) { return d[(y * n + x) * 4 + 3] }
-        var x0 = e, y0 = e, x1 = -1, y1 = -1
-        for (var y = 0; y < e; y++) for (var x = 0; x < e; x++) {
-          if (a(x, y) > 40) {
-            if (x < x0) x0 = x
-            if (x > x1) x1 = x
-            if (y < y0) y0 = y
-            if (y > y1) y1 = y
-          }
+    // A themed icon is found by name the way the hicolor theme lays it out:
+    // the scalable one, else the largest bitmap.
+    Process {
+      id: measurer
+      property string key: ""
+      command: ["sh", "-c", "n=\"$1\"; case \"$n\" in */*) f=\"$n\";; *) f=$( { for b in \"$HOME/.local/share/icons/hicolor\" /usr/share/icons/hicolor; do [ -f \"$b/scalable/apps/$n.svg\" ] && echo \"99999 $b/scalable/apps/$n.svg\"; for p in \"$b\"/*x*/apps/\"$n\".png; do [ -f \"$p\" ] && echo \"${p%%x*/apps/*}\" | sed 's|.*/||' | tr -d '\\n' && echo \" $p\"; done; done; [ -f \"/usr/share/pixmaps/$n.png\" ] && echo \"1 /usr/share/pixmaps/$n.png\"; } | sort -n -r | head -1 | cut -d' ' -f2-);; esac; [ -n \"$f\" ] && exec magick -background none \"$f\" -resize 64x64! -alpha extract -threshold 16% -format %@ info:", "sh", measurer.key]
+      stdout: StdioCollector {
+        waitForEnd: true
+        onStreamFinished: {
+          // "WxH+X+Y" on a 64 px grid.
+          var m = /^(\d+)x(\d+)\+(\d+)\+(\d+)/.exec(text.trim())
+          if (!m) return
+          var w = +m[1], h = +m[2], x = +m[3], y = +m[4]
+          if (w < 8 || h < 8) return
+          // A box that is not square is cut to its shorter side, so the
+          // icon still covers the whole tile.
+          var size = Math.min(w, h)
+          // Centre the square in the opaque box.
+          var box = { x: (x - (size - w) / 2) / 64, y: (y - (size - h) / 2) / 64, size: size / 64 }
+          window.iconBoxes[measurer.key] = box
+          appIcon.applyBox(box)
         }
-        if (x1 < 0) return
-        var w = x1 - x0 + 1, h = y1 - y0 + 1
-        var size = Math.max(w, h)
-        appIcon.boxSize = size / e
-        // Centre the opaque box in a square of its larger side.
-        appIcon.boxX = (x0 - (size - w) / 2) / e
-        appIcon.boxY = (y0 - (size - h) / 2) / e
       }
     }
 
@@ -952,8 +946,8 @@ PanelWindow {
     // The whole icon, drawn large enough that its opaque part is tile-sized.
     Item {
       id: art
-      width: appIcon.imageSize
-      height: appIcon.imageSize
+      width: appIcon.artSize
+      height: appIcon.artSize
 
       Image {
         id: previous
