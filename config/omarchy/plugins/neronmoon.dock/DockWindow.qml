@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
-import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.Commons
@@ -75,8 +74,6 @@ PanelWindow {
   // so it can still be called up.
   readonly property bool autohide: !!dock && (dock.visibility === "hidden" || fullscreenMode === 1 || (dock.visibility === "first-app" && occupied))
   property bool revealed: false
-  // Opaque box of each icon file, measured once (see AppIcon).
-  property var iconBoxes: ({})
   // As on macOS, the icon under the pointer grows (to magnifyMax) and its
   // neighbours less the farther they are, stepping aside so none overlap.
   // magnifyAt is the pointer along the dock, in slots from the first one.
@@ -902,40 +899,15 @@ PanelWindow {
   // its successor has loaded, rather than blanking while it loads, and the new
   // one fades in over it like the bar's palette.
   //
-  // Every icon is cut to a rounded square, like Time's, and scaled so its
-  // opaque part fills the tile: icons drawn with wide transparent margins come
-  // out the same size as the rest. ImageMagick measures the opaque part once
-  // per icon.
+  // Every icon is cut to a rounded square, like Time's.
   component AppIcon: Item {
     id: appIcon
 
     property url source
-    // The icon's opaque box, as fractions of the image.
-    property real boxX: 0
-    property real boxY: 0
-    property real boxSize: 1
     readonly property real tileRadius: Math.round(width * 0.225)
-    readonly property real artSize: width / boxSize
 
     function reveal() {
       if (current.status !== Image.Loading && previous.source.toString() !== "") fadeIn.restart()
-    }
-
-    function applyBox(box) {
-      appIcon.boxX = box.x
-      appIcon.boxY = box.y
-      appIcon.boxSize = box.size
-    }
-
-    function measure() {
-      var url = String(appIcon.source)
-      var key = url.indexOf("file://") === 0 ? decodeURIComponent(url.slice(7).split("?")[0])
-              : url.indexOf("image://icon/") === 0 ? decodeURIComponent(url.slice(13).split("?")[0])
-              : ""
-      if (key === "") { applyBox({ x: 0, y: 0, size: 1 }); return }
-      if (window.iconBoxes[key]) { applyBox(window.iconBoxes[key]); return }
-      measurer.key = key
-      measurer.running = true
     }
 
     onSourceChanged: {
@@ -946,37 +918,8 @@ PanelWindow {
       current.opacity = previous.source.toString() !== "" ? 0 : 1
       current.source = appIcon.source
       appIcon.reveal()
-      appIcon.measure()
     }
-    Component.onCompleted: {
-      current.source = appIcon.source
-      appIcon.measure()
-    }
-
-    // A themed icon is found by name the way the hicolor theme lays it out:
-    // the scalable one, else the largest bitmap.
-    Process {
-      id: measurer
-      property string key: ""
-      command: ["sh", "-c", "n=\"$1\"; case \"$n\" in */*) f=\"$n\";; *) f=$( { for b in \"$HOME/.local/share/icons/hicolor\" /usr/share/icons/hicolor; do [ -f \"$b/scalable/apps/$n.svg\" ] && echo \"99999 $b/scalable/apps/$n.svg\"; for p in \"$b\"/*x*/apps/\"$n\".png; do [ -f \"$p\" ] && echo \"${p%%x*/apps/*}\" | sed 's|.*/||' | tr -d '\\n' && echo \" $p\"; done; done; [ -f \"/usr/share/pixmaps/$n.png\" ] && echo \"1 /usr/share/pixmaps/$n.png\"; } | sort -n -r | head -1 | cut -d' ' -f2-);; esac; [ -n \"$f\" ] && exec magick -background none \"$f\" -resize 64x64! -alpha extract -threshold 16% -format %@ info:", "sh", measurer.key]
-      stdout: StdioCollector {
-        waitForEnd: true
-        onStreamFinished: {
-          // "WxH+X+Y" on a 64 px grid.
-          var m = /^(\d+)x(\d+)\+(\d+)\+(\d+)/.exec(text.trim())
-          if (!m) return
-          var w = +m[1], h = +m[2], x = +m[3], y = +m[4]
-          if (w < 8 || h < 8) return
-          // A box that is not square is cut to its shorter side, so the
-          // icon still covers the whole tile.
-          var size = Math.min(w, h)
-          // Centre the square in the opaque box.
-          var box = { x: (x - (size - w) / 2) / 64, y: (y - (size - h) / 2) / 64, size: size / 64 }
-          window.iconBoxes[measurer.key] = box
-          appIcon.applyBox(box)
-        }
-      }
-    }
+    Component.onCompleted: current.source = appIcon.source
 
     Item {
       id: tile
@@ -989,22 +932,6 @@ PanelWindow {
         maskThresholdMin: 0.5
         maskSpreadAtMin: 1.0
       }
-
-      // Only the opaque part of the icon, stretched over the tile.
-      ShaderEffectSource {
-        anchors.fill: parent
-        sourceItem: art
-        hideSource: true
-        smooth: true
-        sourceRect: Qt.rect(appIcon.boxX * art.width, appIcon.boxY * art.height, appIcon.width, appIcon.height)
-      }
-    }
-
-    // The whole icon, drawn large enough that its opaque part is tile-sized.
-    Item {
-      id: art
-      width: appIcon.artSize
-      height: appIcon.artSize
 
       Image {
         id: previous
@@ -1060,8 +987,11 @@ PanelWindow {
     readonly property real extra: slot ? (window.magnifyScale(slot.slotIndex) - 1) * window.iconSize : 0
     readonly property real shift: slot ? window.magnifyShift(slot.slotIndex) : 0
     // The icon's box in the window, before magnification.
+    // Worked out from the positions themselves, so it follows a slot that
+    // has just appeared or moved.
     readonly property point iconAt: slot
-      ? slot.mapToItem(window.contentItem, window.leftInset + window.iconInset, window.topInset + window.iconInset)
+      ? Qt.point(body.x + slots.x + slot.x + window.leftInset + window.iconInset,
+                 body.y + slots.y + slot.y + window.topInset + window.iconInset)
       : Qt.point(0, 0)
 
     z: 2
