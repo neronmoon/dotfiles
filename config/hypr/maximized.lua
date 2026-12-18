@@ -65,6 +65,13 @@ end
 
 local M = {}
 
+-- Browsers with their own tab strip and buttons (Vivaldi, Chrome: tagged in
+-- rectangle.lua / by Omarchy) keep Hyprland's own maximize: no titlebar ever,
+-- no buttons in the top bar. Their web apps aren't tagged and work as above.
+function M.excluded(window)
+  return window ~= nil and has_tag(window, "chromium-based-browser")
+end
+
 function M.is(window)
   return window ~= nil and has_tag(window, TAG)
 end
@@ -72,6 +79,10 @@ end
 function M.maximize(window)
   if type(window) ~= "table" and type(window) ~= "userdata" then window = find(window) end
   if not window or not window.monitor or not window.monitor.width then return end
+  if M.excluded(window) then
+    hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "set", window = window }))
+    return
+  end
   -- Already maximized: only fit it to the screen again, keeping the size to restore.
   if not M.is(window) then
     local x, y = pair(window.at)
@@ -111,14 +122,16 @@ end
 function M.toggle(window)
   if type(window) ~= "table" and type(window) ~= "userdata" then window = find(window) end
   if not window then return end
-  if M.is(window) then M.restore(window) else M.maximize(window) end
+  if M.excluded(window) then
+    hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle", window = window }))
+  elseif M.is(window) then M.restore(window) else M.maximize(window) end
 end
 
 nm_max = M
 
 -- Hyprland's maximized state, from any source, becomes ours.
 local function adopt(window)
-  if not window or fullscreen_state(window) ~= 1 then return end
+  if not window or fullscreen_state(window) ~= 1 or M.excluded(window) then return end
   hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", window = window }))
   hl.timer(function()
     M.maximize(find(window.address) or window)
