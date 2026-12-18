@@ -33,6 +33,11 @@
 -- 10-bit color.
 -- hl.monitor({ output = "DP-2", mode = "preferred", position = "auto", scale = 1, bitdepth = 10 })
 
+-- Built-in MacBook panel in 10-bit. On Apple Silicon Omarchy maps colors into
+-- the panel's EDID gamut (cm = "edid", default/hypr/wide-gamut.lua), and Hyprland
+-- warns while the output stays 8-bit (XRGB8888). DCP handles XRGB2101010 fine.
+hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = 2, bitdepth = 10 })
+
 -- Variable refresh rate (Omarchy defaults to 2 = fullscreen only; 0 = off, 1 = always, 3 = fullscreen games/video).
 -- hl.config({ misc = { vrr = 0 } })
 
