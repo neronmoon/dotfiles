@@ -68,15 +68,15 @@
           "id": "neronmoon.dnd"
         },
         {
-          "id": "neronmoon.clock",
           "format": "dd.MM MMM ddd HH:mm",
           "formatAlt": "d MMMM 'W'ww yyyy",
-          "verticalFormat": "HH\n—\nmm",
-          "weekStartDay": 1,
+          "id": "neronmoon.clock",
           "timeZones": [
             "Europe/Kaliningrad",
             "Europe/Moscow"
-          ]
+          ],
+          "verticalFormat": "HH\n—\nmm",
+          "weekStartDay": 1
         }
       ],
       "tray": [
@@ -100,9 +100,10 @@
   ],
   "dock": {
     "pinned": [
-      "folio",
       "vivaldi-stable",
-      "Time"
+      "com.mitchellh.ghostty",
+      "Time",
+      "org.telegram"
     ],
     "position": "bottom",
     "visibility": "first-app"
