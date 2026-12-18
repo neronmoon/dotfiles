@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -840,10 +841,23 @@ PanelWindow {
   // A theme switch redraws Omarchy's app icons. The icon on screen stays until
   // its successor has loaded, rather than blanking while it loads, and the new
   // one fades in over it like the bar's palette.
+  //
+  // Every icon is a rounded tile, like Time's. The icon's opaque part is found
+  // first: a square one (opaque near its corners) is stretched over the whole
+  // tile and cut to its corners; any other shape (a circle, a folder) sits
+  // smaller on a light plate.
   component AppIcon: Item {
     id: appIcon
 
     property url source
+    property bool fullBleed: true
+    // The icon's opaque box, as fractions of the image.
+    property real boxX: 0
+    property real boxY: 0
+    property real boxSize: 1
+    readonly property real tileRadius: Math.round(width * 0.225)
+    readonly property real fill: fullBleed ? 1 : 0.7
+    readonly property real imageSize: width * fill / boxSize
 
     function reveal() {
       if (current.status !== Image.Loading && previous.source.toString() !== "") fadeIn.restart()
@@ -857,28 +871,120 @@ PanelWindow {
       current.opacity = previous.source.toString() !== "" ? 0 : 1
       current.source = appIcon.source
       appIcon.reveal()
+      probe.check()
     }
-    Component.onCompleted: current.source = appIcon.source
-
-    Image {
-      id: previous
-      anchors.fill: parent
-      sourceSize: current.sourceSize
-      fillMode: Image.PreserveAspectFit
-      asynchronous: true
-      smooth: true
-      mipmap: true
+    Component.onCompleted: {
+      current.source = appIcon.source
+      probe.check()
     }
 
-    Image {
-      id: current
+    // Reads the icon's pixels once to find its shape.
+    Canvas {
+      id: probe
+      readonly property int n: 64
+      width: n
+      height: n
+      opacity: 0
+      property url src: appIcon.source
+
+      function check() {
+        if (src.toString() === "") return
+        if (isImageLoaded(src)) requestPaint()
+        else loadImage(src)
+      }
+
+      onImageLoaded: requestPaint()
+      onPaint: {
+        var ctx = getContext("2d")
+        ctx.clearRect(0, 0, n, n)
+        if (!isImageLoaded(src)) return
+        // Drawn small: larger, the pixels read back come out of scale.
+        var m = 32
+        ctx.drawImage(src, 0, 0, m, m)
+        var d = ctx.getImageData(0, 0, n, n).data
+        function a(x, y) { return d[(Math.round(y) * n + Math.round(x)) * 4 + 3] }
+        var x0 = m, y0 = m, x1 = -1, y1 = -1
+        for (var y = 0; y < m; y++) for (var x = 0; x < m; x++) {
+          if (a(x, y) > 40) {
+            if (x < x0) x0 = x
+            if (x > x1) x1 = x
+            if (y < y0) y0 = y
+            if (y > y1) y1 = y
+          }
+        }
+        if (x1 < 0) return
+        var w = x1 - x0 + 1, h = y1 - y0 + 1
+        var size = Math.max(w, h)
+        function solid(fx, fy) { return a(x0 + (w - 1) * fx, y0 + (h - 1) * fy) > 200 }
+        // A rounded square is solid 12% in from its corners, where a circle
+        // is not, and all along its edges, where a folder's tab is not.
+        var square = Math.abs(w - h) <= 2
+          && solid(0.12, 0.12) && solid(0.88, 0.12) && solid(0.12, 0.88) && solid(0.88, 0.88)
+          && solid(0.3, 0.04) && solid(0.7, 0.04) && solid(0.3, 0.96) && solid(0.7, 0.96)
+          && solid(0.04, 0.3) && solid(0.04, 0.7) && solid(0.96, 0.3) && solid(0.96, 0.7)
+        appIcon.fullBleed = square
+        appIcon.boxSize = size / m
+        // Centre the opaque box in a square of its larger side.
+        appIcon.boxX = (x0 - (size - w) / 2) / m
+        appIcon.boxY = (y0 - (size - h) / 2) / m
+      }
+    }
+
+    Item {
+      id: tile
       anchors.fill: parent
-      sourceSize: Qt.size(window.iconSize * 2, window.iconSize * 2)
-      fillMode: Image.PreserveAspectFit
-      asynchronous: true
-      smooth: true
-      mipmap: true
-      onStatusChanged: appIcon.reveal()
+      layer.enabled: true
+      layer.smooth: true
+      layer.effect: MultiEffect {
+        maskEnabled: true
+        maskSource: tileMask
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 1.0
+      }
+
+      Rectangle {
+        anchors.fill: parent
+        visible: !appIcon.fullBleed
+        color: "#f4f4f6"
+      }
+
+      Item {
+        width: appIcon.imageSize
+        height: appIcon.imageSize
+        x: appIcon.width * (1 - appIcon.fill) / 2 - appIcon.boxX * appIcon.imageSize
+        y: appIcon.height * (1 - appIcon.fill) / 2 - appIcon.boxY * appIcon.imageSize
+
+        Image {
+          id: previous
+          anchors.fill: parent
+          sourceSize: current.sourceSize
+          fillMode: Image.PreserveAspectFit
+          asynchronous: true
+          smooth: true
+          mipmap: true
+        }
+
+        Image {
+          id: current
+          anchors.fill: parent
+          sourceSize: Qt.size(window.iconSize * 3, window.iconSize * 3)
+          fillMode: Image.PreserveAspectFit
+          asynchronous: true
+          smooth: true
+          mipmap: true
+          onStatusChanged: appIcon.reveal()
+        }
+      }
+    }
+
+    Rectangle {
+      id: tileMask
+      anchors.fill: parent
+      radius: appIcon.tileRadius
+      antialiasing: true
+      visible: false
+      layer.enabled: true
+      layer.smooth: true
     }
 
     NumberAnimation {
