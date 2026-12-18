@@ -53,6 +53,7 @@
 | Каждое окно помнит свою раскладку: ушёл из Telegram на русской, вернулся — снова русская; у каждого терминала своя. Новое окно берёт текущую. Помнится до перелогина | `config/hypr/layout-memory.lua` |
 | Часовой пояс — Нячанг, Вьетнам (`Asia/Ho_Chi_Minh`, UTC+7) | `setup.sh` |
 | `htop` открывает `btop` | `config/bash/mac.sh` |
+| Штатные веб-приложения Omarchy (WhatsApp, Basecamp, HEY, ChatGPT, Discord, X, YouTube, Netflix, Spotify, Google Photos/Maps/Messages/Contacts, Zoom) удалены; ссылки `tg://` открывает `org.telegram.desktop.desktop` через обёртку, копии `userapp-Telegram Desktop-*.desktop`, которые пишет сам Telegram, удаляются | `setup.sh` |
 | Рабочие веб-приложения (Time и т. п.): адреса не в репозитории, а в `~/.config/omarchy-private/webapps` строками `Имя\|адрес\|иконка`, `setup.sh` создаёт их через `omarchy-webapp-install` | `setup.sh` |
 | Time переключает тему вслед за системой: в тёмной — `stimedark` (фирменная тёмная тема Time), в светлой — светлая тема, что стояла до этого (запоминается в браузере; если нет — `stime`). Расширение Vivaldi меняет тему в настройках аккаунта Mattermost, открытая вкладка перекрашивается сама. Действует после полного перезапуска Vivaldi | `config/browser-extensions/mattermost-follow-theme`, подключение — `--load-extension` в `config/bin/vivaldi` |
 | Option+T — Time (как Option+E для Telegram): `webapp-toggle Time` берёт адрес из `~/.config/omarchy-private/webapps` | `config/hypr/app-toggle.lua`, `config/bin/webapp-toggle` |

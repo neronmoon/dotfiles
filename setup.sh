@@ -173,6 +173,10 @@ sudo pacman -S --needed --noconfirm telegram-desktop
 # entry itself is config/applications/org.telegram.desktop.desktop.
 mkdir -p "$HOME/.local/share/dbus-1/services"
 printf '[D-BUS Service]\nName=org.telegram.desktop\nExec=%s\n' "$HOME/.local/bin/telegram-gpu" >"$HOME/.local/share/dbus-1/services/org.telegram.desktop.service"
+# tg:// links go to that entry, not to the userapp-Telegram Desktop-*.desktop copies
+# Telegram writes itself (they run Telegram without the wrapper).
+xdg-mime default org.telegram.desktop.desktop x-scheme-handler/tg
+rm -f "$HOME/.local/share/applications/userapp-Telegram Desktop-"*.desktop
 # The old Flatpak Telegram's account and settings move over once (same version or
 # older Telegram may drop per-account settings it can't read).
 flatpak_tg=$HOME/.var/app/org.telegram.desktop/data/TelegramDesktop/tdata
@@ -250,6 +254,11 @@ if getent group docker >/dev/null; then sudo usermod -aG docker "$USER"; fi
 
 # Beekeeper Studio: latest Linux ARM64 AppImage. Private repos need GH_TOKEN/GITHUB_TOKEN.
 "$HOME/.local/bin/beekeeper-studio-install" || echo "!! Beekeeper Studio skipped: the fork is private, run gh auth login and setup.sh again" >&2
+
+# Omarchy's stock web apps are not wanted; only the private ones below stay.
+for app in WhatsApp Basecamp HEY ChatGPT Discord X YouTube Netflix Spotify "Google Photos" "Google Maps" "Google Messages" "Google Contacts" Zoom; do
+  [[ -f $HOME/.local/share/applications/$app.desktop ]] && OMARCHY_REMOVE_NOTIFY=false omarchy-webapp-remove "$app"
+done
 
 # Private web apps (work messengers and the like): their addresses stay out of
 # this public repo, in ~/.config/omarchy-private/webapps, one per line:
