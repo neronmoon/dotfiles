@@ -1,20 +1,33 @@
 #!/bin/bash
-# RSCode (VS Code rebuilt in Rust, system/rscode-bin) gets the same settings, keys and
-# snippets as Cursor: links to config/cursor in ~/.rscode/User. RSCode has no extension
+# RSCode (VS Code rebuilt in Rust, system/rscode-bin): its own settings (config/rscode:
+# Cursor's without cursor.*, no title bar with the search box, smaller UI) and Cursor's
+# keys and snippets (config/cursor), all linked into ~/.rscode/User. RSCode has no extension
 # store and no CLI to install extensions, so the ones from config/cursor/extensions.txt
 # are copied from Cursor's install (~/.cursor/extensions, run cursor-settings first)
 # and registered in ~/.rscode/extensions/extensions.json. Cursor's own (anysphere.*) are skipped.
 set -uo pipefail
 
 src=$(cd "$(dirname "$(readlink -f "$0")")/../cursor" && pwd)
+own=$(cd "$src/../rscode" && pwd)
 user=$HOME/.rscode/User
 mkdir -p "$user"
 for item in settings.json keybindings.json snippets; do
   if [[ -e $user/$item && ! -L $user/$item ]]; then
     mv "$user/$item" "$user/$item.bak.$(date +%s)"
   fi
-  ln -sfn "$src/$item" "$user/$item"
+  from=$src/$item
+  [[ -e $own/$item ]] && from=$own/$item
+  ln -sfn "$from" "$user/$item"
 done
+
+# Scratchpads' notes live in the extension's global storage: share Cursor's.
+pads=$HOME/.config/Cursor/User/globalStorage/buenon.scratchpads
+if [[ -d $pads ]]; then
+  mkdir -p "$user/globalStorage"
+  dst=$user/globalStorage/buenon.scratchpads
+  [[ -e $dst && ! -L $dst ]] && mv "$dst" "$dst.bak.$(date +%s)"
+  ln -sfn "$pads" "$dst"
+fi
 
 [[ -f $HOME/.cursor/extensions/extensions.json ]] || { echo "No Cursor extensions to copy (cursor-settings)" >&2; exit 0; }
 python3 -I - "$src/extensions.txt" "$HOME/.cursor/extensions" "$HOME/.rscode/extensions" <<'EOF'
