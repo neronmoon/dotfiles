@@ -1059,11 +1059,16 @@ Item {
   function maximizedWindowOn(barWindow) {
     var tl = Hyprland.activeToplevel
     var ipc = tl ? tl.lastIpcObject : null
-    if (!ipc || ipc.fullscreen !== 1 || !ipc.address) return null
+    if (!ipc || !ipc.address || (ipc.tags || []).indexOf("maximized") < 0) return null
     var screen = barWindow ? barWindow.screen : null
     var mon = screen ? Hyprland.monitorFor(screen) : null
     if (mon && ipc.monitor !== undefined && mon.id !== ipc.monitor) return null
     return ipc
+  }
+
+  // Out of maximized, back to its size from before (hypr/maximized.lua).
+  function restoreWindow(address) {
+    Hyprland.dispatch("(function() nm_max.restore(\"" + address + "\") return hl.dsp.exec_cmd(\"true\") end)()")
   }
 
   function windowByAddress(address) {
@@ -2858,13 +2863,13 @@ Item {
       var p = screenPoint(x, y)
       pullAddress = String(win.address)
       pullRatio = win.size && win.size[0] > 0 ? Math.max(0, Math.min(1, (p.x - win.at[0]) / win.size[0])) : 0.5
-      Hyprland.dispatch("hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"unset\", window = \"address:" + pullAddress + "\" })")
+      root.restoreWindow(pullAddress)
       Hyprland.refreshToplevels()
     }
 
     function follow(x, y) {
       var win = root.windowByAddress(pullAddress)
-      if (!win || win.fullscreen !== 0 || !win.size) {
+      if (!win || (win.tags || []).indexOf("maximized") >= 0 || !win.size) {
         Hyprland.refreshToplevels()
         return
       }
@@ -2924,7 +2929,7 @@ Item {
         return
       }
       var win = root.maximizedWindowOn(root.targetWindow(gestureArea))
-      if (win) Hyprland.dispatch("hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"unset\", window = \"address:" + win.address + "\" })")
+      if (win) root.restoreWindow(String(win.address))
       mouse.accepted = true
     }
   }

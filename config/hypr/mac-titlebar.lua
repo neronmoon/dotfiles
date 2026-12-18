@@ -36,10 +36,12 @@ local function wrap_buttons(bars)
     for _, shape in ipairs(ORDER) do
       local b = pending[shape]
       if not SKIP[shape] then
-        -- Smaller dots to fit the thinner bar.
-        b.size = 14
+        -- Filled round dots as in macOS (and in the top bar over a maximized window,
+        -- neronmoon.window-controls): the color is the face, the glyph shows dark on hover.
+        b.size = 12
         if COLORS[shape] then
-          b.fg_color = COLORS[shape]
+          b.bg_color = COLORS[shape]
+          b.fg_color = "rgba(00000080)"
         end
         original_add(b)
       end
@@ -49,7 +51,10 @@ local function wrap_buttons(bars)
     hl.config({ plugin = { hyprbars = {
       -- Thinner than Omarchy's 30 px (keep TITLEBAR_HEIGHT in rectangle.lua in step).
       bar_height = 24,
-      bar_button_padding = 6,
+      bar_button_padding = 8,
+      -- Round faces: half the button size; glyphs only under the pointer.
+      button_rounding = 6,
+      icon_on_hover = true,
       bar_buttons_alignment = "left",
       bar_text_align = "left",
       bar_app_icon = true,

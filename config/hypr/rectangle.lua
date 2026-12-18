@@ -24,18 +24,12 @@ local function has_tag(window, name)
   return false
 end
 
-local function place(window, share_x, share_width, unmaximized)
+local function place(window, share_x, share_width)
   if not window or not window.monitor or not window.monitor.width then
     return
   end
-  -- A maximized window (hypr/maximized.lua) comes out of it first, or it keeps filling the screen.
-  local state = window.fullscreen
-  if type(state) == "table" then state = state.internal or state.mode or state[1] end
-  if not unmaximized and (state == 1 or state == "maximized") then
-    hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", window = window }))
-    hl.timer(function() place(window, share_x, share_width, true) end, { type = "oneshot", timeout = 30 })
-    return
-  end
+  -- A maximized window (hypr/maximized.lua) stops being one; the snap places it.
+  if nm_max and nm_max.is(window) then nm_max.restore(window, true) end
   local function apply()
     local area = usable_area(window.monitor)
     local titlebar = hl.plugin and hl.plugin.hyprbars and not has_tag(window, "chromium-based-browser") and not has_tag(window, "self-framed") and TITLEBAR_HEIGHT or 0
@@ -116,11 +110,10 @@ end
 
 o.rebind("CTRL + SHIFT + comma", "Left half, repeat to cycle sizes", half("left"))
 o.rebind("CTRL + SHIFT + period", "Right half, repeat to cycle sizes", half("right"))
--- Maximize as the green button does: Hyprland's maximized state, where the top bar is the window's header.
+-- Maximize as the green button does (hypr/maximized.lua): the top bar becomes the window's header.
 o.rebind("CTRL + SHIFT + M", "Maximize", function()
   local window = hl.get_active_window()
-  if not window then return end
-  hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle", window = window }))
+  if window and nm_max then nm_max.toggle(window) end
 end)
 o.rebind("CTRL + SHIFT + bracketright", "Next display", o.workspaces.move_window_to_monitor("r"))
 o.rebind("CTRL + SHIFT + bracketleft", "Previous display", o.workspaces.move_window_to_monitor("l"))

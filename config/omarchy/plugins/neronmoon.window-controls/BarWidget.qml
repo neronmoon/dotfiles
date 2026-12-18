@@ -23,7 +23,7 @@ BarWidget {
     var mine = root.QsWindow.window ? Hyprland.monitorFor(root.QsWindow.window.screen) : null
     return !mon || !mine || mon === mine
   }
-  readonly property bool shown: !vertical && !!ipc && ipc.fullscreen === 1 && sameMonitor
+  readonly property bool shown: !vertical && !!ipc && (ipc.tags || []).indexOf("maximized") >= 0 && sameMonitor
   readonly property string address: ipc && ipc.address ? String(ipc.address) : ""
   readonly property int dot: 12
   property bool hovered: hover.hovered
@@ -43,9 +43,27 @@ BarWidget {
     target: Hyprland
     function onRawEvent(event) {
       var n = event.name
-      if (n === "fullscreen" || n === "activewindowv2" || n === "movewindowv2" || n === "closewindow" || n === "focusedmonv2")
+      if (n === "fullscreen" || n === "activewindowv2" || n === "movewindowv2" || n === "closewindow" || n === "focusedmonv2" || n === "windowtitlev2" || n === "changefloatingmode") {
         Hyprland.refreshToplevels()
+        // The maximized tag lands a moment after the event that caused it (hypr/maximized.lua).
+        settle.restart()
+      }
     }
+  }
+
+  Timer {
+    id: settle
+    interval: 120
+    onTriggered: Hyprland.refreshToplevels()
+  }
+
+  // Maximizing sends Hyprland no event of its own (it is a tag and a size), so
+  // look again now and then too.
+  Timer {
+    interval: 1000
+    running: true
+    repeat: true
+    onTriggered: { Hyprland.refreshToplevels(); root.refresh() }
   }
   Connections {
     target: root.toplevel
@@ -58,7 +76,7 @@ BarWidget {
     var w = "window = \"address:" + address + "\""
     if (what === "close") Hyprland.dispatch("hl.dsp.window.close({ " + w + " })")
     else if (what === "minimize") Quickshell.execDetached(["omarchy-hyprland-window-minimize", address])
-    else if (what === "restore") Hyprland.dispatch("hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"unset\", " + w + " })")
+    else if (what === "restore") Hyprland.dispatch("(function() nm_max.restore(\"" + address + "\") return hl.dsp.exec_cmd(\"true\") end)()")
   }
 
   HoverHandler { id: hover }
@@ -72,9 +90,9 @@ BarWidget {
 
     Repeater {
       model: [
-        { action: "close", color: "#ff5f57", glyph: "×" },
-        { action: "minimize", color: "#febc2e", glyph: "−" },
-        { action: "restore", color: "#28c840", glyph: "↙" },
+        { action: "close", color: "#ff5f57", },
+        { action: "minimize", color: "#febc2e", },
+        { action: "restore", color: "#28c840", },
       ]
       delegate: Rectangle {
         required property var modelData
@@ -86,14 +104,30 @@ BarWidget {
         border.color: Qt.darker(modelData.color, 1.25)
         opacity: area.pressed ? 0.75 : 1
 
-        Text {
-          anchors.centerIn: parent
-          anchors.verticalCenterOffset: -0.5
+        // Drawn rather than typed, so each sits dead center, as the titlebar's do.
+        Canvas {
+          anchors.fill: parent
           visible: root.hovered
-          text: modelData.glyph
-          color: "#66000000"
-          font.pixelSize: 10
-          font.bold: true
+          onVisibleChanged: requestPaint()
+          onWidthChanged: requestPaint()
+          onPaint: {
+            var c = getContext("2d")
+            c.reset()
+            c.strokeStyle = "rgba(0, 0, 0, 0.55)"
+            c.lineWidth = 1.3
+            c.lineCap = "round"
+            var a = 3.6, b = width - 3.6, m = width / 2
+            c.beginPath()
+            if (modelData.action === "close") {
+              c.moveTo(a, a); c.lineTo(b, b)
+              c.moveTo(b, a); c.lineTo(a, b)
+            } else if (modelData.action === "minimize") {
+              c.moveTo(a - 0.4, m); c.lineTo(b + 0.4, m)
+            } else {
+              c.rect(a, a, b - a, b - a)
+            }
+            c.stroke()
+          }
         }
 
         MouseArea {
