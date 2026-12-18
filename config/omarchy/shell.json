@@ -1,6 +1,7 @@
 {
   "bar": {
     "background": "opaque",
+    "id": "neronmoon.bar",
     "layout": {
       "center": [],
       "centerBegin": [
@@ -22,6 +23,9 @@
         }
       ],
       "left": [
+        {
+          "id": "neronmoon.window-controls"
+        },
         {
           "id": "omarchy.menu"
         },

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "neronmoon.window-controls",
+  "name": "Window controls",
+  "version": "1.0.0",
+  "author": "neronmoon",
+  "description": "Close, minimize and restore buttons of a maximized window, which has no titlebar of its own",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Window controls",
+    "description": "Buttons of the maximized window",
+    "category": "Compositor",
+    "allowMultiple": false,
+    "defaultSection": "left"
+  }
+}

@@ -37,6 +37,9 @@ require("hypr.autostart")
 -- Toggle config flags dynamically.
 require("default.hypr.toggles")
 
+-- Maximized windows lose their titlebar; the top bar takes its place (see that file).
+require("hypr.maximized")
+
 -- Last, so it sees every Super+letter binding above.
 require("hypr.terminal-keys")
 
