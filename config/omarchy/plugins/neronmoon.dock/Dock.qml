@@ -90,7 +90,7 @@ Item {
   // out until it is. Windows are matched to the desktop entry that claims them.
   readonly property var items: {
     var appsRevision = DesktopEntries.applications.values.length
-    var pinned = (root.pendingPins || DockModel.pinnedIds(dockConfig, defaultDockConfig)).filter(function(id) {
+    var pinned = root.pinnedKeys.filter(function(id) {
       return !!DesktopEntries.byId(id)
     })
 
@@ -297,7 +297,15 @@ Item {
     appGrid.open()
   }
 
-  readonly property var pinnedKeys: root.pendingPins || DockModel.pinnedIds(root.dockConfig, root.defaultDockConfig)
+  // omarchy-dock saves a pin without its ".desktop", which leaves an app whose
+  // id ends in .desktop itself (Telegram's org.telegram.desktop) as an id
+  // nothing has. Such a pin is read back with the suffix.
+  readonly property var pinnedKeys: {
+    var appsRevision = DesktopEntries.applications.values.length
+    return (root.pendingPins || DockModel.pinnedIds(root.dockConfig, root.defaultDockConfig)).map(function(id) {
+      return !DesktopEntries.byId(id) && DesktopEntries.byId(id + ".desktop") ? id + ".desktop" : id
+    })
+  }
 
   function isPinned(key) {
     return root.pinnedKeys.indexOf(key) >= 0
