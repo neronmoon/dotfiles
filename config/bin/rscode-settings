@@ -1,0 +1,53 @@
+#!/bin/bash
+# RSCode (VS Code rebuilt in Rust, system/rscode-bin) gets the same settings, keys and
+# snippets as Cursor: links to config/cursor in ~/.rscode/User. RSCode has no extension
+# store and no CLI to install extensions, so the ones from config/cursor/extensions.txt
+# are copied from Cursor's install (~/.cursor/extensions, run cursor-settings first)
+# and registered in ~/.rscode/extensions/extensions.json. Cursor's own (anysphere.*) are skipped.
+set -uo pipefail
+
+src=$(cd "$(dirname "$(readlink -f "$0")")/../cursor" && pwd)
+user=$HOME/.rscode/User
+mkdir -p "$user"
+for item in settings.json keybindings.json snippets; do
+  if [[ -e $user/$item && ! -L $user/$item ]]; then
+    mv "$user/$item" "$user/$item.bak.$(date +%s)"
+  fi
+  ln -sfn "$src/$item" "$user/$item"
+done
+
+[[ -f $HOME/.cursor/extensions/extensions.json ]] || { echo "No Cursor extensions to copy (cursor-settings)" >&2; exit 0; }
+python3 -I - "$src/extensions.txt" "$HOME/.cursor/extensions" "$HOME/.rscode/extensions" <<'EOF'
+import json, os, shutil, subprocess, sys
+wanted_file, cursor_dir, rs_dir = sys.argv[1:4]
+wanted = [l.strip().lower() for l in open(wanted_file) if l.strip() and not l.startswith("anysphere.")]
+cursor = json.load(open(os.path.join(cursor_dir, "extensions.json")))
+os.makedirs(rs_dir, exist_ok=True)
+rs_json = os.path.join(rs_dir, "extensions.json")
+rs = json.load(open(rs_json)) if os.path.exists(rs_json) else []
+have = {e["identifier"]["id"].lower() for e in rs}
+def ver(e): return [int(x) if x.isdigit() else 0 for x in e["version"].split(".")]
+missing = []
+for ext in wanted:
+    if ext in have:
+        continue
+    cands = [e for e in cursor if e["identifier"]["id"].lower() == ext
+             and "darwin" not in e["relativeLocation"]
+             and os.path.isdir(os.path.join(cursor_dir, e["relativeLocation"]))]
+    if not cands:
+        missing.append(ext)
+        continue
+    e = dict(max(cands, key=ver))
+    rel = e["relativeLocation"]
+    dst = os.path.join(rs_dir, rel)
+    if not os.path.exists(dst):
+        subprocess.run(["cp", "-a", "--reflink=auto", os.path.join(cursor_dir, rel), dst], check=True)
+    e["location"] = {"$mid": 1, "path": dst, "scheme": "file"}
+    rs.append(e)
+tmp = rs_json + ".tmp"
+json.dump(rs, open(tmp, "w"))
+os.replace(tmp, rs_json)
+if missing:
+    print("Not in Cursor, not copied: " + " ".join(missing), file=sys.stderr)
+EOF
+exit 0

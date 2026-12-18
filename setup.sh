@@ -252,6 +252,17 @@ if getent group docker >/dev/null; then sudo usermod -aG docker "$USER"; fi
 # Its settings, keys, snippets and extensions from the Mac (config/cursor).
 "$HOME/.local/bin/cursor-settings" || true
 
+# RSCode (VS Code rebuilt in Rust): the AUR rscode-bin, bumped to the latest release
+# in system/rscode-bin (AUR's is orphaned and behind). Needs openssl-3 (libssl.so.3).
+if ! pacman -Q rscode-bin &>/dev/null; then
+  tmp=$(mktemp -d)
+  cp "$ROOT/system/rscode-bin/PKGBUILD" "$tmp/"
+  (cd "$tmp" && makepkg -si --noconfirm --needed) || echo "!! RSCode skipped" >&2
+  rm -rf "$tmp"
+fi
+# Cursor's settings, keys, snippets and extensions for RSCode too (config/bin/rscode-settings).
+"$HOME/.local/bin/rscode-settings" || true
+
 # Beekeeper Studio: latest Linux ARM64 AppImage. Private repos need GH_TOKEN/GITHUB_TOKEN.
 "$HOME/.local/bin/beekeeper-studio-install" || echo "!! Beekeeper Studio skipped: the fork is private, run gh auth login and setup.sh again" >&2
 # k8sman (Kubernetes IDE): our Linux ARM64 build from GitHub Actions (config/bin/k8sman-install).
