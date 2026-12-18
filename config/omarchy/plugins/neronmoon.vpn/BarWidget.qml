@@ -71,7 +71,7 @@ BarWidget {
       }
       if (p.state === "disconnected") delete root.stopping[p.name]
     }
-    root.profiles = list
+    root.profiles = list.slice().sort(function(a, b) { return a.name.localeCompare(b.name) })
   }
 
   Process {

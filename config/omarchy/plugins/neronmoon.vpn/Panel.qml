@@ -147,8 +147,6 @@ Panel {
                 anchors.leftMargin: Style.space(10)
                 anchors.rightMargin: Style.space(10)
                 verticalAlignment: TextInput.AlignVCenter
-                echoMode: TextInput.Password
-                passwordCharacter: "•"
                 color: root.fg
                 font.family: root.family
                 font.pixelSize: Style.font.body
