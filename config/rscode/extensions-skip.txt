@@ -1,0 +1,6 @@
+# Extensions of config/cursor/extensions.txt that RSCode does not get (config/bin/rscode-settings removes them):
+# heavy language servers (Angular LS ~2.9 GB, Volar's patched tsserver ~1.3 GB on frocket) and IntelliCode.
+angular.ng-template
+vue.volar
+visualstudioexptteam.intellicode-api-usage-examples
+visualstudioexptteam.vscodeintellicode

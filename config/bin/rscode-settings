@@ -1,10 +1,12 @@
 #!/bin/bash
-# RSCode (VS Code rebuilt in Rust, system/rscode-bin): its own settings (config/rscode:
+# RSCode (VS Code rebuilt in Rust, system/rscode-neronmoon): its own settings (config/rscode:
 # Cursor's without cursor.*, no title bar with the search box, smaller UI) and Cursor's
 # keys and snippets (config/cursor), all linked into ~/.rscode/User. RSCode has no extension
 # store and no CLI to install extensions, so the ones from config/cursor/extensions.txt
 # are copied from Cursor's install (~/.cursor/extensions, run cursor-settings first)
-# and registered in ~/.rscode/extensions/extensions.json. Cursor's own (anysphere.*) are skipped.
+# and registered in ~/.rscode/extensions/extensions.json. Cursor's own (anysphere.*) and those in
+# config/rscode/extensions-skip.txt are left out (removed if there); config/rscode/extensions-vsix.txt
+# come from the VS Code Marketplace for this platform.
 set -uo pipefail
 
 src=$(cd "$(dirname "$(readlink -f "$0")")/../cursor" && pwd)
@@ -30,10 +32,12 @@ if [[ -d $pads ]]; then
 fi
 
 [[ -f $HOME/.cursor/extensions/extensions.json ]] || { echo "No Cursor extensions to copy (cursor-settings)" >&2; exit 0; }
-python3 -I - "$src/extensions.txt" "$HOME/.cursor/extensions" "$HOME/.rscode/extensions" <<'EOF'
-import json, os, shutil, subprocess, sys
-wanted_file, cursor_dir, rs_dir = sys.argv[1:4]
-wanted = [l.strip().lower() for l in open(wanted_file) if l.strip() and not l.startswith("anysphere.")]
+python3 -I - "$src/extensions.txt" "$HOME/.cursor/extensions" "$HOME/.rscode/extensions" "$own/extensions-skip.txt" "$own/extensions-vsix.txt" <<'EOF'
+import json, os, shutil, subprocess, sys, tempfile, urllib.request, zipfile
+wanted_file, cursor_dir, rs_dir, skip_file, vsix_file = sys.argv[1:6]
+def ids(path): return [l.strip().lower() for l in open(path) if l.strip() and not l.startswith("#")]
+skip = set(ids(skip_file))
+wanted = [l for l in ids(wanted_file) if not l.startswith("anysphere.") and l not in skip]
 cursor = json.load(open(os.path.join(cursor_dir, "extensions.json")))
 os.makedirs(rs_dir, exist_ok=True)
 rs_json = os.path.join(rs_dir, "extensions.json")
@@ -57,6 +61,42 @@ for ext in wanted:
         subprocess.run(["cp", "-a", "--reflink=auto", os.path.join(cursor_dir, rel), dst], check=True)
     e["location"] = {"$mid": 1, "path": dst, "scheme": "file"}
     rs.append(e)
+# The skipped ones go, folder and all.
+for e in [e for e in rs if e["identifier"]["id"].lower() in skip]:
+    shutil.rmtree(os.path.join(rs_dir, e["relativeLocation"]), ignore_errors=True)
+    rs.remove(e)
+    print("removed " + e["identifier"]["id"], file=sys.stderr)
+# Marketplace extensions for this platform, the latest version, unpacked as the gallery installs them.
+platform = {"aarch64": "linux-arm64", "x86_64": "linux-x64"}[os.uname().machine]
+have = {e["identifier"]["id"].lower() for e in rs}
+for ext in ids(vsix_file):
+    if ext in have:
+        continue
+    publisher, name = ext.split(".", 1)
+    query = json.dumps({"filters": [{"criteria": [{"filterType": 7, "value": ext}]}], "flags": 1}).encode()
+    request = urllib.request.Request("https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery", query,
+                                     {"Content-Type": "application/json", "Accept": "application/json;api-version=7.2-preview.1"})
+    versions = json.load(urllib.request.urlopen(request))["results"][0]["extensions"][0]["versions"]
+    version = next(v["version"] for v in versions if v.get("targetPlatform") in (platform, None))
+    url = f"https://marketplace.visualstudio.com/_apis/public/gallery/publishers/{publisher}/vsextensions/{name}/{version}/vspackage?targetPlatform={platform}"
+    with tempfile.TemporaryDirectory() as tmpdir:
+        vsix = os.path.join(tmpdir, "x.vsix")
+        data = urllib.request.urlopen(url).read()
+        if data[:2] == b"\x1f\x8b":  # the gallery sends it gzip-encoded
+            import gzip
+            data = gzip.decompress(data)
+        open(vsix, "wb").write(data)
+        with zipfile.ZipFile(vsix) as z:
+            z.extractall(tmpdir, [m for m in z.namelist() if m.startswith("extension/")])
+        pkg = json.load(open(os.path.join(tmpdir, "extension", "package.json")))
+        rel = f"{ext}-{pkg['version']}-{platform}"
+        dst = os.path.join(rs_dir, rel)
+        shutil.rmtree(dst, ignore_errors=True)
+        shutil.move(os.path.join(tmpdir, "extension"), dst)
+    # zipfile drops the executable bit: give it back to the bundled binaries.
+    subprocess.run(["find", dst, "-type", "f", "(", "-path", "*/bin/*", "-o", "-path", "*/lib/tsc", "-o", "-name", "tsgo", ")", "-exec", "chmod", "+x", "{}", "+"], check=True)
+    rs.append({"identifier": {"id": f"{pkg['publisher']}.{pkg['name']}"}, "version": pkg["version"], "location": {"$mid": 1, "path": dst, "scheme": "file"}, "relativeLocation": rel, "metadata": {"targetPlatform": platform, "source": "gallery"}})
+    print("installed " + rel, file=sys.stderr)
 tmp = rs_json + ".tmp"
 json.dump(rs, open(tmp, "w"))
 os.replace(tmp, rs_json)
