@@ -842,22 +842,19 @@ PanelWindow {
   // its successor has loaded, rather than blanking while it loads, and the new
   // one fades in over it like the bar's palette.
   //
-  // Every icon is a rounded tile, like Time's. The icon's opaque part is found
-  // first: a square one (opaque near its corners) is stretched over the whole
-  // tile and cut to its corners; any other shape (a circle, a folder) sits
-  // smaller on a light plate.
+  // Every icon is cut to a rounded square, like Time's, and scaled so its
+  // opaque part fills the tile: icons with wide transparent margins come out
+  // the same size as the rest.
   component AppIcon: Item {
     id: appIcon
 
     property url source
-    property bool fullBleed: true
     // The icon's opaque box, as fractions of the image.
     property real boxX: 0
     property real boxY: 0
     property real boxSize: 1
     readonly property real tileRadius: Math.round(width * 0.225)
-    readonly property real fill: fullBleed ? 1 : 0.7
-    readonly property real imageSize: width * fill / boxSize
+    readonly property real imageSize: width / boxSize
 
     function reveal() {
       if (current.status !== Image.Loading && previous.source.toString() !== "") fadeIn.restart()
@@ -878,10 +875,10 @@ PanelWindow {
       probe.check()
     }
 
-    // Reads the icon's pixels once to find its shape.
+    // Reads the icon's pixels once to find its opaque part.
     Canvas {
       id: probe
-      readonly property int n: 64
+      readonly property int n: 128
       width: n
       height: n
       opacity: 0
@@ -896,15 +893,23 @@ PanelWindow {
       onImageLoaded: requestPaint()
       onPaint: {
         var ctx = getContext("2d")
-        ctx.clearRect(0, 0, n, n)
         if (!isImageLoaded(src)) return
-        // Drawn small: larger, the pixels read back come out of scale.
+        // The canvas may scale what it draws by the screen's pixel ratio, so
+        // a solid square drawn first tells how big the icon comes out.
         var m = 32
+        ctx.clearRect(0, 0, n, n)
+        ctx.fillStyle = "black"
+        ctx.fillRect(0, 0, m, m)
+        var ref = ctx.getImageData(0, 0, n, 1).data
+        var e = 0
+        while (e < n && ref[e * 4 + 3] > 128) e++
+        if (e === 0) return
+        ctx.clearRect(0, 0, n, n)
         ctx.drawImage(src, 0, 0, m, m)
         var d = ctx.getImageData(0, 0, n, n).data
-        function a(x, y) { return d[(Math.round(y) * n + Math.round(x)) * 4 + 3] }
-        var x0 = m, y0 = m, x1 = -1, y1 = -1
-        for (var y = 0; y < m; y++) for (var x = 0; x < m; x++) {
+        function a(x, y) { return d[(y * n + x) * 4 + 3] }
+        var x0 = e, y0 = e, x1 = -1, y1 = -1
+        for (var y = 0; y < e; y++) for (var x = 0; x < e; x++) {
           if (a(x, y) > 40) {
             if (x < x0) x0 = x
             if (x > x1) x1 = x
@@ -915,18 +920,10 @@ PanelWindow {
         if (x1 < 0) return
         var w = x1 - x0 + 1, h = y1 - y0 + 1
         var size = Math.max(w, h)
-        function solid(fx, fy) { return a(x0 + (w - 1) * fx, y0 + (h - 1) * fy) > 200 }
-        // A rounded square is solid 12% in from its corners, where a circle
-        // is not, and all along its edges, where a folder's tab is not.
-        var square = Math.abs(w - h) <= 2
-          && solid(0.12, 0.12) && solid(0.88, 0.12) && solid(0.12, 0.88) && solid(0.88, 0.88)
-          && solid(0.3, 0.04) && solid(0.7, 0.04) && solid(0.3, 0.96) && solid(0.7, 0.96)
-          && solid(0.04, 0.3) && solid(0.04, 0.7) && solid(0.96, 0.3) && solid(0.96, 0.7)
-        appIcon.fullBleed = square
-        appIcon.boxSize = size / m
+        appIcon.boxSize = size / e
         // Centre the opaque box in a square of its larger side.
-        appIcon.boxX = (x0 - (size - w) / 2) / m
-        appIcon.boxY = (y0 - (size - h) / 2) / m
+        appIcon.boxX = (x0 - (size - w) / 2) / e
+        appIcon.boxY = (y0 - (size - h) / 2) / e
       }
     }
 
@@ -942,38 +939,41 @@ PanelWindow {
         maskSpreadAtMin: 1.0
       }
 
-      Rectangle {
+      // Only the opaque part of the icon, stretched over the tile.
+      ShaderEffectSource {
         anchors.fill: parent
-        visible: !appIcon.fullBleed
-        color: "#f4f4f6"
+        sourceItem: art
+        hideSource: true
+        smooth: true
+        sourceRect: Qt.rect(appIcon.boxX * art.width, appIcon.boxY * art.height, appIcon.width, appIcon.height)
+      }
+    }
+
+    // The whole icon, drawn large enough that its opaque part is tile-sized.
+    Item {
+      id: art
+      width: appIcon.imageSize
+      height: appIcon.imageSize
+
+      Image {
+        id: previous
+        anchors.fill: parent
+        sourceSize: current.sourceSize
+        fillMode: Image.PreserveAspectFit
+        asynchronous: true
+        smooth: true
+        mipmap: true
       }
 
-      Item {
-        width: appIcon.imageSize
-        height: appIcon.imageSize
-        x: appIcon.width * (1 - appIcon.fill) / 2 - appIcon.boxX * appIcon.imageSize
-        y: appIcon.height * (1 - appIcon.fill) / 2 - appIcon.boxY * appIcon.imageSize
-
-        Image {
-          id: previous
-          anchors.fill: parent
-          sourceSize: current.sourceSize
-          fillMode: Image.PreserveAspectFit
-          asynchronous: true
-          smooth: true
-          mipmap: true
-        }
-
-        Image {
-          id: current
-          anchors.fill: parent
-          sourceSize: Qt.size(window.iconSize * 3, window.iconSize * 3)
-          fillMode: Image.PreserveAspectFit
-          asynchronous: true
-          smooth: true
-          mipmap: true
-          onStatusChanged: appIcon.reveal()
-        }
+      Image {
+        id: current
+        anchors.fill: parent
+        sourceSize: Qt.size(window.iconSize * 3, window.iconSize * 3)
+        fillMode: Image.PreserveAspectFit
+        asynchronous: true
+        smooth: true
+        mipmap: true
+        onStatusChanged: appIcon.reveal()
       }
     }
 
