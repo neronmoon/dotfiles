@@ -77,6 +77,31 @@ PanelWindow {
   property bool revealed: false
   // Opaque box of each icon file, measured once (see AppIcon).
   property var iconBoxes: ({})
+  // As on macOS, the icon under the pointer grows (to magnifyMax) and its
+  // neighbours less the farther they are, stepping aside so none overlap.
+  // magnifyAt is the pointer along the dock, in slots from the first one.
+  readonly property real magnifyMax: 1.4
+  property real magnifyAt: 0
+  readonly property bool magnifyOn: bodyHover.hovered && !hoverStale && !dragging && !menuOpen
+    && !movingDock && insertIndex < 0 && contentShown && !Style.reduceMotion
+  readonly property real magnifyLevel: body.magnifyLevel
+  function magnifyScale(k) {
+    if (magnifyLevel <= 0) return 1
+    var d = magnifyAt - (k + 0.5)
+    return 1 + (magnifyMax - 1) * magnifyLevel * Math.exp(-d * d / 2.4)
+  }
+  function magnifyShift(k) {
+    if (magnifyLevel <= 0) return 0
+    var n = appRepeater.count + 1, s = 0
+    for (var j = 0; j < n; j++) {
+      if (j === k) continue
+      var extra = (magnifyScale(j) - 1) * iconSize
+      s += j < k ? extra : -extra
+    }
+    return s / 2
+  }
+  // The slot under the pointer, whose name shows beside the dock.
+  property Item tipSlot: null
   readonly property bool menuOpen: menuItem !== null || settingsMenu
   readonly property bool tucked: autohide && !(revealed || menuOpen || dragging || movingDock || holdOpen || insertIndex >= 0)
   readonly property bool contentShown: shown && !tucked
@@ -558,11 +583,17 @@ PanelWindow {
       : window.position === "bottom" ? window.height - height + tuck
       : Math.round((window.height - height) / 2)
 
+    // Eases magnification in and out as the pointer comes and goes.
+    property real magnifyLevel: window.magnifyOn ? 1 : 0
+    Behavior on magnifyLevel { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
+
     HoverHandler {
       id: bodyHover
       onHoveredChanged: if (!hovered && window.autohide) hideTimer.restart()
       // Only a real move clears it: the release itself reports the pointer too.
       onPointChanged: {
+        var p = point.position
+        window.magnifyAt = (window.vertical ? p.y - slots.y : p.x - slots.x) / window.slotSize
         if (!window.hoverStale || window.dragging) return
         var at = point.position
         if (Math.hypot(at.x - window.dropPoint.x, at.y - window.dropPoint.y) > Style.space(4)) window.hoverStale = false
@@ -593,6 +624,15 @@ PanelWindow {
     property bool hovered: mouse.containsMouse && !window.hoverStale && !window.dragging
     property bool pressed: mouse.pressed
     property alias mouse: mouse
+    // Position along the dock, the apps button being 0, and the name shown
+    // beside it while the pointer is on it.
+    property int slotIndex: 0
+    property string tip: ""
+
+    onHoveredChanged: {
+      if (hovered) window.tipSlot = slot
+      else if (window.tipSlot === slot) window.tipSlot = null
+    }
 
     width: window.slotSize + (window.vertical ? window.gap : 0)
     height: window.slotSize + (window.vertical ? 0 : window.gap)
@@ -690,10 +730,17 @@ PanelWindow {
       y: window.topInset + window.iconInset
       width: window.iconSize
       height: window.iconSize
-      scale: appsSlot.hovered ? 1.15 : 1
+      scale: window.magnifyLevel > 0 ? window.magnifyScale(0) : appsSlot.hovered ? 1.15 : 1
       transformOrigin: window.popOrigin
+      transform: Translate {
+        x: window.vertical ? 0 : window.magnifyShift(0)
+        y: window.vertical ? window.magnifyShift(0) : 0
+      }
 
-      Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+      Behavior on scale {
+        enabled: window.magnifyLevel === 0
+        NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic }
+      }
 
       Grid {
         // Snapped to device pixels, so a scaled display can use its half steps.
@@ -729,6 +776,11 @@ PanelWindow {
     readonly property var modelData: window.dock ? window.dock.itemFor(key) : null
     readonly property bool launching: !!window.dock && window.dock.isLaunching(key)
     readonly property bool lifted: window.dragIndex === index
+    slotIndex: index + 1
+    tip: {
+      var entry = window.dock && modelData ? window.dock.entryFor(modelData) : null
+      return entry && entry.name ? entry.name : key
+    }
     property point pressPoint
     property bool dragged: false
     property real pulse: 1
@@ -820,13 +872,18 @@ PanelWindow {
       source: window.dock && appSlot.modelData ? window.dock.iconFor(appSlot.modelData) : ""
       opacity: appSlot.launching ? appSlot.pulse : 1
       transform: Translate {
-        x: window.vertical ? 0 : appSlot.displayedShift
-        y: window.vertical ? appSlot.displayedShift : 0
+        x: window.vertical ? 0 : appSlot.displayedShift + window.magnifyShift(appSlot.slotIndex)
+        y: window.vertical ? appSlot.displayedShift + window.magnifyShift(appSlot.slotIndex) : 0
       }
-      scale: appSlot.lifted || appSlot.hovered ? 1.15 : 1
+      scale: appSlot.lifted ? 1.15
+        : window.magnifyLevel > 0 ? window.magnifyScale(appSlot.slotIndex)
+        : appSlot.hovered ? 1.15 : 1
       transformOrigin: window.popOrigin
 
-      Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+      Behavior on scale {
+        enabled: window.magnifyLevel === 0
+        NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic }
+      }
     }
 
     // With animations off it holds still rather than spinning through
@@ -989,6 +1046,51 @@ PanelWindow {
       duration: Style.duration(250)
       easing.type: Easing.OutCubic
       onFinished: previous.source = ""
+    }
+  }
+
+  // The name of the app under the pointer, beside its magnified icon.
+  Rectangle {
+    id: tip
+
+    readonly property Item slot: window.tipSlot
+    property string label: ""
+    onSlotChanged: if (slot && slot.tip !== "") label = slot.tip
+
+    readonly property real extra: slot ? (window.magnifyScale(slot.slotIndex) - 1) * window.iconSize : 0
+    readonly property real shift: slot ? window.magnifyShift(slot.slotIndex) : 0
+    // The icon's box in the window, before magnification.
+    readonly property point iconAt: slot
+      ? slot.mapToItem(window.contentItem, window.leftInset + window.iconInset, window.topInset + window.iconInset)
+      : Qt.point(0, 0)
+
+    z: 2
+    opacity: !!slot && slot.tip !== "" && window.magnifyOn ? 1 : 0
+    visible: opacity > 0
+    Behavior on opacity { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+
+    width: tipLabel.implicitWidth + Style.spacing.sm * 2
+    height: tipLabel.implicitHeight + Style.spacing.xs * 2
+    radius: Math.round(height / 2)
+    color: Commons.Color.popups.background
+    border.color: Commons.Color.popups.border
+    border.width: Style.normalBorderWidth
+
+    x: window.position === "left" ? iconAt.x + window.iconSize + extra + window.gap
+      : window.position === "right" ? iconAt.x - extra - window.gap - width
+      : Math.round(iconAt.x + shift + (window.iconSize - width) / 2)
+    y: window.position === "top" ? iconAt.y + window.iconSize + extra + window.gap
+      : window.position === "bottom" ? iconAt.y - extra - window.gap - height
+      : Math.round(iconAt.y + shift + (window.iconSize - height) / 2)
+
+    Text {
+      id: tipLabel
+      anchors.centerIn: parent
+      textFormat: Text.PlainText
+      text: tip.label
+      color: Commons.Color.popups.text
+      font.family: Style.font.family
+      font.pixelSize: Style.font.body
     }
   }
 
