@@ -47,8 +47,9 @@ BarWidget {
     x: root.targetLeft
     y: (parent ? parent.height - height : 0) / 2
     bar: root.bar
-    text: !root.hasTrack ? "\u{F075A}"
-      : (root.music.playing ? "\u{F075A}" : "\u{F03E4}") + " " + root.cut(root.trackText)
+    text: root.hasTrack ? root.cut(root.trackText) : "\u{F075A}"
+    labelVisible: !root.hasTrack
+    fixedWidth: root.hasTrack ? trackRow.implicitWidth + scaledHorizontalMargin * 2 : -1
     tooltipText: !root.ready ? "Яндекс Музыка: нужен вход"
       : root.hasTrack ? root.trackText + "\nЛКМ — плеер · ПКМ — пауза · СКМ — дальше"
       : "Яндекс Музыка: ничего не играет. Клик — открыть"
@@ -56,6 +57,38 @@ BarWidget {
       if (b === Qt.RightButton) link.send('{"cmd":"toggle"}\n')
       else if (b === Qt.MiddleButton) link.send('{"cmd":"next"}\n')
       else Quickshell.execDetached(["omarchy-shell", "predmaxim.yandex-music", "toggle"])
+    }
+
+    Row {
+      id: trackRow
+      visible: root.hasTrack
+      anchors.centerIn: parent
+      spacing: Style.space(6)
+      scale: button.pressScale
+
+      OpticalGlyph {
+        width: Style.bar.iconSize
+        height: button.height
+        text: root.music.playing ? "\u{F075A}" : "\u{F03E4}"
+        fontFamily: button.fontFamily
+        fontSize: button.fontSize
+        paintedSize: Style.bar.iconSize
+        color: button.foreground
+      }
+
+      Text {
+        id: trackLabel
+        textFormat: Text.PlainText
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: (trackMetrics.descent - trackMetrics.ascent + trackMetrics.tightBoundingRect("0").height) / 2
+        text: button.text
+        color: button.foreground
+        font.family: button.fontFamily
+        font.pixelSize: button.fontSize
+        renderType: Text.NativeRendering
+
+        FontMetrics { id: trackMetrics; font: trackLabel.font }
+      }
     }
   }
 
