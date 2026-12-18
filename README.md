@@ -137,6 +137,8 @@
 
 Выглядит как Rex: тема Merino Dark из Rex (`config/ghostty/themes/`, вытащена из `themes.json` в Rex.app вместе с 256-цветной палитрой), шрифт Fira Code Retina (файлы шрифта в `system/fonts/`, их ставит `setup.sh`), отступы как в Rex, вкладки-«пилюли» на серой полосе, неактивные сплиты слегка сероватые, активным становится сплит под мышкой (`config/ghostty/tabs.css`). Тема Omarchy на Ghostty больше не влияет; вернуть — строка `config-file` в начале `config/ghostty/config`.
 
+Терминал не шлёт уведомлений: агенты (Claude Code и др.) не всплывают с «ждёт ввода», а копирование проходит без тоста «Copied to clipboard» (`desktop-notifications = false`, `app-notifications = no-clipboard-copy` в `config/ghostty/config`).
+
 Как это устроено: физический Ctrl в ВМ — это Super, а на Super+буква висят хоткеи Omarchy. `config/hypr/bind-registry.lua` запоминает все бинды, а `config/hypr/terminal-keys.lua` оборачивает Super+буква: в Ghostty нажатие уходит в терминал (Ghostty превращает его в Ctrl-символ), в остальных программах работает хоткей Omarchy.
 
 ## Известное

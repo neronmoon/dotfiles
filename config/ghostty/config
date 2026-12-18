@@ -24,6 +24,10 @@ unfocused-split-fill = #808080
 focus-follows-mouse = true
 confirm-close-surface=false
 resize-overlay = never
+# Без уведомлений из терминала: агенты (Claude Code и др.) не шлют «ждёт ввода»
+# через OSC 9/777, а копирование не показывает тост «Copied to clipboard»
+desktop-notifications = false
+app-notifications = no-clipboard-copy
 gtk-toolbar-style = flat
 
 # Cursor styling
