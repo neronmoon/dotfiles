@@ -204,5 +204,10 @@
     "window.customTitleBarVisibility": "never",
     "window.commandCenter": false,
     "workbench.layoutControl.enabled": false,
-    "workbench.navigationControl.enabled": false
+    "workbench.navigationControl.enabled": false,
+    "terminal.integrated.fontSize": 11,
+    "chat.fontSize": 11,
+    "chat.editor.fontSize": 11,
+    "debug.console.fontSize": 11,
+    "markdown.preview.fontSize": 11
 }
