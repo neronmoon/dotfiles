@@ -55,6 +55,11 @@ if [[ -f $private/vault.json && ! -f $HOME/.config/neronmoon-spotlight/vault.jso
   install -d -m 700 "$HOME/.config/neronmoon-spotlight"
   install -m 600 "$private/vault.json" "$HOME/.config/neronmoon-spotlight/vault.json"
 fi
+# Private Vivaldi extensions (config/bin/vivaldi loads them): replaced on every run.
+if [[ -d $private/browser-extensions ]]; then
+  rm -rf "$HOME/.config/omarchy-private/browser-extensions"
+  cp -a "$private/browser-extensions" "$HOME/.config/omarchy-private/browser-extensions"
+fi
 if [[ -d $private/vpn && ! -e $HOME/.config/vpn ]]; then
   cp -a "$private/vpn" "$HOME/.config/vpn"
   chmod 700 "$HOME/.config/vpn"

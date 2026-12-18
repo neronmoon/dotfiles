@@ -7,6 +7,12 @@ bin="$HOME/.local/share/vivaldi/vivaldi"
 here="$(dirname "$(readlink -f "$0")")"
 flags=(--disable-features=FedCm,DisableLoadExtensionCommandLineSwitch)
 
+# Private unpacked extensions, for the main browser and the web apps alike (e.g.
+# a work header on every request to the company's domains): their contents stay
+# out of this public repo, in ~/.config/omarchy-private/browser-extensions/<name>/
+# (setup.sh copies them from private/). Picked up when Vivaldi starts.
+private_extensions=$(find "$HOME/.config/omarchy-private/browser-extensions" -mindepth 2 -maxdepth 2 -name manifest.json -printf '%h,' 2>/dev/null)
+
 # A web app (--app=URL, Time) runs in its own profile, ~/.config/vivaldi-webapps/<host>:
 # its window then stays out of the main browser's session and closed-tab stack
 # (Cmd+Shift+T used to bring back Time's window or put tabs into it). The window
@@ -34,11 +40,13 @@ if [[ -n $app ]]; then
   "allowed_origins": ["chrome-extension://pbjmlfoajbipehnodmemhbclkoadnbak/"]
 }
 EOF
-  extensions=$(find "$here/../browser-extensions" -mindepth 2 -maxdepth 2 -name manifest.json -printf '%h,' 2>/dev/null)
+  extensions=$(find "$here/../browser-extensions" -mindepth 2 -maxdepth 2 -name manifest.json -printf '%h,' 2>/dev/null)$private_extensions
   flags+=(--user-data-dir="$profile" --no-first-run --no-default-browser-check)
   [[ -n $extensions ]] && flags+=(--load-extension="${extensions%,}")
   exec "$bin" "${flags[@]}" "$@"
 fi
+
+[[ -n $private_extensions ]] && flags+=(--load-extension="${private_extensions%,}")
 
 # A link opened while Vivaldi runs: this process only hands the URL to the running
 # browser and exits. Then bring the browser forward the way app-toggle shows it
