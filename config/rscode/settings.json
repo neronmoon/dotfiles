@@ -200,7 +200,7 @@
     "window.autoDetectColorScheme": true,
     "workbench.colorTheme": "IntelliJ IDEA New UI Light with Light Header",
     "window.density.layout": "compact",
-    "window.titleBarStyle": "native",
+    "window.titleBarStyle": "custom",
     "window.customTitleBarVisibility": "never",
     "window.commandCenter": false,
     "workbench.layoutControl.enabled": false,
