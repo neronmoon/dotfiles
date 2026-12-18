@@ -5,13 +5,7 @@
     },
     {
         "key": "ctrl+e",
-        "command": "runCommands",
-        "args": {
-            "commands": [
-                "workbench.action.showAllEditorsByMostRecentlyUsed",
-                "quickInput.next"
-            ]
-        }
+        "command": "workbench.action.quickOpenPreviousEditor"
     },
     {
         "key": "ctrl+p",
