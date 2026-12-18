@@ -103,6 +103,12 @@ fi
 sudo install -Dm0644 "$ROOT/system/hyprland-rt/rtkit-daemon.conf" /etc/systemd/system/rtkit-daemon.service.d/hyprland-rt.conf
 sudo systemctl daemon-reload
 sudo systemctl restart rtkit-daemon
+
+# /tmp on disk, not in RAM (Arch's tmpfs filled memory with build leftovers).
+# Wiped at boot like before, and daily of anything untouched for 2 days.
+# The mount change takes effect after a reboot.
+sudo systemctl mask tmp.mount
+sudo install -Dm0644 "$ROOT/system/tmpfiles/tmp.conf" /etc/tmpfiles.d/tmp.conf
 # Hardware cursor on the Mac's display: aquamarine and Hyprland with the cursor-plane
 # patches (config/bin/cursor-plane-build), switched on by config/uwsm/env.d/30-cursor-plane.
 if ! $IS_VM; then
