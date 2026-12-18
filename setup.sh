@@ -254,6 +254,8 @@ if getent group docker >/dev/null; then sudo usermod -aG docker "$USER"; fi
 
 # Beekeeper Studio: latest Linux ARM64 AppImage. Private repos need GH_TOKEN/GITHUB_TOKEN.
 "$HOME/.local/bin/beekeeper-studio-install" || echo "!! Beekeeper Studio skipped: the fork is private, run gh auth login and setup.sh again" >&2
+# k8sman (Kubernetes IDE): our Linux ARM64 build from GitHub Actions (config/bin/k8sman-install).
+"$HOME/.local/bin/k8sman-install" || echo "!! k8sman skipped: run k8sman-install again" >&2
 
 # Omarchy's stock web apps are not wanted; only the private ones below stay.
 for app in WhatsApp Basecamp HEY ChatGPT Discord X YouTube Netflix Spotify "Google Photos" "Google Maps" "Google Messages" "Google Contacts" Zoom; do

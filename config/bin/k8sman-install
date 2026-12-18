@@ -1,0 +1,50 @@
+#!/bin/bash
+# k8sman-install: install the latest Linux ARM64 build of k8sman (Kubernetes IDE)
+# from neronmoon/k8sman-arm64 into ~/.local/opt/k8sman: menu entry and
+# ~/.local/bin/k8sman via the bundle's install.sh. Run again to update.
+set -euo pipefail
+
+repo=${K8SMAN_REPO:-neronmoon/k8sman-arm64}
+dest=$HOME/.local/opt/k8sman
+
+case $(uname -m) in
+  aarch64 | arm64) ;;
+  *)
+    echo "k8sman-install: unsupported architecture $(uname -m); need Linux ARM64" >&2
+    exit 1
+    ;;
+esac
+command -v curl >/dev/null || { echo "k8sman-install: curl is required" >&2; exit 1; }
+command -v jq >/dev/null || { echo "k8sman-install: jq is required" >&2; exit 1; }
+
+release=$(curl -fsSL -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$repo/releases/latest")
+tag=$(jq -r '.tag_name' <<<"$release")
+tarball=$(jq -r 'first(.assets[] | select(.name | endswith("-linux-arm64.tar.gz")) | .browser_download_url) // empty' <<<"$release")
+sums=$(jq -r 'first(.assets[] | select(.name == "SHA256SUMS") | .browser_download_url) // empty' <<<"$release")
+if [[ -z $tarball || -z $sums ]]; then
+  echo "k8sman-install: no linux-arm64 tarball or SHA256SUMS in latest release of $repo" >&2
+  exit 1
+fi
+
+version_file=$dest/.release-tag
+if [[ -x $dest/k8sman && -f $version_file && $(<"$version_file") == "$tag" ]]; then
+  echo "k8sman $tag is already installed"
+  exit 0
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+echo "Downloading k8sman $tag"
+name=${tarball##*/}
+curl -fLsS -o "$tmp/$name" "$tarball"
+curl -fLsS -o "$tmp/SHA256SUMS" "$sums"
+(cd "$tmp" && grep -F " $name" SHA256SUMS | sha256sum -c --quiet -)
+tar -xzf "$tmp/$name" -C "$tmp"
+[[ -x $tmp/k8sman/k8sman && -x $tmp/k8sman/k8sman-server ]] || { echo "k8sman-install: unexpected archive layout" >&2; exit 1; }
+
+rm -rf "$dest"
+mkdir -p "$(dirname "$dest")"
+mv "$tmp/k8sman" "$dest"
+printf '%s\n' "$tag" >"$version_file"
+"$dest/install.sh"
+echo "k8sman $tag installed"
