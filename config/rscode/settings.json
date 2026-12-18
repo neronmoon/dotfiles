@@ -184,7 +184,7 @@
     "debug.allowBreakpointsEverywhere": true,
     "debug.inlineValues": "on",
     "explorer.decorations.badges": false,
-    "editor.fontSize": 11,
+    "editor.fontSize": 13,
     "editor.unicodeHighlight.ambiguousCharacters": false,
     "cSpell.unknownWords": "report-simple",
     "cSpell.ignorePaths": [
@@ -205,9 +205,10 @@
     "window.commandCenter": false,
     "workbench.layoutControl.enabled": false,
     "workbench.navigationControl.enabled": false,
-    "terminal.integrated.fontSize": 11,
-    "chat.fontSize": 11,
-    "chat.editor.fontSize": 11,
-    "debug.console.fontSize": 11,
-    "markdown.preview.fontSize": 11
+    "terminal.integrated.fontSize": 13,
+    "chat.fontSize": 13,
+    "chat.editor.fontSize": 13,
+    "debug.console.fontSize": 13,
+    "markdown.preview.fontSize": 13,
+    "window.zoomLevel": -0.92
 }

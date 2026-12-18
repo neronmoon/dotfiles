@@ -252,11 +252,19 @@ if getent group docker >/dev/null; then sudo usermod -aG docker "$USER"; fi
 # Its settings, keys, snippets and extensions from the Mac (config/cursor).
 "$HOME/.local/bin/cursor-settings" || true
 
-# RSCode (VS Code rebuilt in Rust): the AUR rscode-bin, bumped to the latest release
-# in system/rscode-bin (AUR's is orphaned and behind). Needs openssl-3 (libssl.so.3).
-if ! pacman -Q rscode-bin &>/dev/null; then
+# RSCode (VS Code rebuilt in Rust) with our fork (neronmoon/rscode, branch neronmoon: UI zoom, lower
+# status bar): the release archive with the binary built from ~/code/rscode (system/rscode-neronmoon).
+# Builds with Zig 0.17 (ghostty_vt) and needs openssl-3 (libssl.so.3).
+zig=$HOME/.local/opt/zig-0.17.1
+if [ ! -x "$zig/zig" ]; then
+  mkdir -p "$HOME/.local/opt"
+  curl -fsSL "https://ziglang.org/download/0.17.1/zig-$(uname -m)-linux-0.17.1.tar.xz" | tar -xJ -C "$HOME/.local/opt" \
+    && mv "$HOME/.local/opt/zig-$(uname -m)-linux-0.17.1" "$zig" || echo "!! Zig 0.17.1 skipped" >&2
+fi
+[ -d "$HOME/code/rscode/.git" ] || git clone --depth 1 -b neronmoon https://github.com/neronmoon/rscode "$HOME/code/rscode"
+if ! pacman -Q rscode-neronmoon &>/dev/null; then
   tmp=$(mktemp -d)
-  cp "$ROOT/system/rscode-bin/PKGBUILD" "$tmp/"
+  cp "$ROOT/system/rscode-neronmoon/PKGBUILD" "$tmp/"
   (cd "$tmp" && makepkg -si --noconfirm --needed) || echo "!! RSCode skipped" >&2
   rm -rf "$tmp"
 fi

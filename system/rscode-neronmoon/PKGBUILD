@@ -1,4 +1,6 @@
-# Maintainer: Taxin <186607085+taxin404 at users dot noreply dot github dot com>
+# RSCode with neronmoon's fork (github.com/neronmoon/rscode, branch neronmoon): the upstream release archive with
+# the native binary built from the fork's checkout in $RSCODE_SRC (~/code/rscode by default, setup.sh clones it).
+# Based on the AUR rscode-bin PKGBUILD.
 
 _pkgname=rscode
 _arch=x64
@@ -6,10 +8,11 @@ if [[ $CARCH == aarch64 ]]; then
   _arch=arm64
 fi
 
-pkgname="$_pkgname-bin"
-pkgver=1.151.0.4
+pkgname="$_pkgname-neronmoon"
+_upver=1.151.0.4
+pkgver=1.151.0.4.r671575a
 pkgrel=1
-pkgdesc="Visual Studio Code rebuilt as a native Rust app on GPUI (prebuilt binary)"
+pkgdesc="RSCode with neronmoon's fork: UI zoom (window.zoomLevel), 22px compact status bar"
 arch=('x86_64' 'aarch64')
 url="https://github.com/rokartur/rscode"
 license=('Apache-2.0')
@@ -28,20 +31,39 @@ depends=('glibc'
          'libxcb'
          'sqlite')
 optdepends=('xdg-utils: open links in the default browser')
-provides=("$_pkgname")
+provides=("$_pkgname" "$_pkgname-bin")
+conflicts=("$_pkgname" "$_pkgname-bin")
+makedepends=('rust' 'clang' 'pkgconf')
 # Upstream ships an unstripped binary and its own bundled Bun runtime; leave both alone.
 # !debug: there is nothing to build here, so no debug symbols or /usr/src/debug tree.
 options=('!strip' '!debug')
-source_x86_64=("$pkgname-$pkgver-linux-x64.tar.gz::https://github.com/rokartur/rscode/releases/download/v$pkgver/RSCode-$pkgver-linux-x64.tar.gz")
-source_aarch64=("$pkgname-$pkgver-linux-arm64.tar.gz::https://github.com/rokartur/rscode/releases/download/v$pkgver/RSCode-$pkgver-linux-arm64.tar.gz")
+source_x86_64=("rscode-bin-$_upver-linux-x64.tar.gz::https://github.com/rokartur/rscode/releases/download/v$_upver/RSCode-$_upver-linux-x64.tar.gz")
+source_aarch64=("rscode-bin-$_upver-linux-arm64.tar.gz::https://github.com/rokartur/rscode/releases/download/v$_upver/RSCode-$_upver-linux-arm64.tar.gz")
 sha256sums_x86_64=('51816fb5f8cc8b15423c462642da5917b57267953b07cfcfbcfeb9b4adaf6af1')
 sha256sums_aarch64=('c2f8d305421788293f301305b2dea0ff8436479e1556edc044026302a591e0f9')
+
+_src=${RSCODE_SRC:-$HOME/code/rscode}
+
+pkgver() {
+  printf '%s.r%s' "$_upver" "$(git -C "$_src" rev-parse --short HEAD)"
+}
+
+build() {
+  # Zig 0.17 for ghostty_vt (setup.sh puts it in ~/.local/opt); the target dir stays in the checkout, so a rebuild
+  # is incremental. No LTO: it takes much longer and more memory than this machine has spare.
+  cd "$_src/native"
+  PATH="$HOME/.local/opt/zig-0.17.1:$PATH" CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+    CARGO_PROFILE_RELEASE_DEBUG=false CARGO_BUILD_JOBS=6 cargo build --release -p app --locked
+}
 
 package() {
   local _srcdir="$srcdir/RSCode-linux-$_arch"
 
   install -d "$pkgdir/usr/lib/$_pkgname"
   cp -a "$_srcdir/." "$pkgdir/usr/lib/$_pkgname/"
+
+  # the fork's binary in place of the release's
+  install -m755 "$_src/native/target/release/$_pkgname" "$pkgdir/usr/lib/$_pkgname/$_pkgname"
 
   # The archive ships VS Code's shell wrapper as bin/rscode, which execs
   # resources/app/out/cli.js. That file is not part of this archive, so the
