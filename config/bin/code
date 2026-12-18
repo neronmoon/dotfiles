@@ -1,0 +1,7 @@
+#!/bin/bash
+# code: RSCode, the default editor (system/rscode-bin), like VS Code's `code`: opens the
+# files or folder and gives the terminal back. With --wait/-w (git's editor) it stays in front.
+for arg; do
+  [[ $arg == --wait || $arg == -w ]] && exec rscode "$@"
+done
+setsid -f rscode "$@" >/dev/null 2>&1
