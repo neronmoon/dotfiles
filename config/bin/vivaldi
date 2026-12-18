@@ -4,25 +4,52 @@
 # FedCm off: no "Sign in to <site> with google.com" popups (Google One Tap through
 # the browser's own sign-in dialog).
 bin="$HOME/.local/share/vivaldi/vivaldi"
-# Our unpacked extensions from config/browser-extensions (Time's theme follows the
-# system's light/dark). Chromium 137+ ignores --load-extension unless the
-# DisableLoadExtensionCommandLineSwitch feature is off.
-ext_dir="$(dirname "$(readlink -f "$0")")/../browser-extensions"
-extensions=$(find "$ext_dir" -mindepth 2 -maxdepth 2 -name manifest.json -printf '%h,' 2>/dev/null)
+here="$(dirname "$(readlink -f "$0")")"
 flags=(--disable-features=FedCm,DisableLoadExtensionCommandLineSwitch)
-[[ -n $extensions ]] && flags+=(--load-extension="${extensions%,}")
+
+# A web app (--app=URL, Time) runs in its own profile, ~/.config/vivaldi-webapps/<host>:
+# its window then stays out of the main browser's session and closed-tab stack
+# (Cmd+Shift+T used to bring back Time's window or put tabs into it). The window
+# class stays vivaldi-<host>__-Default. Only there go our unpacked extensions from
+# config/browser-extensions: Time's theme follows the system's light/dark, and
+# links clicked in the app open in the main Vivaldi through the native host
+# vivaldi-open-in-browser. Chromium 137+ ignores --load-extension unless the
+# DisableLoadExtensionCommandLineSwitch feature is off.
+app=""
+for arg in "$@"; do
+  [[ $arg == --app=* ]] && app=${arg#--app=}
+done
+if [[ -n $app ]]; then
+  host=${app#*://}
+  host=${host%%/*}
+  profile="$HOME/.config/vivaldi-webapps/$host"
+  mkdir -p "$profile/NativeMessagingHosts"
+  # Extension id of open-links-in-browser, fixed by the key in its manifest.
+  cat >"$profile/NativeMessagingHosts/org.neronmoon.open_in_browser.json" <<EOF
+{
+  "name": "org.neronmoon.open_in_browser",
+  "description": "Open a link from a web app in the main Vivaldi",
+  "path": "$here/vivaldi-open-in-browser",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://pbjmlfoajbipehnodmemhbclkoadnbak/"]
+}
+EOF
+  extensions=$(find "$here/../browser-extensions" -mindepth 2 -maxdepth 2 -name manifest.json -printf '%h,' 2>/dev/null)
+  flags+=(--user-data-dir="$profile" --no-first-run --no-default-browser-check)
+  [[ -n $extensions ]] && flags+=(--load-extension="${extensions%,}")
+  exec "$bin" "${flags[@]}" "$@"
+fi
 
 # A link opened while Vivaldi runs: this process only hands the URL to the running
 # browser and exits. Then bring the browser forward the way app-toggle shows it
 # (back from special:hidden, focused, raised): Omarchy's launcher only focuses,
-# which leaves a hidden or covered window out of sight. Web apps (--app) keep
-# their own window, so they are left alone.
+# which leaves a hidden or covered window out of sight.
 running_window() {
   hyprctl clients -j 2>/dev/null |
     jq -r '[.[] | select(.class == "vivaldi-stable")] | sort_by(.focusHistoryID) | .[0].address // empty'
 }
 
-if [[ $# -gt 0 && " $* " != *" --app="* && -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+if [[ $# -gt 0 && -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
   window=$(running_window)
   if [[ -n $window ]]; then
     "$bin" "${flags[@]}" "$@"

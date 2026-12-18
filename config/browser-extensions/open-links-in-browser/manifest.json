@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Open links in the main browser",
+  "version": "1.0",
+  "description": "For a web app in its own Vivaldi profile: a link that would open a browser window there opens in the main Vivaldi instead.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq7QBxke1AkhNxbBdP5oX7b+1CfKFbJgIBBNJNFjDE2TUx3/Nz4ngMzY6m1KD/puRT/coCqR9CRldsQJk4fm4ewLzzNmUxg/6RyDK6vJx4XCXH63lFCbiLtPoel9XJmd7NmeM1DuuPLcPVIVTE4egwOy8YIo/yxeHVl3v7Dm17E3Q7DxjJY08LCD02fojfsO0qBuwpjHTilHr63IIpBWNnHTAlCskZrldjrYpIjoQvf21vVVknR50TBrfzED3Fj0X334VQn+36bmLH3Tp11hEJMFmAUySiK8IUkgph532mrjr3uwMzHvEyIgrSccY/rKV60/CLuxPO/LU2XAbJavWWQIDAQAB",
+  "permissions": [
+    "tabs",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}
