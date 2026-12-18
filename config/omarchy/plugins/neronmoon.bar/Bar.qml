@@ -1059,7 +1059,9 @@ Item {
   function maximizedWindowOn(barWindow) {
     var tl = Hyprland.activeToplevel
     var ipc = tl ? tl.lastIpcObject : null
-    if (!ipc || !ipc.address || (ipc.tags || []).indexOf("maximized") < 0) return null
+    var tags = ipc ? (ipc.tags || []) : []
+    // Ours (hypr/maximized.lua), or Hyprland's for a browser it leaves alone (Vivaldi).
+    if (!ipc || !ipc.address || (tags.indexOf("maximized") < 0 && ipc.fullscreen !== 1)) return null
     var screen = barWindow ? barWindow.screen : null
     var mon = screen ? Hyprland.monitorFor(screen) : null
     if (mon && ipc.monitor !== undefined && mon.id !== ipc.monitor) return null
@@ -2869,15 +2871,16 @@ Item {
 
     function follow(x, y) {
       var win = root.windowByAddress(pullAddress)
-      if (!win || (win.tags || []).indexOf("maximized") >= 0 || !win.size) {
+      if (!win || (win.tags || []).indexOf("maximized") >= 0 || win.fullscreen !== 0 || !win.size) {
         Hyprland.refreshToplevels()
         return
       }
       var p = screenPoint(x, y)
-      var titlebar = 24
+      // Browsers with their own tab strip have no titlebar (hypr/maximized.lua): held by the strip.
+      var titlebar = (win.tags || []).some(function(t) { return t.replace(/\*$/, "") === "chromium-based-browser" }) ? 0 : 24
       var top = root.barScreenBottom(root.targetWindow(gestureArea)) + titlebar
       var nx = Math.round(p.x - pullRatio * win.size[0])
-      var ny = Math.round(Math.max(top, p.y + titlebar / 2))
+      var ny = Math.round(Math.max(top, titlebar > 0 ? p.y + titlebar / 2 : p.y - 12))
       Hyprland.dispatch("hl.dsp.window.move({ x = " + nx + ", y = " + ny + ", relative = false, window = \"address:" + pullAddress + "\" })")
     }
 

@@ -100,6 +100,23 @@ end
 -- keep_place: only take the state away (a half snap places it itself).
 function M.restore(window, keep_place)
   if type(window) ~= "table" and type(window) ~= "userdata" then window = find(window) end
+  if window and M.excluded(window) then
+    hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", window = window }))
+    hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = window }))
+    -- Hyprland gives back the size from before; one as big as the screen is no size to come back to.
+    hl.timer(function()
+      local fresh = find(window.address)
+      if not fresh or not fresh.monitor or not fresh.monitor.width then return end
+      local area = usable_area(fresh.monitor)
+      local x, y = pair(fresh.at)
+      local w, h = pair(fresh.size)
+      if w and w >= area.width - 8 and h >= area.height - 40 then
+        local nw, nh = math.floor(area.width * 0.7), math.floor(area.height * 0.75)
+        geometry(fresh, area.x + math.floor((area.width - nw) / 2), area.y + math.floor((area.height - nh) / 2), nw, nh)
+      end
+    end, { type = "oneshot", timeout = 30 })
+    return
+  end
   if not window or not M.is(window) then return end
   hl.dispatch(hl.dsp.window.tag({ tag = "-" .. TAG, window = window }))
   if keep_place then return end

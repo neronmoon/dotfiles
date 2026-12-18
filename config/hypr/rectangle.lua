@@ -124,7 +124,8 @@ o.rebind("CTRL + SHIFT + bracketleft", "Previous display", o.workspaces.move_win
 -- Omarchy's titlebar, like Chrome's.
 o.window("^(vivaldi-stable|Vivaldi-flatpak)$", { tag = "+chromium-based-browser" })
 if hl.plugin and hl.plugin.hyprbars then
-  hl.window_rule({ match = { class = "^(vivaldi-stable|Vivaldi-flatpak)$" }, ["hyprbars:no_bar"] = "csd" })
+  -- Never a titlebar, maximized or not: Vivaldi has its own buttons in the tab strip.
+  hl.window_rule({ match = { class = "^(vivaldi-stable|Vivaldi-flatpak)$" }, ["hyprbars:no_bar"] = true })
 end
 
 -- New windows open at the size the app asks for, placed by Omarchy (not maximized);
