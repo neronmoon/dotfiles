@@ -19,6 +19,7 @@ Panel {
   readonly property color fg: bar ? bar.foreground : Commons.Color.foreground
   readonly property string family: bar ? bar.fontFamily : Style.font.family
   readonly property int rowHeight: Style.space(34)
+  property var codeField: null
 
   onOpenedChanged: {
     if (opened && host) {
@@ -27,7 +28,7 @@ Panel {
     }
   }
 
-  function focusCode() { if (column.codeField) column.codeField.forceActiveFocus() }
+  function focusCode() { if (root.codeField) root.codeField.forceActiveFocus() }
 
   function stateText(state, name) {
     if (host && host.busy === name) return "подключаюсь…"
@@ -62,7 +63,6 @@ Panel {
         id: column
         width: parent.width
         spacing: Style.space(2)
-        property var codeField: null
 
         Text {
           visible: !root.host || root.host.profiles.length === 0
@@ -151,9 +151,9 @@ Panel {
                 font.family: root.family
                 font.pixelSize: Style.font.body
                 enabled: !root.host || root.host.busy === ""
-                Component.onCompleted: if (entry.asking) column.codeField = code
+                Component.onCompleted: if (entry.asking) root.codeField = code
                 onVisibleChanged: {
-                  if (visible) { column.codeField = code; text = "" }
+                  if (visible) { root.codeField = code; text = "" }
                 }
                 Keys.onReturnPressed: root.host.connectTo(entry.modelData.name, text)
                 Keys.onEnterPressed: root.host.connectTo(entry.modelData.name, text)
