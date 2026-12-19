@@ -1,0 +1,35 @@
+#!/bin/bash
+# Omarchy's Display panel (scale, resolution, refresh, mirror/extend, layout,
+# brightness) in the bar only while an external monitor or TV is connected:
+# clone the built-in omarchy.monitor into ~/.config/omarchy/plugins/<user>.monitor
+# and make its bar icon hide itself when the built-in panel (eDP-*) is the only
+# output. Run again after an Omarchy update to pick up its newer panel code.
+set -euo pipefail
+src=${OMARCHY_PATH:-/usr/share/omarchy}/shell/plugins/panels/monitor
+dst=$HOME/.config/omarchy/plugins/$(whoami).monitor
+[[ -d $dst ]] || omarchy plugin clone omarchy.monitor >/dev/null
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp -a "$src/." "$tmp/"
+rm -f "$tmp/manifest.json"
+anchor='  ipcTarget: "omarchy.monitor"'
+if ! grep -qxF "$anchor" "$tmp/Panel.qml"; then
+  # Omarchy changed the panel: keep it working, just always shown.
+  cp -a "$tmp/." "$dst/"
+  echo "monitor-panel-external: anchor not found; installed Omarchy's panel, always visible" >&2
+  exit 1
+fi
+cat >"$tmp/visible.qml" <<'EOF'
+  // Only with an external monitor or TV (any output but the built-in eDP panel),
+  // or while the panel is open, so unplugging doesn't yank it from under you.
+  visible: opened || (function () {
+    var screens = Quickshell.screens
+    for (var i = 0; i < screens.length; i++)
+      if (!String(screens[i].name).startsWith("eDP")) return true
+    return false
+  })()
+EOF
+sed -i "/^$anchor\$/r $tmp/visible.qml" "$tmp/Panel.qml"
+rm "$tmp/visible.qml"
+cp -a "$tmp/." "$dst/"
+echo "monitor-panel-external: $dst updated"
