@@ -420,7 +420,7 @@ if ! $IS_VM; then
   sudo systemctl daemon-reload
   sudo systemctl reset-failed speakersafetyd.service
   sudo systemctl restart speakersafetyd.service
-  # Caps Lock only by holding the key 3 s; a tap and Shift + Caps switch layout (system/keyd/default.conf).
+  # Caps Lock only by holding the key 2 s; a tap and Shift + Caps switch layout (system/keyd/default.conf).
   sudo pacman -S --needed --noconfirm keyd
   sudo install -Dm0644 "$ROOT/system/keyd/default.conf" /etc/keyd/default.conf
   sudo systemctl enable keyd.service
