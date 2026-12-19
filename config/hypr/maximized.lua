@@ -117,10 +117,24 @@ function M.restore(window, keep_place)
   if g then geometry(window, g.x, g.y, g.w, g.h) end
 end
 
+-- Whether the window still fills the screen under the bar, as maximize left it.
+local function fills(window)
+  if not window.monitor or not window.monitor.width then return true end
+  local area = usable_area(window.monitor)
+  local x, y = pair(window.at)
+  local w, h = pair(window.size)
+  if not x or not w then return true end
+  return math.abs(x - area.x) <= 4 and math.abs(y - area.y) <= 4
+    and math.abs(w - area.width) <= 4 and math.abs(h - area.height) <= 4
+end
+
+-- A maximized window moved or resized by hand (Vivaldi by its tab strip, any
+-- window with Super + drag) is filled out again first; only one that still
+-- fills the screen goes back to its size from before.
 function M.toggle(window)
   if type(window) ~= "table" and type(window) ~= "userdata" then window = find(window) end
   if not window then return end
-  if M.is(window) then M.restore(window) else M.maximize(window) end
+  if M.is(window) and fills(window) then M.restore(window) else M.maximize(window) end
 end
 
 nm_max = M
