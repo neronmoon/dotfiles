@@ -411,6 +411,12 @@ if ! $IS_VM; then
   sudo install -Dm0644 "$ROOT/system/deep-sleep/apple-deep-sleep.service" /etc/systemd/system/apple-deep-sleep.service
   sudo systemctl daemon-reload
   sudo systemctl enable apple-deep-sleep.service
+  # Speakers on the sleep kernel: select the daemon's interface before speakersafetyd
+  # takes the volume lock (system/speakers/select-volume-unlock.conf).
+  sudo install -Dm0644 "$ROOT/system/speakers/select-volume-unlock.conf" /etc/systemd/system/speakersafetyd.service.d/60-select-volume-unlock.conf
+  sudo systemctl daemon-reload
+  sudo systemctl reset-failed speakersafetyd.service
+  sudo systemctl restart speakersafetyd.service
 fi
 # No GTK/libadwaita animations: new Ghostty tabs appear at once instead of sliding in.
 gsettings set org.gnome.desktop.interface enable-animations false
