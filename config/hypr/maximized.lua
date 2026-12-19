@@ -150,6 +150,10 @@ end
 
 if hl.plugin and hl.plugin.hyprbars then
   hl.window_rule({ match = { tag = TAG }, ["hyprbars:no_bar"] = true })
+  -- Browsers with their own tab strip: never a titlebar. Here, after toggles.lua,
+  -- because Omarchy's own rule for them ("csd": a bar whenever the browser stops
+  -- drawing its frame) is set there, after the user files, and would win.
+  hl.window_rule({ match = { tag = "chromium-based-browser" }, ["hyprbars:no_bar"] = true })
 end
 
 hl.on("window.fullscreen", function(window)
