@@ -66,8 +66,9 @@ end
 local M = {}
 
 -- Browsers with their own tab strip and buttons (Vivaldi, Chrome: tagged in
--- rectangle.lua / by Omarchy) keep Hyprland's own maximize: no titlebar ever,
--- no buttons in the top bar. Their web apps aren't tagged and work as above.
+-- rectangle.lua / by Omarchy) maximize the same way, but never have a titlebar
+-- and get no buttons in the top bar (neronmoon.window-controls checks this tag).
+-- Their web apps aren't tagged and get the buttons.
 function M.excluded(window)
   return window ~= nil and has_tag(window, "chromium-based-browser")
 end
@@ -79,10 +80,6 @@ end
 function M.maximize(window)
   if type(window) ~= "table" and type(window) ~= "userdata" then window = find(window) end
   if not window or not window.monitor or not window.monitor.width then return end
-  if M.excluded(window) then
-    hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "set", window = window }))
-    return
-  end
   -- Already maximized: only fit it to the screen again, keeping the size to restore.
   if not M.is(window) then
     local x, y = pair(window.at)
@@ -100,25 +97,9 @@ end
 -- keep_place: only take the state away (a half snap places it itself).
 function M.restore(window, keep_place)
   if type(window) ~= "table" and type(window) ~= "userdata" then window = find(window) end
-  if window and M.excluded(window) then
-    hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", window = window }))
-    hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = window }))
-    -- Hyprland gives back the size from before; one as big as the screen is no size to come back to.
-    hl.timer(function()
-      local fresh = find(window.address)
-      if not fresh or not fresh.monitor or not fresh.monitor.width then return end
-      local area = usable_area(fresh.monitor)
-      local x, y = pair(fresh.at)
-      local w, h = pair(fresh.size)
-      if w and w >= area.width - 8 and h >= area.height - 40 then
-        local nw, nh = math.floor(area.width * 0.7), math.floor(area.height * 0.75)
-        geometry(fresh, area.x + math.floor((area.width - nw) / 2), area.y + math.floor((area.height - nh) / 2), nw, nh)
-      end
-    end, { type = "oneshot", timeout = 30 })
-    return
-  end
   if not window or not M.is(window) then return end
   hl.dispatch(hl.dsp.window.tag({ tag = "-" .. TAG, window = window }))
+  hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = window }))
   if keep_place then return end
   local g = saved[key(window.address)]
   -- A size as big as the screen (a window that opened maximized, or was stretched
@@ -139,16 +120,14 @@ end
 function M.toggle(window)
   if type(window) ~= "table" and type(window) ~= "userdata" then window = find(window) end
   if not window then return end
-  if M.excluded(window) then
-    hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle", window = window }))
-  elseif M.is(window) then M.restore(window) else M.maximize(window) end
+  if M.is(window) then M.restore(window) else M.maximize(window) end
 end
 
 nm_max = M
 
 -- Hyprland's maximized state, from any source, becomes ours.
 local function adopt(window)
-  if not window or fullscreen_state(window) ~= 1 or M.excluded(window) then return end
+  if not window or fullscreen_state(window) ~= 1 then return end
   hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", window = window }))
   hl.timer(function()
     M.maximize(find(window.address) or window)
@@ -161,6 +140,15 @@ end
 
 hl.on("window.fullscreen", function(window)
   hl.timer(function() adopt(find(window.address) or window) end, { type = "oneshot", timeout = 1 })
+end)
+
+-- The focused window comes to the front, as on macOS, however it got focus
+-- (Cmd+Tab, the dock, a notification, a focus dispatch): screen-sized windows
+-- would otherwise hide it.
+hl.on("window.active", function(window)
+  if window and window.address and window.floating then
+    hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = window }))
+  end
 end)
 
 hl.on("window.close", function(window)

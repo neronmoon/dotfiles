@@ -23,7 +23,9 @@ BarWidget {
     var mine = root.QsWindow.window ? Hyprland.monitorFor(root.QsWindow.window.screen) : null
     return !mon || !mine || mon === mine
   }
-  readonly property bool shown: !vertical && !!ipc && (ipc.tags || []).indexOf("maximized") >= 0 && sameMonitor
+  // Browsers with their own tab strip keep their own buttons (hypr/maximized.lua).
+  readonly property bool browser: !!ipc && (ipc.tags || []).some(function(t) { return String(t).replace(/\*$/, "") === "chromium-based-browser" })
+  readonly property bool shown: !vertical && !!ipc && (ipc.tags || []).indexOf("maximized") >= 0 && !browser && sameMonitor
   readonly property string address: ipc && ipc.address ? String(ipc.address) : ""
   readonly property int dot: 12
   property bool hovered: hover.hovered
