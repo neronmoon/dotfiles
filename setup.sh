@@ -420,6 +420,11 @@ if ! $IS_VM; then
   sudo systemctl daemon-reload
   sudo systemctl reset-failed speakersafetyd.service
   sudo systemctl restart speakersafetyd.service
+  # Caps Lock only by holding the key 3 s; a tap and Shift + Caps switch layout (system/keyd/default.conf).
+  sudo pacman -S --needed --noconfirm keyd
+  sudo install -Dm0644 "$ROOT/system/keyd/default.conf" /etc/keyd/default.conf
+  sudo systemctl enable keyd.service
+  sudo keyd reload 2>/dev/null || sudo systemctl restart keyd.service
 fi
 # No GTK/libadwaita animations: new Ghostty tabs appear at once instead of sliding in.
 gsettings set org.gnome.desktop.interface enable-animations false
