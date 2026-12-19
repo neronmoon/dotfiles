@@ -51,3 +51,14 @@ hl.on("window.open", function(window)
   end
 end)
 
+-- Окна игры onlyup, которые запускает агент (tools/bg.sh ставит app id "onlyup-agent"):
+-- плавают справа поверх всего и не забирают фокус ни при открытии, ни при активации.
+-- Обычный запуск игры (класс "love") это правило не трогает.
+o.window("^onlyup-agent$", {
+  float = true,
+  no_initial_focus = true,
+  focus_on_activate = false,
+  size = { "(monitor_h*0.36)", "(monitor_h*0.55)" },
+  move = { "(monitor_w-window_w-24)", "(monitor_h*0.06)" },
+  no_dim = true,
+})
