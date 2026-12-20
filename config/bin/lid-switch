@@ -1,0 +1,25 @@
+#!/bin/bash
+# Lid close/open wrapper around Omarchy's own handlers (bound in ~/.config/hypr/lid.lua).
+# On external power logind ignores the lid (no suspend) and with passwordless
+# login Omarchy doesn't lock, so nothing turned the panel off: its backlight
+# stayed on under the closed lid. Close without an external display: panel off
+# (DPMS), then suspend. With one (clamshell) nothing changes. Open: panel on.
+internal=$(omarchy-hyprland-monitor-laptop)
+dpms() { [[ -n $internal ]] && hyprctl dispatch "hl.dsp.dpms({ action = \"$1\", monitor = \"$internal\" })" >/dev/null 2>&1; }
+
+case "$1" in
+close)
+  omarchy-system-lid-close
+  # Then sleep, on the charger too (logind ignores the lid there). Re-check after
+  # a pause so a quick close/open or a display still connecting doesn't suspend.
+  if omarchy-hw-laptop-closed && ! omarchy-hw-external-monitors; then
+    dpms disable
+    sleep 3
+    if omarchy-hw-laptop-closed && ! omarchy-hw-external-monitors; then systemctl suspend; fi
+  fi
+  ;;
+open)
+  omarchy-system-lid-open
+  omarchy-hw-laptop-closed || dpms enable
+  ;;
+esac

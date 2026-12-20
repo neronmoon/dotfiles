@@ -249,9 +249,9 @@ omarchy plugin enable neronmoon.sysload >/dev/null 2>&1 || true
 "$HOME/.local/bin/notifications-swipe" || true
 # (its place on the bar, right after the fold arrow, is already in config/omarchy/shell.json)
 # appearance-toggle (Spotlight: "Toggle System Appearance") is linked with the rest of config/bin above.
-# Display panel (scale, resolution, mirror, layout) in the bar only while an
-# external monitor or TV is connected: Omarchy's own panel, cloned and patched.
-"$HOME/.local/bin/monitor-panel-external" || true
+
+# mpv plays video and audio by default (instead of Omaview); pictures stay in Omaview.
+xdg-mime default mpv.desktop $(sed -n 's/^MimeType=//p' /usr/share/applications/mpv.desktop | tr ';' '\n' | grep -E '^(video|audio)/')
 
 # Everyday programs: torrents, the AWS CLI and the GitHub CLI.
 sudo pacman -S --needed --noconfirm qbittorrent aws-cli-v2 github-cli
