@@ -4,7 +4,7 @@ local editor = os.getenv("HOME") .. "/.local/bin/editor-toggle "
 o.bind("ALT + S", "Toggle current editor", editor .. "toggle")
 o.rebind("SUPER + ALT + SHIFT + M", "Next editor", editor .. "next")
 o.bind("ALT + X", "Toggle Cursor", toggle .. "cursor cursor")
-o.bind("ALT + E", "Toggle Telegram", toggle .. "'org.telegram.desktop|TelegramDesktop' telegram-gpu")
+o.bind("ALT + E", "Toggle Telegram (Quill)", toggle .. "'org.shinycake.quill' quill")
 -- Private web apps by name (addresses in ~/.config/omarchy-private/webapps).
 o.bind("ALT + T", "Toggle Time", os.getenv("HOME") .. "/.local/bin/webapp-toggle Time")
 

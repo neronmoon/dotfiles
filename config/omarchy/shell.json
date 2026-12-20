@@ -109,9 +109,9 @@
     "pinned": [
       "folio",
       "vivaldi-stable",
-      "org.telegram",
       "Time",
-      "com.mitchellh.ghostty"
+      "com.mitchellh.ghostty",
+      "org.shinycake.quill"
     ],
     "position": "bottom",
     "visibility": "first-app"

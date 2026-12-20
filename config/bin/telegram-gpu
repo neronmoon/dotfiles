@@ -1,6 +1,0 @@
-#!/bin/sh
-# Native Telegram (GPU via host mesa-aurora). Arch ARM telegram-desktop 7.4.1 is linked
-# against libjxl 0.12 while system has 0.13 -> use locally built libjxl 0.12.
-# Remove this wrapper (and ~/.local/opt/telegram-compat) once the package is rebuilt.
-export LD_LIBRARY_PATH="$HOME/.local/opt/telegram-compat/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-exec /usr/bin/Telegram "$@"

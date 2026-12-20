@@ -166,7 +166,7 @@ omarchy default terminal ghostty >/dev/null 2>&1 ||
 if pacman -Q superwhisper-bin &>/dev/null; then
   yes | omarchy remove dictation superwhisper
 fi
-# Removing Superwhisper drops pipewire-pulse with it, and Chrome/Telegram need it for sound.
+# Removing Superwhisper drops pipewire-pulse with it, and Chrome needs it for sound.
 sudo pacman -S --needed --noconfirm pipewire-pulse
 systemctl --user enable --now pipewire-pulse.socket
 
@@ -175,26 +175,22 @@ if pacman -Q obsidian &>/dev/null; then
 fi
 
 # No Flatpak apps: Flathub's Mesa doesn't know the GPU driver (aurora), so they draw
-# on the CPU (Telegram scrolled at 110% CPU). Telegram is the Arch ARM package; it is
-# linked against an older libjxl than the repo ships, so config/bin/telegram-gpu runs
-# it with libjxl 0.12 built by config/bin/telegram-libjxl-compat.
-sudo pacman -S --needed --noconfirm telegram-desktop
-"$HOME/.local/bin/telegram-libjxl-compat"
-# D-Bus activation (launcher, tg:// links) must go through the wrapper too; the
-# entry itself is config/applications/org.telegram.desktop.desktop.
-mkdir -p "$HOME/.local/share/dbus-1/services"
-printf '[D-BUS Service]\nName=org.telegram.desktop\nExec=%s\n' "$HOME/.local/bin/telegram-gpu" >"$HOME/.local/share/dbus-1/services/org.telegram.desktop.service"
-# tg:// links go to that entry, not to the userapp-Telegram Desktop-*.desktop copies
-# Telegram writes itself (they run Telegram without the wrapper).
-xdg-mime default org.telegram.desktop.desktop x-scheme-handler/tg
-rm -f "$HOME/.local/share/applications/userapp-Telegram Desktop-"*.desktop
-# The old Flatpak Telegram's account and settings move over once (same version or
-# older Telegram may drop per-account settings it can't read).
-flatpak_tg=$HOME/.var/app/org.telegram.desktop/data/TelegramDesktop/tdata
-if [[ ! -e $HOME/.local/share/TelegramDesktop/tdata && -d $flatpak_tg ]] && ! pgrep -x Telegram >/dev/null; then
-  mkdir -p "$HOME/.local/share/TelegramDesktop"
-  cp -a "$flatpak_tg" "$HOME/.local/share/TelegramDesktop/"
+# on the CPU (Telegram scrolled at 110% CPU).
+# Telegram is Quill (github.com/shinycake/quill), installed by its own script into
+# ~/.local/opt/quill. Its desktop entry (the installer's, rewritten on each install) gets
+# the Telegram icon from config/icons and takes tg:// links. The local build with touchpad inertia
+# (quill-smooth) and the own API keys in ~/.config/quill-api.env are set up by hand.
+if [[ ! -x $HOME/.local/opt/quill/quill ]]; then
+  curl -fsSL https://raw.githubusercontent.com/shinycake/quill/main/scripts/linux-web-install.sh | QUILL_NO_OPEN=1 bash
 fi
+for f in "$SRC"/icons/hicolor/*/apps/*.png; do
+  rel=${f#"$SRC/icons/hicolor/"}
+  mkdir -p "$HOME/.local/share/icons/hicolor/$(dirname "$rel")"
+  cp "$f" "$HOME/.local/share/icons/hicolor/$rel"
+done
+sed -i 's/^Icon=quill$/Icon=telegram/' "$HOME/.local/share/applications/org.shinycake.quill.desktop"
+xdg-mime default org.shinycake.quill.desktop x-scheme-handler/tg
+rm -f "$HOME/.local/share/applications/userapp-Telegram Desktop-"*.desktop
 if command -v flatpak >/dev/null; then
   for app in org.telegram.desktop com.vivaldi.Vivaldi; do
     flatpak info --user "$app" &>/dev/null && flatpak uninstall --user -y --noninteractive "$app"
