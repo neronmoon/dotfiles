@@ -35,6 +35,11 @@ o.rebind("SUPER + SPACE", "Spotlight (Ctrl+Space)", hl.dsp.global("neronmoon:spo
 hl.unbind("SUPER + K")
 if _G.bind_registry then _G.bind_registry["SUPER+K"] = nil end
 
+-- Brightness down past the lowest step turns the built-in screen's backlight off, as on a Mac
+-- (config/bin/brightness-display); brightness up turns it back on.
+o.rebind("XF86MonBrightnessDown", "Brightness down", "$HOME/.local/bin/brightness-display 5%-", { locked = true, repeating = true })
+o.rebind("XF86MonBrightnessUp", "Brightness up", "$HOME/.local/bin/brightness-display +5%", { locked = true, repeating = true })
+
 require("hypr.app-toggle")
 require("hypr.rectangle")
 require("hypr.screenshots")

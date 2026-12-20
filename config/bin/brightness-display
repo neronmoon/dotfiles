@@ -1,0 +1,21 @@
+#!/bin/bash
+# Brightness keys as on a Mac: one more step down from the lowest level turns the built-in
+# panel's backlight off (0), and brightness up brings it back (0 → 1% → ...). Omarchy's
+# omarchy-brightness-display stops at 1%; everything else is left to it (external
+# monitors, DDC, Apple displays, the OSD, the step sizes).
+step="$1"
+monitor="$(omarchy-hyprland-monitor-focused 2>/dev/null || true)"
+if [[ $step == "5%-" && ( -z $monitor || $monitor =~ ^(eDP|LVDS|DSI)- ) ]]; then
+  device="$(omarchy-hw-display)" || exec omarchy-brightness-display "$step"
+  IFS=, read -r _ _ raw pct _ < <(brightnessctl -d "$device" -m)
+  pct=${pct%\%}
+  if (( raw == 0 )); then
+    omarchy-osd -i brightness -p 0
+    exit 0
+  elif [[ $pct =~ ^[0-9]+$ ]] && (( pct <= 1 )); then
+    brightnessctl -d "$device" -q set 0
+    omarchy-osd -i brightness -p 0
+    exit 0
+  fi
+fi
+exec omarchy-brightness-display "$step"
