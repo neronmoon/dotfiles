@@ -1,7 +1,9 @@
 // CPU load, memory in use and network traffic, left of the notch. One small bash loop reads
 // /proc every 2 seconds and prints "cpu% rx-bytes/s tx-bytes/s mem-used-kB mem-total-kB".
-// Click opens a mini monitor: graphs of the last two minutes and the five apps using
-// the most CPU (config/bin/sysload-top, which runs only while it is open).
+// Temperatures ride along: the hottest CPU core and the hottest GPU sensor, in °C.
+// Click opens a mini monitor: graphs of the last two minutes and the top five apps,
+// sorted by CPU or memory by clicking the column header (config/bin/sysload-top,
+// which runs only while it is open).
 
 import QtQuick
 import Quickshell
@@ -19,13 +21,25 @@ BarWidget {
   property real tx: 0
   property real memUsed: 0
   property real memTotal: 0
+  property int cpuTemp: 0
+  property int gpuTemp: 0
   // The last two minutes, one point per sample, kept even while the popup is closed.
   readonly property int historySize: 60
   property var cpuHistory: []
   property var memHistory: []
   property var rxHistory: []
   property var txHistory: []
+  property var cpuTempHistory: []
+  property var gpuTempHistory: []
   property var apps: []
+  // "cpu" or "mem": the column the top apps are sorted by.
+  property string sortBy: "cpu"
+  readonly property var sortedApps: {
+    var key = root.sortBy, other = key === "cpu" ? "mem" : "cpu"
+    return root.apps.slice().sort(function(a, b) {
+      return (Number(b[key]) - Number(a[key])) || (Number(b[other]) - Number(a[other]))
+    }).slice(0, 5)
+  }
   property bool popupOpen: false
   function close() { popupOpen = false }
 
@@ -47,8 +61,18 @@ BarWidget {
   implicitHeight: barSize
 
   // VPN tunnels carry the same bytes as the real interface: count real ones only.
+  // Temperatures: CPU from the cpu-* thermal zones, GPU from hwmon sensors labelled
+  // GPU (Apple SMC); 0 when the machine has none.
   readonly property string sampler: '
+    cz=(); for z in /sys/class/thermal/thermal_zone*; do
+      read -r ty < "$z/type" 2>/dev/null; case $ty in cpu-*|x86_pkg_temp|*cpu*) cz+=("$z/temp") ;; esac
+    done
+    gz=(); for l in /sys/class/hwmon/hwmon*/temp*_label; do
+      read -r lb < "$l" 2>/dev/null; case $lb in GPU*) gz+=("${l%_label}_input") ;; esac
+    done
+    maxof() { m=0; for f in "$@"; do read -r v < "$f" 2>/dev/null || continue; [ "$v" -gt "$m" ] && m=$v; done; }
     read_all() {
+      maxof "${cz[@]}"; ct=$((m / 1000)); maxof "${gz[@]}"; gt=$((m / 1000))
       read -r _ a b c d e f g h _ < /proc/stat
       idle=$((d + e)); total=$((a + b + c + d + e + f + g + h))
       rx=0; tx=0
@@ -67,7 +91,7 @@ BarWidget {
       read_all
       dt=$((total - pt)); cpu=0
       [ $dt -gt 0 ] && cpu=$(( (100 * (dt - (idle - pi))) / dt ))
-      echo "$cpu $(( (rx - pr) / 2 )) $(( (tx - px) / 2 )) $((mt - ma)) $mt"
+      echo "$cpu $(( (rx - pr) / 2 )) $(( (tx - px) / 2 )) $((mt - ma)) $mt $ct $gt"
       pi=$idle pt=$total pr=$rx px=$tx
     done'
 
@@ -77,12 +101,16 @@ BarWidget {
     stdout: SplitParser {
       onRead: function(line) {
         var p = String(line).trim().split(/\s+/)
-        if (p.length !== 5) return
+        if (p.length !== 7) return
         root.cpu = Math.max(0, Math.min(100, Number(p[0]) || 0))
         root.rx = Math.max(0, Number(p[1]) || 0)
         root.tx = Math.max(0, Number(p[2]) || 0)
         root.memUsed = Math.max(0, Number(p[3]) || 0)
         root.memTotal = Math.max(0, Number(p[4]) || 0)
+        root.cpuTemp = Math.max(0, Math.min(150, Number(p[5]) || 0))
+        root.gpuTemp = Math.max(0, Math.min(150, Number(p[6]) || 0))
+        root.cpuTempHistory = root.pushed(root.cpuTempHistory, root.cpuTemp)
+        root.gpuTempHistory = root.pushed(root.gpuTempHistory, root.gpuTemp)
         root.cpuHistory = root.pushed(root.cpuHistory, root.cpu)
         root.memHistory = root.pushed(root.memHistory, root.memTotal > 0 ? 100 * root.memUsed / root.memTotal : 0)
         root.rxHistory = root.pushed(root.rxHistory, root.rx)
@@ -173,7 +201,7 @@ BarWidget {
       onRead: function(line) {
         try {
           var data = JSON.parse(String(line))
-          if (data && Array.isArray(data.apps)) root.apps = data.apps.slice(0, 5)
+          if (data && Array.isArray(data.apps)) root.apps = data.apps.slice(0, 20)
         } catch (e) {}
       }
     }
@@ -230,13 +258,28 @@ BarWidget {
         second: root.txHistory
         maxValue: root.maxOf(root.rxHistory, root.txHistory)
       }
+      Graph {
+        visible: root.cpuTemp > 0
+        label: "Temperature"
+        value: "CPU " + root.cpuTemp + "°" + (root.gpuTemp > 0 ? "  GPU " + root.gpuTemp + "°" : "")
+        values: root.cpuTempHistory
+        second: root.gpuTemp > 0 ? root.gpuTempHistory : null
+        maxValue: 100
+      }
 
       Rectangle { width: parent.width; height: 1; color: root.popText; opacity: 0.12 }
 
-      PopText { text: "Top apps"; opacity: 0.6; font.pixelSize: Style.font.caption }
+      // Header: click CPU or Memory to sort the list by that column.
+      Item {
+        width: column.width
+        height: Math.max(topLabel.implicitHeight, cpuHead.implicitHeight)
+        PopText { id: topLabel; text: "Top apps"; opacity: 0.6; font.pixelSize: Style.font.caption }
+        SortHead { id: cpuHead; anchors.right: memHead.left; anchors.rightMargin: Style.space(12); width: cpuProbe.implicitWidth; key: "cpu"; text: "CPU" }
+        SortHead { id: memHead; anchors.right: parent.right; width: memProbe.implicitWidth; key: "mem"; text: "Memory" }
+      }
 
       Repeater {
-        model: root.apps
+        model: root.sortedApps
         Item {
           required property var modelData
           width: column.width
@@ -256,13 +299,14 @@ BarWidget {
             width: cpuProbe.implicitWidth
             horizontalAlignment: Text.AlignRight
             text: Number(modelData.cpu).toFixed(1) + "%"
+            opacity: root.sortBy === "cpu" ? 1 : 0.6
           }
           PopText {
             id: appMem
             anchors.right: parent.right
             width: memProbe.implicitWidth
             horizontalAlignment: Text.AlignRight
-            opacity: 0.6
+            opacity: root.sortBy === "mem" ? 1 : 0.6
             text: root.mib(Number(modelData.mem))
           }
         }
@@ -284,6 +328,22 @@ BarWidget {
           }
         }
       }
+    }
+  }
+
+  // A column header that sorts the top apps by its key; the active one is in the accent color.
+  component SortHead: PopText {
+    property string key
+    readonly property bool current: root.sortBy === key
+    horizontalAlignment: Text.AlignRight
+    font.pixelSize: Style.font.caption
+    color: current ? root.accent : root.popText
+    opacity: current ? 1 : 0.6
+    MouseArea {
+      anchors.fill: parent
+      anchors.margins: -Style.space(4)
+      cursorShape: Qt.PointingHandCursor
+      onClicked: root.sortBy = parent.key
     }
   }
 

@@ -157,6 +157,12 @@ end
 
 o.rebind("CTRL + LEFT", "Line start (Cmd+Left)", terminal_or("CTRL", "A", "", "Home"))
 o.rebind("CTRL + RIGHT", "Line end (Cmd+Right)", terminal_or("CTRL", "E", "", "End"))
+-- Cmd+Up / Cmd+Down: to the top / bottom of the page or text, as on a Mac (Ctrl+Home / Ctrl+End);
+-- with Shift — select to there. Terminals get the keys as they are.
+o.rebind("CTRL + UP", "Top of page (Cmd+Up)", terminal_or("CTRL", "Up", "CTRL", "Home"))
+o.rebind("CTRL + DOWN", "Bottom of page (Cmd+Down)", terminal_or("CTRL", "Down", "CTRL", "End"))
+o.rebind("CTRL + SHIFT + UP", "Select to top (Cmd+Shift+Up)", terminal_or("CTRL + SHIFT", "Up", "CTRL + SHIFT", "Home"))
+o.rebind("CTRL + SHIFT + DOWN", "Select to bottom (Cmd+Shift+Down)", terminal_or("CTRL + SHIFT", "Down", "CTRL + SHIFT", "End"))
 o.rebind("CTRL + BACKSPACE", "Delete to line start (Cmd+Backspace)", terminal_or("CTRL", "U", "SHIFT", "Home", true))
 o.rebind("CTRL + K", "Clear terminal (Cmd+K)", terminal_or("CTRL", "L", "CTRL", "K"))
 

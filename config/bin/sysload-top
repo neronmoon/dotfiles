@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Apps using the most CPU, for the sysload bar widget's popup.
+"""Apps using the most CPU and the most memory, for the sysload bar widget's popup.
 
 Every 2 seconds prints one JSON line: {"apps": [{"name", "cpu", "mem"}, ...]}.
 Processes are grouped by their systemd scope, so all of Vivaldi's or Cursor's
 processes count as one app; cpu is the share of the whole machine (all cores),
-mem the resident memory in MiB. Runs only while the popup is open.
+mem the resident memory in MiB. The list is the five busiest by CPU plus the five
+largest by memory, so the popup can sort by either. Runs only while the popup is open.
 """
 import glob, json, os, re, sys, time
 
@@ -145,7 +146,9 @@ def main():
         for pid in list(groups):
             if pid not in cur:
                 del groups[pid]
-        top = sorted(apps.values(), key=lambda a: (a["cpu"], a["mem"]), reverse=True)[:5]
+        by_cpu = sorted(apps.values(), key=lambda a: (a["cpu"], a["mem"]), reverse=True)[:5]
+        by_mem = sorted(apps.values(), key=lambda a: (a["mem"], a["cpu"]), reverse=True)[:5]
+        top = by_cpu + [a for a in by_mem if a not in by_cpu]
         for a in top:
             a["cpu"] = round(a["cpu"], 1)
             a["mem"] = round(a["mem"] / 1048576)
