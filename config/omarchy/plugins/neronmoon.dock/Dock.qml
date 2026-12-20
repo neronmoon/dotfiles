@@ -233,7 +233,12 @@ Item {
   }
 
   function launchEntry(entry) {
-    if (entry && root.appLibrary) root.appLibrary.launch(entry.id, entry.name)
+    if (!entry) return
+    if (root.appLibrary) root.appLibrary.launch(entry.id, entry.name)
+    // A third-party plugin gets no appLibrary from the shell (only "menu" plugins
+    // do), so a pinned app that isn't running launched nothing. Start it the way
+    // Omarchy's agents panel does.
+    else Util.execArgv(["uwsm-app", "--", "gtk-launch", entry.id + ".desktop"])
   }
 
   function activate(item) {
