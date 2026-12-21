@@ -114,6 +114,12 @@ sudo systemctl restart rtkit-daemon
 # The mount change takes effect after a reboot.
 sudo systemctl mask tmp.mount
 sudo install -Dm0644 "$ROOT/system/tmpfiles/tmp.conf" /etc/tmpfiles.d/tmp.conf
+# Bigger connection tracking table with shorter timeouts for unanswered UDP and SYNs: a DHT crawler
+# filled the default one and the kernel dropped packets (system/conntrack/90-conntrack.conf).
+sudo install -Dm0644 "$ROOT/system/conntrack/conntrack.conf" /etc/modules-load.d/conntrack.conf
+sudo install -Dm0644 "$ROOT/system/conntrack/90-conntrack.conf" /etc/sysctl.d/90-conntrack.conf
+sudo modprobe nf_conntrack
+sudo sysctl -q -p /etc/sysctl.d/90-conntrack.conf
 # Hardware cursor on the Mac's display: aquamarine and Hyprland with the cursor-plane
 # patches (config/bin/cursor-plane-build), switched on by config/uwsm/env.d/30-cursor-plane.
 if ! $IS_VM; then
