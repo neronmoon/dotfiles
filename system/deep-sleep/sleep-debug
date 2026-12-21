@@ -1,0 +1,34 @@
+#!/bin/sh
+# systemd-sleep hook: a trail for sleeps that never come back (/usr/lib/systemd/system-sleep/).
+# pre:  turns on the kernel's PM debug messages (each phase and device time goes to the
+#       journal after a good resume), writes /var/lib/sleep-debug/pending with the state
+#       before sleep and forces the journal and the disk to sync, so nothing before the
+#       sleep is lost if the machine dies inside it.
+# post: the sleep came back, the marker is removed.
+# sleep-debug-check.service finds a marker left over at boot and saves a report.
+D=/var/lib/sleep-debug
+case "$1" in
+pre)
+  echo 1 > /sys/power/pm_debug_messages 2>/dev/null
+  echo 1 > /sys/power/pm_print_times 2>/dev/null
+  mkdir -p $D
+  {
+    echo "time: $(date -Is)  boot: $(cat /proc/sys/kernel/random/boot_id)  op: $2"
+    echo "kernel: $(uname -r)  mem_sleep: $(cat /sys/power/mem_sleep)"
+    for b in /sys/class/power_supply/*; do
+      [ -e "$b/type" ] || continue
+      echo "$(basename $b): $(cat $b/type) $(cat $b/status 2>/dev/null) $(cat $b/capacity 2>/dev/null)% online=$(cat $b/online 2>/dev/null) temp=$(cat $b/temp 2>/dev/null)"
+    done
+    echo "suspend_stats: $(grep -r . /sys/power/suspend_stats/ 2>/dev/null | sed 's|.*/||' | tr '\n' ' ')"
+    echo "apple_sleep: $(grep -r . /sys/module/apple_sleep/parameters/ 2>/dev/null | sed 's|.*/||' | tr '\n' ' ')"
+    echo "displays: $(for c in /sys/class/drm/card*-*; do echo -n "$(basename $c)=$(cat $c/status) "; done)"
+  } > $D/pending
+  journalctl --sync 2>/dev/null
+  sync
+  ;;
+post)
+  rm -f $D/pending
+  sync
+  ;;
+esac
+exit 0

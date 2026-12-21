@@ -1,0 +1,19 @@
+#!/bin/sh
+# At boot: if the last sleep left /var/lib/sleep-debug/pending, the machine died inside
+# it (no resume). Save the state before sleep and the end of the previous boot's
+# journal to /var/log/sleep-debug/<time>.log and say so in the journal.
+D=/var/lib/sleep-debug
+[ -f $D/pending ] || exit 0
+mkdir -p /var/log/sleep-debug
+F=/var/log/sleep-debug/$(date +%Y%m%d-%H%M%S).log
+{
+  echo "=== The sleep below never returned; this boot started $(uptime -s)"
+  cat $D/pending
+  echo; echo "=== Previous boot, last 400 lines"
+  journalctl -b -1 -n 400 --no-pager -o short-iso 2>&1
+  echo; echo "=== Previous boot, kernel, last 150 lines"
+  journalctl -b -1 -k -n 150 --no-pager -o short-iso 2>&1
+} > "$F"
+rm -f $D/pending
+echo "<3>previous sleep never returned (machine reset inside suspend); report: $F"
+exit 0

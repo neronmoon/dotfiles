@@ -1,0 +1,10 @@
+[Unit]
+Description=Report a sleep that never returned (sleep-debug)
+After=local-fs.target systemd-journald.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sleep-debug-check
+
+[Install]
+WantedBy=multi-user.target

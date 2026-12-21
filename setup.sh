@@ -425,6 +425,13 @@ if ! $IS_VM; then
   sudo install -Dm0644 "$ROOT/system/deep-sleep/apple-deep-sleep.service" /etc/systemd/system/apple-deep-sleep.service
   sudo systemctl daemon-reload
   sudo systemctl enable apple-deep-sleep.service
+  # Trail for a sleep that never comes back (system/deep-sleep/sleep-debug): PM debug
+  # messages, a synced marker before each sleep, a report at the next boot.
+  sudo install -Dm0755 "$ROOT/system/deep-sleep/sleep-debug" /usr/lib/systemd/system-sleep/sleep-debug
+  sudo install -Dm0755 "$ROOT/system/deep-sleep/sleep-debug-check" /usr/local/bin/sleep-debug-check
+  sudo install -Dm0644 "$ROOT/system/deep-sleep/sleep-debug-check.service" /etc/systemd/system/sleep-debug-check.service
+  sudo systemctl daemon-reload
+  sudo systemctl enable sleep-debug-check.service
   # Speakers on the sleep kernel: select the daemon's interface before speakersafetyd
   # takes the volume lock (system/speakers/select-volume-unlock.conf).
   sudo install -Dm0644 "$ROOT/system/speakers/select-volume-unlock.conf" /etc/systemd/system/speakersafetyd.service.d/60-select-volume-unlock.conf
