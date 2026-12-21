@@ -97,3 +97,8 @@ __auto_python_venv() {
   fi
 }
 starship_precmd_user_func="__auto_python_venv"
+
+# Ghostty: a new tab, split or window starts in the English layout
+if [[ $TERM_PROGRAM == ghostty && $SHLVL == 1 && -n $HYPRLAND_INSTANCE_SIGNATURE ]]; then
+  (hyprctl switchxkblayout all 0 >/dev/null 2>&1 &)
+fi

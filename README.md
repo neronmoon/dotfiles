@@ -60,6 +60,7 @@
 | Батарея в баре без процентов; молния на иконке всегда, пока подключена зарядка, даже на полной батарее и при удержании порога (штатный виджет на полной показывает обычную батарею) | клон `config/omarchy/plugins/neronmoon.power` (`batteryIcon` в `Model.js`), `showPercentage: false` в `config/omarchy/shell.json` |
 | На зарядке профиль питания `balanced`, а не `performance` (Omarchy по умолчанию): с ним все ядра всегда на максимальной частоте, и ноутбук греется даже в простое | `setup.sh` (`omarchy powerprofiles set ac balanced`) |
 | Каждое окно помнит свою раскладку: ушёл из Telegram на русской, вернулся — снова русская; у каждого терминала своя. Новое окно берёт текущую. Помнится до перелогина | `config/hypr/layout-memory.lua` |
+| Новая вкладка, сплит или окно Ghostty открывается на английской раскладке | `config/bash/mac.sh` (при запуске оболочки в Ghostty: `hyprctl switchxkblayout all 0`) |
 | Часовой пояс — Нячанг, Вьетнам (`Asia/Ho_Chi_Minh`, UTC+7) | `setup.sh` |
 | `htop` открывает `btop` | `config/bash/mac.sh` |
 | Штатные веб-приложения Omarchy (WhatsApp, Basecamp, HEY, ChatGPT, Discord, X, YouTube, Netflix, Spotify, Google Photos/Maps/Messages/Contacts, Zoom) удалены; ссылки `tg://` открывает Quill | `setup.sh` |
