@@ -281,6 +281,15 @@ fi
 # Cursor's settings, keys, snippets and extensions for RSCode too (config/bin/rscode-settings).
 "$HOME/.local/bin/rscode-settings" || true
 
+# TablePro (database client, GTK4): built from the release sources, as upstream's .rpm is
+# (system/tablepro); upstream has only Ubuntu/Fedora packages and a Flatpak without the Asahi GPU.
+if ! pacman -Q tablepro &>/dev/null; then
+  tmp=$(mktemp -d)
+  cp "$ROOT/system/tablepro/PKGBUILD" "$tmp/"
+  (cd "$tmp" && makepkg -si --noconfirm --needed) || echo "!! TablePro skipped" >&2
+  rm -rf "$tmp"
+fi
+
 # Beekeeper Studio: latest Linux ARM64 AppImage. Private repos need GH_TOKEN/GITHUB_TOKEN.
 "$HOME/.local/bin/beekeeper-studio-install" || echo "!! Beekeeper Studio skipped: the fork is private, run gh auth login and setup.sh again" >&2
 # k8sman (Kubernetes IDE): our Linux ARM64 build from GitHub Actions (config/bin/k8sman-install).

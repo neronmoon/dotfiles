@@ -1,0 +1,46 @@
+# TablePro: database client (PostgreSQL, MySQL, ClickHouse, Redis, MongoDB and more),
+# GTK4/libadwaita. Upstream ships .deb/.rpm for Ubuntu/Fedora and a Flatpak, which
+# can't use the Asahi GPU; this builds the release from source like their .rpm does.
+# Terminal tabs need Zig 0.17 (Arch has 0.16): the pinned Zig from their lock file.
+# No PostHog key: the build sends no usage data.
+pkgname=tablepro
+pkgver=0.2.0
+pkgrel=1
+pkgdesc='Native database client (GTK4)'
+arch=(aarch64 x86_64)
+url='https://github.com/TableProApp/TablePro'
+license=(AGPL-3.0-only)
+depends=(gtk4 libadwaita gtksourceview5 sqlite krb5 libseccomp lcms2 glycin openssh hicolor-icon-theme)
+makedepends=(cargo meson clang gettext desktop-file-utils appstream libxml2)
+options=(!lto !debug)
+_zig=zig-${CARCH}-linux-0.17.1
+source=("https://github.com/TableProApp/TablePro/releases/download/linux-v${pkgver}/tablepro-${pkgver}.tar.xz"
+        "https://github.com/TableProApp/TablePro/releases/download/linux-v${pkgver}/tablepro-${pkgver}-vendor.tar.xz")
+source_aarch64=("https://ziglang.org/download/0.17.1/zig-aarch64-linux-0.17.1.tar.xz")
+source_x86_64=("https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz")
+noextract=(zig-aarch64-linux-0.17.1.tar.xz zig-x86_64-linux-0.17.1.tar.xz)
+sha256sums=('1a26d5257fb229ecaaf63fe8f2038e5be760c6730cbec423d3d3d80436a64d16'
+            '4caf9f6a2f53d7d27635e19643678f340a83be9e75a49dee621d2dbafab4267e')
+sha256sums_aarch64=('a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795')
+sha256sums_x86_64=('3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a')
+
+prepare() {
+  cd "tablepro-${pkgver}"
+  rm -rf vendor && mv ../vendor .
+  # The vendored crates as cargo's only source, read from the parent of Meson's build dir.
+  mkdir -p .cargo && cp vendor/cargo-config.toml .cargo/config.toml
+  mkdir -p "${srcdir}/zig" && bsdtar -xf "${srcdir}/${_zig}.tar.xz" -C "${srcdir}/zig"
+}
+
+build() {
+  cd "tablepro-${pkgver}"
+  export ZIG="${srcdir}/zig/${_zig}/zig" GHOSTTY_VT_SOURCES="$PWD/vendor/ghostty-vt"
+  export CARGO_PROFILE_RELEASE_LTO=thin
+  arch-meson linux build -Dprofile=default -Dkerberos=true -Dterminal=true -Dposthog_key=
+  meson compile -C build
+}
+
+package() {
+  cd "tablepro-${pkgver}"
+  meson install -C build --destdir "$pkgdir"
+}
