@@ -30,12 +30,17 @@ async function move(tab, url) {
 
 // The tab goes, and its window too when nothing of the web is left there:
 // Vivaldi puts its welcome page into the first tabbed window of a new profile.
+// The window is checked before the tab goes: Vivaldi replaces a window's last
+// closed tab with its Start Page, so closing the tab first left an empty
+// "Start Page" window behind.
 async function closeTab(tab) {
-  await chrome.tabs.remove(tab.id).catch(() => {})
-  const rest = await chrome.tabs.query({ windowId: tab.windowId }).catch(() => [])
-  if (!rest.some((t) => /^https?:/.test(t.pendingUrl || t.url || ''))) {
-    chrome.windows.remove(tab.windowId).catch(() => {})
+  const others = await chrome.tabs.query({ windowId: tab.windowId }).catch(() => [])
+  const web = others.some((t) => t.id !== tab.id && /^https?:/.test(t.pendingUrl || t.url || ''))
+  if (!web) {
+    const ok = await chrome.windows.remove(tab.windowId).then(() => true, () => false)
+    if (ok) return
   }
+  await chrome.tabs.remove(tab.id).catch(() => {})
 }
 
 chrome.tabs.onCreated.addListener((tab) => move(tab, tab.pendingUrl || tab.url))
