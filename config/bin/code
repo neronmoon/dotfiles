@@ -1,6 +1,15 @@
 #!/bin/bash
 # code: RSCode, the default editor (system/rscode-bin), like VS Code's `code`: opens the
 # files or folder and gives the terminal back. With --wait/-w (git's editor) it stays in front.
+# VS Code's own CLI commands (extensions, version) aren't RSCode's: answer them without
+# opening a window. omarchy-theme-set-vscode runs `code --list-extensions` and
+# `--install-extension` on every theme switch, and each of them opened RSCode.
+for arg; do
+  case $arg in
+    --list-extensions|--install-extension|--uninstall-extension|--update-extensions|--show-versions|--version|-v|--status|--locate-shell-integration-path|--locate-extension)
+      exit 0 ;;
+  esac
+done
 for arg; do
   [[ $arg == --wait || $arg == -w ]] && exec rscode "$@"
 done
