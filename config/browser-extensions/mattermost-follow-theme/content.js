@@ -1,6 +1,7 @@
 // Mattermost (Time) follows the system appearance. Dark: stimedark (Time's own
-// dark theme), after saving the light theme in use. Light: that saved theme back
-// (stime if none). A dark theme picked by hand stays in dark mode, a light one in
+// dark theme), after saving the light theme in use. Light: that saved theme back;
+// with no theme of one's own (the server's default theme) the preference is
+// deleted, so the server's default comes back rather than stime. A dark theme picked by hand stays in dark mode, a light one in
 // light mode. Runs on every https page but acts only where Mattermost's login
 // cookies are (MMUSERID, MMCSRF), so no work address lives in this public repo.
 // The theme is saved as the user's preference; the page repaints via websocket.
@@ -15,6 +16,7 @@
 
   const DARK = JSON.stringify({ type: 'stimedark', codeTheme: 'monokai' })
   const LIGHT = JSON.stringify({ type: 'stime', codeTheme: 'github' })
+  const NONE = ''
   const DARK_TYPES = ['stimedark', 'onyx', 'indigo', 'mattermost dark', 'windows dark']
   const LIGHT_TYPES = ['stime', 'denim', 'sapphire', 'quartz', 'mattermost', 'organization']
   const saved = (name) => 'mattermost-follow-theme:light:' + name
@@ -48,21 +50,28 @@
       const wantDark = dark.matches
       const r = await api('/users/me/preferences/theme')
       const prefs = r.ok ? await r.json() : []
-      // The global theme (name "") and any per-team ones.
-      if (!prefs.some((p) => p.name === '')) prefs.push({ name: '', value: LIGHT })
+      // The global theme (name "") and any per-team ones. No global one: the
+      // server's default theme is in use; NONE remembers that.
+      if (wantDark && !prefs.some((p) => p.name === '')) prefs.push({ name: '', value: NONE })
       const changes = []
+      const removals = []
+      const pref = (name, value) => ({ user_id: userId, category: 'theme', name, value })
       for (const p of prefs) {
-        if (isDark(p.value) === wantDark) continue
-        let value
+        // LIGHT is only ever written by this script (older versions put it in
+        // place of the server's default), never picked by hand: undo it.
+        if (!wantDark && p.value === LIGHT) { removals.push(pref(p.name, p.value)); continue }
+        if (p.value !== NONE && isDark(p.value) === wantDark) continue
         if (wantDark) {
           localStorage.setItem(saved(p.name), p.value)
-          value = DARK
+          changes.push(pref(p.name, DARK))
         } else {
-          value = localStorage.getItem(saved(p.name)) || LIGHT
+          const back = localStorage.getItem(saved(p.name))
+          if (!back || back === NONE || back === LIGHT) removals.push(pref(p.name, p.value))
+          else changes.push(pref(p.name, back))
         }
-        changes.push({ user_id: userId, category: 'theme', name: p.name, value })
       }
       if (changes.length) await api('/users/' + userId + '/preferences', { method: 'PUT', body: JSON.stringify(changes) })
+      if (removals.length) await api('/users/' + userId + '/preferences/delete', { method: 'POST', body: JSON.stringify(removals) })
     } catch (e) {
       console.warn('mattermost-follow-theme:', e)
     } finally {
