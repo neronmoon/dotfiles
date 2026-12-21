@@ -16,3 +16,12 @@ AttrTouchSizeRange=230:100
 # taken for a finger (a third finger started a drag, a click under it clicked).
 # Fingers, pressing to click included, measured 350-950.
 AttrPalmSizeThreshold=1050
+
+# keyd (system/keyd) grabs the built-in keyboard and types through its own virtual
+# keyboard, which reports itself as USB. libinput then takes it for an external
+# keyboard and never pairs it with the trackpad, so "disable while typing" stopped
+# working: a palm resting on the trackpad while typing moved the cursor and clicked.
+[keyd virtual keyboard, internal]
+MatchUdevType=keyboard
+MatchName=keyd virtual keyboard
+AttrKeyboardIntegration=internal
