@@ -27,8 +27,10 @@ BarWidget {
   readonly property string trackText: hasTrack
     ? plain(music.track.artists) + " — " + plain(music.track.title) : ""
 
-  // Half the notch width plus a small gap, logical px; tune if it sits off.
-  readonly property real notchHalf: 100
+  // Half the notch width plus a small gap, logical px at 1728 wide (the 16"
+  // panel at scale 2); a wider logical screen (a scaled mode) shrinks the notch
+  // in logical px by the same share. Tune if it sits off.
+  readonly property real notchHalf: 100 * 1728 / Math.max(1, root.Window.width || 1728)
   // Negative: the button's own side padding already keeps the glyph off the notch.
   readonly property real gap: -6
   readonly property real targetLeft: root.Window.width / 2 + notchHalf + gap

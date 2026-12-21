@@ -210,6 +210,5 @@
     "chat.editor.fontSize": 13,
     "debug.console.fontSize": 13,
     "markdown.preview.fontSize": 13,
-    "window.zoomLevel": -0.92,
     "js/ts.experimental.useTsgo": true
 }

@@ -606,6 +606,23 @@ function cutoutTop(cutouts, screenName, logicalWidth, logicalHeight, devicePixel
     if (Math.abs(width - panel.width) <= 4 && Math.abs(height - panel.height) <= 4)
       return Math.ceil(panel.top * logical / width)
   }
+  // A scaled mode (Apple's DCP offers 3976x2572 on the 3456x2234 panel and
+  // squeezes it into the panel, like macOS's "More Space") matches no panel by
+  // size. The panel's own mode is still among the modes it offers ("WxH@R"),
+  // which tells the panel apart from one of nearly the same shape; the cutout
+  // keeps its share of the panel's width.
+  // Hyprland's IPC list can arrive as a Qt list, not a JS array: read it by length.
+  var modes = (mode && mode.availableModes && mode.availableModes.length) ? mode.availableModes : []
+  for (var j = 0; j < list.length; j++) {
+    var p = list[j]
+    if (name.indexOf(p.connector) !== 0) continue
+    for (var k = 0; k < modes.length; k++) {
+      var m = /^(\d+)x(\d+)/.exec(String(modes[k]))
+      if (!m || Math.abs(Number(m[1]) - p.width) > 4 || Math.abs(Number(m[2]) - p.height) > 4) continue
+      if (Math.abs(width / height - p.width / p.height) / (p.width / p.height) < 0.01)
+        return Math.ceil(p.top * logical / p.width)
+    }
+  }
   return 0
 }
 

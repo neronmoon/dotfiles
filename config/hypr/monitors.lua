@@ -36,7 +36,13 @@
 -- Built-in MacBook panel in 10-bit. On Apple Silicon Omarchy maps colors into
 -- the panel's EDID gamut (cm = "edid", default/hypr/wide-gamut.lua), and Hyprland
 -- warns while the output stays 8-bit (XRGB8888). DCP handles XRGB2101010 fine.
-hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = 2, bitdepth = 10 })
+--
+-- Denser, like macOS's "More Space": the 3456x2234 panel runs the 3976x2572 mode
+-- its DCP offers and squeezes into the panel, at scale 2 a 1988x1286 desktop
+-- (1728x1117 at the native mode), everything 13% smaller in every app. A
+-- fractional scale such as 1.75 can't be had on this panel: Hyprland wants a whole
+-- logical size, and 3456x2234 divides evenly only at 1 and 2.
+hl.monitor({ output = "eDP-1", mode = "3976x2572@120", position = "auto", scale = 2, bitdepth = 10 })
 
 -- Variable refresh rate (Omarchy defaults to 2 = fullscreen only; 0 = off, 1 = always, 3 = fullscreen games/video).
 -- hl.config({ misc = { vrr = 0 } })

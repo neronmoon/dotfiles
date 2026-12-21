@@ -794,7 +794,9 @@ Item {
     return monitor ? ({
       width: monitor.width,
       height: monitor.height,
-      transform: monitor.lastIpcObject ? monitor.lastIpcObject.transform : 0
+      transform: monitor.lastIpcObject ? monitor.lastIpcObject.transform : 0,
+      availableModes: monitor.lastIpcObject && monitor.lastIpcObject.availableModes
+        ? Array.prototype.slice.call(monitor.lastIpcObject.availableModes) : []
     }) : null
   }
 

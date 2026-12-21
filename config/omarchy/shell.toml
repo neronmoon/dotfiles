@@ -35,7 +35,7 @@ border-width = 1
 [image-picker]
 border-width = 1
 
-# Smaller text (Omarchy default 12px); set with `omarchy display text size 11`,
-# which also sets GTK text-scaling-factor (setup.sh) and the terminal font sizes.
+# Omarchy's default 12px: the screen's 3976x2572 mode (config/hypr/monitors.lua)
+# already makes everything smaller. GTK's text-scaling-factor 1.0 is in setup.sh.
 [font]
-base-size = 11
+base-size = 12
